@@ -1,4 +1,4 @@
--- PostgreSQL schema (generated from the CSV files by make_schema.py, which has since been deleted)
+-- PostgreSQL schema for the sample CSV tables.
 -- Currency: VND, integers.
 -- The ground truth (data/eval, data/golden) is NOT in this database, so the agent cannot read the answers.
 
