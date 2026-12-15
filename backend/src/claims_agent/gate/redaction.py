@@ -1,11 +1,14 @@
 """G06: hide personal data in a customer profile before the model sees it."""
 
-MASKED_FIELDS = ("phone", "national_id")
-VISIBLE_TAIL = 3
+PHONE_FIELD = "phone"  # keys of the customer record that hold personal data
+NATIONAL_ID_FIELD = "national_id"
+MASKED_FIELDS = frozenset({PHONE_FIELD, NATIONAL_ID_FIELD})
+MASK_CHARACTER = "*"
+VISIBLE_TAIL = 3  # how many trailing characters stay readable
 
 
 def mask_value(value):
-    """Replace every character except the last three with "*".
+    """Replace every character except the last three with the mask character.
 
     Args:
         value: the text to hide, for example "0900000001" (str).
@@ -14,8 +17,8 @@ def mask_value(value):
     """
     text = str(value)
     if len(text) <= VISIBLE_TAIL:
-        return "*" * len(text)
-    return "*" * (len(text) - VISIBLE_TAIL) + text[-VISIBLE_TAIL:]
+        return MASK_CHARACTER * len(text)
+    return MASK_CHARACTER * (len(text) - VISIBLE_TAIL) + text[-VISIBLE_TAIL:]
 
 
 def redact_customer_profile(profile):

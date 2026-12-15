@@ -1,0 +1,17 @@
+"""Names of the agent's tools, so no code compares against a bare string."""
+from enum import StrEnum
+
+
+class ToolName(StrEnum):
+    """Every tool the agent can call (docs/business-requirements.md lists what each one does)."""
+
+    SEARCH_POLICY = "search_policy"
+    SEARCH_PAST_CLAIMS = "search_past_claims"
+    GET_CLAIM_DETAILS = "get_claim_details"
+    GET_CUSTOMER_PROFILE = "get_customer_profile"
+    CALCULATE_PAYOUT = "calculate_payout"
+    REQUEST_MORE_INFO = "request_more_info"
+    SUBMIT_FOR_APPROVAL = "submit_for_approval"
+    UPDATE_CLAIM_STATUS = "update_claim_status"
+    ISSUE_PAYMENT = "issue_payment"
+    FLAG_FRAUD = "flag_fraud"

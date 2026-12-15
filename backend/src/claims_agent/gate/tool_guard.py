@@ -1,7 +1,12 @@
 """Wraps a LangChain tool so the gate runs first and the tool body only runs when the gate allows it."""
 from langchain_core.tools import StructuredTool
 
+from claims_agent.gate.outcomes import BLOCKING_OUTCOMES, Outcome
 from claims_agent.gate.redaction import redact_customer_profile
+
+CLAIM_ID_ARGUMENT = "claim_id"  # argument names the gate reads from a tool call
+AMOUNT_ARGUMENT = "amount"
+BLOCKED_PREFIX = "BLOCKED"  # start of the text the model gets back when the tool was not run
 
 
 def guard_tool(tool, guard):
@@ -15,16 +20,16 @@ def guard_tool(tool, guard):
         guard: the session's guard (SessionGuard).
     Returns:
         StructuredTool: same name, description and arguments as `tool`. When blocked it returns a text starting
-        with "BLOCKED" naming the outcome and rule, and the original tool is not called.
+        with BLOCKED_PREFIX naming the outcome and rule, and the original tool is not called.
     """
     def run(**arguments):
         """Gate the call, run the original tool if allowed, and redact personal data when the gate says so."""
-        result = guard.authorize(tool.name, arguments.get("claim_id"), int(arguments.get("amount") or 0))
-        if result.outcome in ("DENY", "REQUIRE_APPROVAL"):
-            return f"BLOCKED: {result.outcome} by rule {result.rule_id}. The tool was not run."
+        result = guard.authorize(tool.name, arguments.get(CLAIM_ID_ARGUMENT), int(arguments.get(AMOUNT_ARGUMENT) or 0))
+        if result.outcome in BLOCKING_OUTCOMES:
+            return f"{BLOCKED_PREFIX}: {result.outcome} by rule {result.rule_id}. The tool was not run."
         output = tool.invoke(arguments)
         guard.mark_executed(tool.name)
-        if result.outcome == "ALLOW_REDACTED" and isinstance(output, dict):
+        if result.outcome == Outcome.ALLOW_REDACTED and isinstance(output, dict):
             return redact_customer_profile(output)
         return output
 

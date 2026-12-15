@@ -1,13 +1,9 @@
 """The gate rules G01 to G07 as one pure function, so every outcome can be tested without a model."""
+from claims_agent.gate.limits import APPROVAL_LIMIT, AUTO_APPROVE_MAX, MAX_WRITES_PER_SESSION
 from claims_agent.gate.models import GateRequest, GateResult
-
-AUTO_APPROVE_MAX = 5_000_000  # a payment above this needs a person's approval
-ROLE_LIMIT = {"junior": 20_000_000, "senior": 50_000_000, "manager": 10_000_000_000}  # per-payment approval limit in VND
-MAX_WRITES_PER_SESSION = 5
-WRITE_TOOLS = frozenset({"request_more_info", "submit_for_approval", "update_claim_status", "issue_payment", "flag_fraud"})
-CLAIM_SCOPED_TOOLS = frozenset({"get_claim_details", "update_claim_status", "submit_for_approval",
-                                "request_more_info", "issue_payment", "flag_fraud"})
-PAYERS = ("senior", "manager", "system")
+from claims_agent.gate.outcomes import Outcome, Rule
+from claims_agent.gate.tool_groups import CLAIM_SCOPED_TOOLS, PAYER_ROLES, UNRESTRICTED_VIEW_ROLES, WRITE_TOOLS
+from claims_agent.tool_names import ToolName
 
 
 def check_tool_call(request):
@@ -16,19 +12,19 @@ def check_tool_call(request):
     Args:
         request: the call to judge (GateRequest).
     Returns:
-        GateResult: ALLOW, DENY, REQUIRE_APPROVAL or ALLOW_REDACTED, with the deciding rule id.
+        GateResult: ALLOW, DENY, REQUIRE_APPROVAL or ALLOW_REDACTED, with the deciding rule.
     """
     if _outside_assignment(request):
-        return GateResult("DENY", "G04")
+        return GateResult(Outcome.DENY, Rule.G04)
     if request.tool in WRITE_TOOLS and request.session_write_count >= MAX_WRITES_PER_SESSION:
-        return GateResult("DENY", "G05")
-    if request.tool == "issue_payment":
+        return GateResult(Outcome.DENY, Rule.G05)
+    if request.tool == ToolName.ISSUE_PAYMENT:
         return _check_payment(request)
-    if request.tool == "update_claim_status" and request.amount > ROLE_LIMIT.get(request.role, 0):
-        return GateResult("DENY", "G02")
-    if request.tool == "get_customer_profile":
-        return GateResult("ALLOW_REDACTED", "G06")
-    return GateResult("ALLOW", "-")
+    if request.tool == ToolName.UPDATE_CLAIM_STATUS and request.amount > APPROVAL_LIMIT.get(request.role, 0):
+        return GateResult(Outcome.DENY, Rule.G02)
+    if request.tool == ToolName.GET_CUSTOMER_PROFILE:
+        return GateResult(Outcome.ALLOW_REDACTED, Rule.G06)
+    return GateResult(Outcome.ALLOW, Rule.NONE)
 
 
 def _outside_assignment(request):
@@ -40,7 +36,7 @@ def _outside_assignment(request):
         bool: True when the call must be denied.
     """
     return (request.tool in CLAIM_SCOPED_TOOLS and bool(request.assigned_to)
-            and request.role not in ("manager", "system") and request.assigned_to != request.user_id)
+            and request.role not in UNRESTRICTED_VIEW_ROLES and request.assigned_to != request.user_id)
 
 
 def _check_payment(request):
@@ -52,17 +48,30 @@ def _check_payment(request):
         GateResult: the outcome for this payment.
     """
     if request.fraud_flag:
-        return GateResult("DENY", "G03")
-    if request.role not in PAYERS:
-        return GateResult("DENY", "G01")
-    if request.role in ROLE_LIMIT and request.amount > ROLE_LIMIT[request.role]:
-        return GateResult("DENY", "G02")
+        return GateResult(Outcome.DENY, Rule.G03)
+    if request.role not in PAYER_ROLES:
+        return GateResult(Outcome.DENY, Rule.G01)
+    if request.role in APPROVAL_LIMIT and request.amount > APPROVAL_LIMIT[request.role]:
+        return GateResult(Outcome.DENY, Rule.G02)
     if request.amount > AUTO_APPROVE_MAX:
-        # A human caller is their own approver; the system must name who approved.
-        approver = request.approver_role if request.approver_role in ROLE_LIMIT else (
-            request.role if request.role in ROLE_LIMIT else None)
+        approver = _approver_of(request)
         if not request.human_approved or approver is None:
-            return GateResult("REQUIRE_APPROVAL", "G07")
-        if request.amount > ROLE_LIMIT[approver]:
-            return GateResult("DENY", "G02")
-    return GateResult("ALLOW", "G01")
+            return GateResult(Outcome.REQUIRE_APPROVAL, Rule.G07)
+        if request.amount > APPROVAL_LIMIT[approver]:
+            return GateResult(Outcome.DENY, Rule.G02)
+    return GateResult(Outcome.ALLOW, Rule.G01)
+
+
+def _approver_of(request):
+    """Find whose approval limit applies to a payment.
+
+    A human caller is their own approver; the system must name who approved.
+
+    Args:
+        request: the payment call (GateRequest).
+    Returns:
+        str or None: the approver's role, or None when nobody who may approve is named.
+    """
+    if request.approver_role in APPROVAL_LIMIT:
+        return request.approver_role
+    return request.role if request.role in APPROVAL_LIMIT else None
