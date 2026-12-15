@@ -8,13 +8,17 @@ Python 3.12 backend of the claims agent. Run commands from this folder.
 4. Keys come only from the environment: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, and `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` for traces.
 
 Layout (`src/claims_agent/`):
-- `config.py`: model settings from the environment.
+- `config.py`: model settings from the environment, with the variable names and defaults as named constants.
+- `roles.py`, `tool_names.py`, `decisions.py`: enums for roles, tool names, decisions and approver roles, so no code compares against a bare string.
+- `identity.py`: who is calling.
 - `llm/factory.py`: builds the chat model with timeout and retries.
 - `llm/scripted_model.py`: fake model that replays prepared replies, for tests.
 - `llm/structured_output.py`: asks the model for an answer that must fit a pydantic schema.
 - `schemas.py`: `ClaimDecision`, the shape of the agent's proposal.
 - `observability.py`: Langfuse tracing, on only when its keys are set.
 - `gate/policy_gate.py`: rules G01 to G07 as one pure function.
+- `gate/outcomes.py`, `gate/limits.py`, `gate/tool_groups.py`: gate outcomes and rule ids, numeric limits, and tool groups.
+- `gate/claim_directory.py`: how the gate looks up a claim's assignment and fraud flag.
 - `gate/session_guard.py`: caller identity, recorded approvals and the per-session write count.
 - `gate/tool_guard.py`: wraps a tool so its body runs only when the gate allows it.
 - `gate/redaction.py`: masks phone and national ID in a customer profile.
