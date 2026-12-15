@@ -7,7 +7,7 @@ A demo AI agent for motor-vehicle insurance claims (RAG through tools, Approve/R
 1. `docs/business-requirements.md`: the problem, requirements, dashboard overview.
 2. `docs/rules-catalog.md`: insurance rules, formulas, permission control.
 3. `docs/rnd/README.md`: the main file of the R&D phase. `docs/rnd/coverage_survey.ipynb` shows which cases cover each rule.
-4. `data/csv/`: 13 tables. `data/schema.sql`: PostgreSQL DDL. `data/clauses/`: policy clauses as markdown for RAG.
+4. `data/csv/`: 11 tables. `data/schema.sql`: PostgreSQL DDL. `data/clauses/`: policy clauses as markdown for RAG.
 
 ## Commands
 
@@ -40,6 +40,7 @@ data/csv/   11 data tables (claims, policies, ...)
 data/eval/  ground truth for daily tuning of the agent
 data/golden/ ground truth for the final exam, must NOT be viewed or tuned against (golden.sha256 locks it)
 data/clauses/  policy clauses for RAG
+data/guardrail_keywords.json, data/vietnamese_samples.json  Vietnamese keywords and sample texts, kept out of the code
 docs/rnd/rules_engine.py  runnable rule specification (the ground truth); the notebooks import this file
 ```
 

@@ -277,7 +277,7 @@ The interface receives a stream of events (SSE) while the agent runs, showing th
 
 ### 11. Sample data set
 
-See `data/csv/` (13 tables) and `coverage_survey.ipynb` (in this same folder) for the coverage of each rule.
+See `data/csv/` (11 tables) and `coverage_survey.ipynb` (in this same folder) for the coverage of each rule.
 
 | Table | Rows | Note |
 |---|---|---|
