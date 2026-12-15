@@ -14,3 +14,7 @@ Layout (`src/claims_agent/`):
 - `llm/structured_output.py`: asks the model for an answer that must fit a pydantic schema.
 - `schemas.py`: `ClaimDecision`, the shape of the agent's proposal.
 - `observability.py`: Langfuse tracing, on only when its keys are set.
+- `gate/policy_gate.py`: rules G01 to G07 as one pure function.
+- `gate/session_guard.py`: caller identity, recorded approvals and the per-session write count.
+- `gate/tool_guard.py`: wraps a tool so its body runs only when the gate allows it.
+- `gate/redaction.py`: masks phone and national ID in a customer profile.
