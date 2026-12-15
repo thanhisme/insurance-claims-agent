@@ -61,20 +61,20 @@ def main():
         with report.step("Turn 1: say a name") as s:
             with open_connection(url) as conn:
                 agent = create_agent(llm, [], system_prompt="Answer very briefly.", checkpointer=PostgresSaver(conn))
-                result = agent.invoke({"messages": [("user", "Tên tôi là Lan. Hãy nhớ.")]}, config)  # Vietnamese input on purpose
+                result = agent.invoke({"messages": [("user", "My name is Lan. Please remember it.")]}, config)
                 s["detail"] = f"answer: {text_of(result['messages'][-1])[:60]!r}"
 
         with report.step("Turn 2: a NEW agent and connection, same thread_id, ask the name again") as s:
             with open_connection(url) as conn:
                 agent = create_agent(llm, [], system_prompt="Answer very briefly.", checkpointer=PostgresSaver(conn))
-                result = agent.invoke({"messages": [("user", "Tên tôi là gì?")]}, config)
+                result = agent.invoke({"messages": [("user", "What is my name?")]}, config)
                 answer = text_of(result["messages"][-1])
                 s["ok"], s["detail"] = "Lan" in answer, f"answer: {answer[:60]!r}"
 
         with report.step("Another thread does not see thread 1's memory") as s:
             with open_connection(url) as conn:
                 agent = create_agent(llm, [], system_prompt="Answer very briefly.", checkpointer=PostgresSaver(conn))
-                result = agent.invoke({"messages": [("user", "Tên tôi là gì? Nếu chưa biết thì nói 'chưa biết'.")]},
+                result = agent.invoke({"messages": [("user", "What is my name? If you do not know, say 'unknown'.")]},
                                       {"configurable": {"thread_id": "rnd-thread-2"}})
                 answer = text_of(result["messages"][-1])
                 s["ok"], s["detail"] = "Lan" not in answer, f"answer: {answer[:60]!r}"

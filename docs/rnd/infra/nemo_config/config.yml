@@ -1,4 +1,4 @@
-# Regex-only rails: no LLM, no model download (D35). Patterns match the product's input language (Vietnamese) and English.
+# Regex-only rails: no LLM, no model download. Patterns match the product's input language (Vietnamese) and English.
 models: []
 rails:
   config:

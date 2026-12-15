@@ -1,6 +1,6 @@
 """Loads clauses and eval claims, finds clauses with BM25 and scores recall: shared by the clause-retrieval experiments.
 
-Reads only data/csv and data/eval. Does NOT read data/golden. Same scoring as docs/rnd/vector_experiment.ipynb.
+Reads only data/csv and data/eval. Does NOT read data/golden.
 """
 import csv
 import math
