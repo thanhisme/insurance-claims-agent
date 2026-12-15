@@ -1,0 +1,10 @@
+# Needed only for docs/rnd/agent_experiment.ipynb and rag_experiment.ipynb (experiments that call a real model).
+# The coverage-survey notebook and the rules engine use only the Python standard library.
+# The three pins below were checked with a fake model (not yet with the real API).
+anthropic==2.20.0
+langchain==1.7.0
+langchain-anthropic==1.9.1
+# So VS Code can run the notebooks; not pinned because no version was checked.
+ipykernel
+# Only for docs/rnd/vector_experiment.ipynb (Gemini embeddings). Version 2.34.0 made real calls successfully; the SDK README advises pinning below 3.0.0.
+google-genai==2.34.0

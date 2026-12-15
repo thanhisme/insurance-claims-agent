@@ -1,0 +1,13 @@
+# Local virtualenvs and caches
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Secrets: keys come from environment variables only
+.env
+.env.*
+
+# OS and editor files
+.DS_Store
+.vscode/
