@@ -2,8 +2,7 @@
 from dataclasses import dataclass
 from typing import Optional
 
-ROLES = ("junior", "senior", "manager", "system")
-OUTCOMES = ("ALLOW", "DENY", "REQUIRE_APPROVAL", "ALLOW_REDACTED")
+from claims_agent.gate.outcomes import Outcome, Rule
 
 
 @dataclass(frozen=True)
@@ -11,14 +10,14 @@ class GateRequest:
     """Everything the gate needs to judge one tool call. All of it is set by code, never by the model.
 
     Args:
-        role: who calls the tool: "junior", "senior", "manager" or "system" (str).
-        tool: name of the tool about to run, for example "issue_payment" (str).
+        role: who calls the tool (Role; an unknown role is allowed and simply gets no permissions).
+        tool: name of the tool about to run (ToolName).
         user_id: id of the caller, for example "A01" (str or None).
         assigned_to: adjuster the claim is assigned to; None or "" when unassigned (str or None).
         fraud_flag: the claim is already flagged as fraud (bool).
         amount: amount of the order in VND (int >= 0).
         human_approved: a person has approved this payment (bool).
-        approver_role: role of that person when the system executes the payment (str or None).
+        approver_role: role of that person when the system executes the payment (Role or None).
         session_write_count: write-tool calls already allowed in this session (int >= 0).
     """
 
@@ -38,9 +37,9 @@ class GateResult:
     """The gate's answer.
 
     Args:
-        outcome: one of OUTCOMES (str).
-        rule_id: the rule that produced the outcome, for example "G02"; "-" when no rule applies (str).
+        outcome: the verdict (Outcome).
+        rule_id: the rule that produced it (Rule).
     """
 
-    outcome: str
-    rule_id: str
+    outcome: Outcome
+    rule_id: Rule
