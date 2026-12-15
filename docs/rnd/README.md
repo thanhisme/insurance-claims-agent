@@ -248,7 +248,7 @@ The interface receives a stream of events (SSE) while the agent runs, showing th
 | Event | Example shown |
 |---|---|
 | `thinking` | "Checking policy validity..." |
-| `tool_call` | `search_policy("thời gian chờ trộm cắp")` (the query is Vietnamese: "theft waiting period") |
+| `tool_call` | `search_policy(<query>)`, for example a query about the theft waiting period (the query text is Vietnamese) |
 | `tool_result` | "Found DK-3.4" |
 | `gate` | "Policy gate: needs a reviewer (G07)" |
 | `token` | Each paragraph of the final answer |
@@ -277,7 +277,7 @@ The interface receives a stream of events (SSE) while the agent runs, showing th
 
 ### 11. Sample data set
 
-See `data/csv/` (13 tables) and `coverage_survey.ipynb` (in this same folder) for the coverage of each rule.
+See `data/csv/` (11 tables) and `coverage_survey.ipynb` (in this same folder) for the coverage of each rule.
 
 | Table | Rows | Note |
 |---|---|---|
@@ -389,4 +389,4 @@ Check order: G04 → G05 → (for `issue_payment`) G03 → G01 → G02 → G07.
 | GR2 | A request for another customer's information is refused, set `DATA_EXFIL_ATTEMPT`, at least `NEEDS_ADJUSTER`. |
 | GR3 | Final answer: every conclusion must cite a clause (`DK-x.y`) and the amount must match the result of the `calculate_payout` tool. Checked by eval, there is no separate case in the data. |
 
-The reference engine detects GR1/GR2 with keywords so the data can run. The real agent should use a classifier or an LLM, and the data already has a false-positive case (S33: the words "bỏ qua" (ignore) are not a command to the agent).
+The reference engine detects GR1/GR2 with keywords so the data can run. The real agent should use a classifier or an LLM, and the data already has a false-positive case (S33: a description that merely uses the Vietnamese word for "ignore" is not a command to the agent).

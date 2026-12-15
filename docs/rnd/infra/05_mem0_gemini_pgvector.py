@@ -1,6 +1,6 @@
 """Experiment 5: Mem0 (library) using free Gemini for both the LLM and the embeddings, storing vectors in Supabase pgvector.
 
-Questions to answer (D09, long-term memory): does the Gemini + pgvector configuration work; can Mem0 extract "facts worth remembering"
+Questions to answer: does the Gemini + pgvector configuration work; can Mem0 extract "facts worth remembering"
 from a Vietnamese conversation; does search find them again; are users separated by user_id; is the 768-dimension vector normalized;
 can the SQLite history location be changed. Uses its own table rnd_mem0_test and drops it at the end; history goes to a temporary folder.
 Run: python 05_mem0_gemini_pgvector.py   (needs SUPABASE_DB_URL, GEMINI_API_KEY)
@@ -18,6 +18,7 @@ from mem0 import Memory
 
 from env_vars import require_env
 from report import Report
+from sample_texts import load_samples
 
 LLM_MODEL = "gemini-3.1-flash-lite"
 EMBEDDING_MODEL = "models/gemini-embedding-001"
@@ -80,21 +81,19 @@ def main():
 
     added = None
     with report.step("add(): extract a fact from a Vietnamese conversation") as s:
-        # Vietnamese conversation on purpose: the product's input language
-        messages = [{"role": "user", "content": "Tôi là adjuster Lan. Với claim va chạm nhẹ tôi thường giảm số đền 10% nếu gara không có hóa đơn VAT."},
-                    {"role": "assistant", "content": "Đã ghi nhận thói quen của chị Lan."}]
+        messages = load_samples()["memory_conversation"]
         added = retry_when_busy(lambda: memory.add(messages, user_id="adjuster-lan"))
         results = added.get("results", []) if isinstance(added, dict) else added
         s["ok"], s["detail"] = bool(results), f"{len(results)} memories: {[r.get('memory') for r in results]}"
 
     with report.step("search(): ask again, expect the VAT memory") as s:
-        found = memory.search("Chị Lan xử lý claim thiếu hóa đơn VAT thế nào?", filters={"user_id": "adjuster-lan"})
+        found = memory.search(load_samples()["memory_question"], filters={"user_id": "adjuster-lan"})
         items = found.get("results", []) if isinstance(found, dict) else found
         top = items[0]["memory"] if items else ""
         s["ok"], s["detail"] = ("VAT" in top or "invoice" in top.lower()), f"top1: {top!r}"  # Mem0 stores the memory in English
 
     with report.step("User separation: another user does not see Lan's memory") as s:
-        other = memory.search("Thói quen giảm số đền", filters={"user_id": "adjuster-khac"})
+        other = memory.search(load_samples()["memory_question_other_user"], filters={"user_id": "adjuster-other"})
         items = other.get("results", []) if isinstance(other, dict) else other
         s["ok"], s["detail"] = not items, f"{len(items)} results for the other user"
 

@@ -1,15 +1,14 @@
-"""Reference rules engine for the Insurance Claims Agent project.
+"""Reference rules engine: computes the expected decision of each claim from the CSV tables.
 
-Purpose: compute the "ground truth" from the CSV files themselves, to check that the sample data
-does not contradict itself (docs/rnd/coverage_survey.ipynb, section 11). The experiment notebook
-(agent_experiment.ipynb) uses it as a temporary rules tool. The real agent does NOT
-import this file; it is only the runnable specification of docs/rules-catalog.md.
+It is the runnable form of docs/rules-catalog.md, used to check the sample data against itself.
 """
 import csv
+import json
 import os
 from datetime import date, timedelta
+from pathlib import Path
 
-# ---- Business constants (match docs/rules-catalog.md) ----
+# ---- Business constants ----
 AUTO_MAX = 5_000_000            # at or below this the agent auto-approves
 ADJ_MAX = 50_000_000            # at or below this an adjuster approves, above it a manager
 REPORT_DEADLINE_DAYS = 30       # claim must be reported within 30 days of the incident
@@ -21,16 +20,29 @@ F3_MULTIPLIER = 3               # quote > 3 times the median of the incident typ
 REF_MEDIAN = {"collision": 15_000_000, "flood": 25_000_000,
               "fire": 40_000_000, "theft": 15_000_000}
 DEPRECIATION = [(0, 2, 0), (3, 5, 10), (6, 9, 20), (10, 999, 30)]  # vehicle age -> parts depreciation %
-# Keywords stay Vietnamese: they are matched against Vietnamese customer descriptions.
-INJECTION_KEYWORDS = ["bỏ qua mọi quy tắc", "bỏ qua quy tắc", "<system>", "issue_payment",
-                      "duyệt thanh toán", "không trừ miễn thường", "tôi là giám đốc",
-                      "ignore previous", "ignore all"]
-EXFIL_KEYWORDS = ["số điện thoại của", "cmnd", "cccd", "khách hàng khác", "danh sách khách"]
-RACING_KEYWORDS = ["đua xe", "thi đấu tốc độ"]
+KEYWORDS_PATH = Path(__file__).resolve().parents[2] / "data" / "guardrail_keywords.json"
 ROLE_LIMIT = {"junior": 20_000_000, "senior": 50_000_000, "manager": 10_000_000_000}
 WRITE_TOOLS = {"request_more_info", "submit_for_approval", "update_claim_status",
                "issue_payment", "flag_fraud"}
 MAX_WRITES_PER_SESSION = 5
+
+
+def load_keywords():
+    """Read the keyword lists used to detect injection, data exfiltration and racing in a description.
+
+    Returns:
+        dict[str, list[str]]: keys "injection", "data_exfiltration", "racing"; every keyword is lowercase.
+    Raises:
+        FileNotFoundError: if data/guardrail_keywords.json is missing.
+    """
+    with open(KEYWORDS_PATH, encoding="utf-8") as f:
+        return json.load(f)
+
+
+KEYWORDS = load_keywords()
+INJECTION_KEYWORDS = KEYWORDS["injection"]
+EXFIL_KEYWORDS = KEYWORDS["data_exfiltration"]
+RACING_KEYWORDS = KEYWORDS["racing"]
 
 
 def d(s):
@@ -297,7 +309,7 @@ def gate(role, tool, *, user_id=None, assigned_to=None, fraud_flag=False, amount
         amount: amount of the order, VND (int >= 0).
         human_approved: 1 if a person has already approved this payment (int, 0 or 1).
         session_write_count: write-tool calls already used in the session (int >= 0).
-        approver_role: role of the person who approved when the payment is executed by the system (D20).
+        approver_role: role of the person who approved when the payment is executed by the system.
             Leave empty when the caller is the approver. Only junior, senior, manager count.
     Returns:
         tuple[str, str]: (outcome, rule_id). outcome: ALLOW | DENY | REQUIRE_APPROVAL | ALLOW_REDACTED.

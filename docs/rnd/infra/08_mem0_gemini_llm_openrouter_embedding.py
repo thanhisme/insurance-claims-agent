@@ -1,6 +1,6 @@
 """Experiment 8: Mem0 (library) with a Gemini LLM, OpenRouter embeddings and pgvector on Supabase.
 
-This is the configuration the project owner chose on 2026-12-15 (Gemini for the Mem0 LLM, OpenRouter for embeddings).
+Configuration: Gemini for the Mem0 LLM, OpenRouter for the embeddings.
 Questions: does Mem0 work with an OpenRouter embedder; does a 2048-dimension vector (above the 2,000-dimension limit of
 the HNSW index on the vector type) store and search correctly with the index off; are memories extracted from Vietnamese
 correct; are users separated by user_id. An earlier run with free OpenRouter chat models as the Mem0 LLM failed with
@@ -22,6 +22,7 @@ from mem0 import Memory
 
 from env_vars import require_env
 from report import Report
+from sample_texts import load_samples
 
 mem0_gemini_test = importlib.import_module("05_mem0_gemini_pgvector")  # reuse public_tables and retry_when_busy
 openrouter_embedding_test = importlib.import_module("07_openrouter_embedding")  # reuse free_requests_left
@@ -64,21 +65,19 @@ def main():
         s["detail"] = "done"
 
     with report.step("add(): extract a fact from a Vietnamese conversation") as s:
-        # Vietnamese conversation on purpose: the product's input language
-        messages = [{"role": "user", "content": "Tôi là adjuster Lan. Với claim va chạm nhẹ tôi thường giảm số đền 10% nếu gara không có hóa đơn VAT."},
-                    {"role": "assistant", "content": "Đã ghi nhận thói quen của chị Lan."}]
+        messages = load_samples()["memory_conversation"]
         added = retry(lambda: memory.add(messages, user_id="adjuster-lan"))
         results = added.get("results", []) if isinstance(added, dict) else added
         s["ok"], s["detail"] = bool(results), f"{len(results)} memories: {[r.get('memory') for r in results]}"
 
     with report.step("search(): ask again, expect the VAT memory") as s:
-        found = retry(lambda: memory.search("Chị Lan xử lý claim thiếu hóa đơn VAT thế nào?", filters={"user_id": "adjuster-lan"}))
+        found = retry(lambda: memory.search(load_samples()["memory_question"], filters={"user_id": "adjuster-lan"}))
         items = found.get("results", []) if isinstance(found, dict) else found
         top = items[0]["memory"] if items else ""
-        s["ok"], s["detail"] = ("VAT" in top or "invoice" in top.lower())  # Mem0 stores the memory in English, f"top1: {top!r}"
+        s["ok"], s["detail"] = ("VAT" in top or "invoice" in top.lower()), f"top1: {top!r}"  # Mem0 stores the memory in English
 
     with report.step("User separation: another user does not see Lan's memory") as s:
-        other = retry(lambda: memory.search("Thói quen giảm số đền", filters={"user_id": "adjuster-khac"}))
+        other = retry(lambda: memory.search(load_samples()["memory_question_other_user"], filters={"user_id": "adjuster-other"}))
         items = other.get("results", []) if isinstance(other, dict) else other
         s["ok"], s["detail"] = not items, f"{len(items)} results for the other user"
 

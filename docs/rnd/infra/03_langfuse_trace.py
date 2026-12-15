@@ -1,7 +1,7 @@
-"""Experiment 3: attach Langfuse to a LangChain agent (free Gemini), then read the trace back through the API (D13).
+"""Experiment 3: attach Langfuse to a LangChain agent (free Gemini), then read the trace back through the API.
 
 Questions to answer: are the keys and server address right; does the trace reach Langfuse and how long does it take;
-does Langfuse record tokens and cost for a Gemini model; can it be read back through the API (for the replay screen, FR9).
+does Langfuse record tokens and cost for a Gemini model; can it be read back through the API (for a replay screen).
 Run: python 03_langfuse_trace.py   (needs GEMINI_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_BASE_URL)
 """
 import time

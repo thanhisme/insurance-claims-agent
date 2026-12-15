@@ -1,8 +1,8 @@
-"""Experiment 7: OpenRouter free embeddings in place of Gemini, measuring clause lookup (D11) against BM25 and Gemini.
+"""Experiment 7: OpenRouter free embeddings in place of Gemini, measuring clause lookup against BM25 and Gemini.
 
 Questions to answer: can the two `nvidia/nemotron-3.5-embed-*:free` models be called; do they work when the provider is forbidden
 from storing data (`data_collection: deny`); how many dimensions; how often Vietnamese lookup finds the right clause (top 3, top 5,
-same scoring as vector_experiment.ipynb); how many free requests are left today (at most 50 if fewer than 10 credits were ever bought).
+scored like the BM25 lookup in clause_retrieval_eval.py); how many free requests are left today (at most 50 if fewer than 10 credits were ever bought).
 Uses a cache so reruns cost no extra requests. Only sends fake clauses and fake claim descriptions.
 Run: python 07_openrouter_embedding.py   (needs OPENROUTER_API_KEY; add -v for detailed errors)
 """
@@ -18,6 +18,7 @@ import httpx
 from clause_retrieval_eval import Bm25Index, load_search_data, mean_recall, split_cell
 from env_vars import require_env
 from report import Report
+from sample_texts import load_samples
 
 BASE_URL = "https://openrouter.ai/api/v1"
 FREE_MODELS = ["nvidia/nemotron-3.5-embed-1b:free", "nvidia/nemotron-3.5-embed-8b:free"]
@@ -157,7 +158,7 @@ def main():
     clause_texts = [clauses[c]["title"] + ". " + clauses[c]["content"] for c in clause_ids]
     claim_ids = list(eval_cases)
     description_texts = [descriptions[i] for i in claim_ids]
-    rule_texts = [rule_names_of(eval_cases[i]) or "không có luật" for i in claim_ids]  # Vietnamese text kept as-is: it is the embedded input and part of the cache key
+    rule_texts = [rule_names_of(eval_cases[i]) or load_samples()["no_rule_text"] for i in claim_ids]  # the text is part of the cache key, do not edit it
 
     with report.step("Key is valid and free requests are left today") as s:
         quota = free_requests_left()
@@ -176,7 +177,7 @@ def main():
           f"top5={mean_recall(lambda c: bm25.search(descriptions[c['claim_id']], 5), eval_cases):.0%}; "
           f"rule names top3={mean_recall(lambda c: bm25.search(rule_names_of(c), 3), eval_cases):.0%} "
           f"top5={mean_recall(lambda c: bm25.search(rule_names_of(c), 5), eval_cases):.0%}")
-    print("Gemini baseline (vector_experiment.ipynb): customer description 10% / 15%, rule names 65% / 78%\n")
+    print("Gemini baseline, measured earlier: customer description 10% / 15%, rule names 65% / 78%\n")
 
     for model in FREE_MODELS:
         deny = not DENY_REJECTED.get(model)

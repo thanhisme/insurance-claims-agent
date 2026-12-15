@@ -1,6 +1,6 @@
 """Experiment 1: connect to Supabase from this machine through the pooler string (session mode), check pgvector and write access.
 
-Questions to answer (D12): is the IPv4 pooler usable, do prepared statements work, is the vector extension available,
+Questions to answer: is the IPv4 pooler usable, do prepared statements work, is the vector extension available,
 what is the latency of one query round trip. Only creates and drops its own temporary schema; touches no other table.
 Run: python 01_supabase_connection.py   (needs SUPABASE_DB_URL)
 """
@@ -13,6 +13,7 @@ import psycopg
 
 from env_vars import require_env
 from report import Report
+from sample_texts import load_samples
 
 TEST_SCHEMA = "rnd_experiment_conn"  # temporary schema, dropped at the end
 
@@ -58,14 +59,15 @@ def main():
             s["detail"] = f"median {statistics.median(times):.0f} ms, max {max(times):.0f} ms (from this machine, not from AWS)"
 
         with report.step(f"Write access: create, write, read, drop schema {TEST_SCHEMA}") as s:
+            utf8_text = load_samples()["utf8_round_trip_text"]
             conn.execute(f"drop schema if exists {TEST_SCHEMA} cascade")
             conn.execute(f"create schema {TEST_SCHEMA}")
             conn.execute(f"create table {TEST_SCHEMA}.t (id int primary key, note text)")
-            conn.execute(f"insert into {TEST_SCHEMA}.t values (1, 'xin chào')")
+            conn.execute(f"insert into {TEST_SCHEMA}.t values (1, %s)", (utf8_text,))
             got = conn.execute(f"select note from {TEST_SCHEMA}.t where id = 1").fetchone()[0]
             conn.execute(f"drop schema {TEST_SCHEMA} cascade")
             conn.commit()
-            s["ok"], s["detail"] = got == "xin chào", f"read back: {got}"  # Vietnamese text checks UTF-8 round trip
+            s["ok"], s["detail"] = got == utf8_text, f"read back: {got}"  # non-ASCII text checks the UTF-8 round trip
 
     report.finish()
 

@@ -1,0 +1,24 @@
+{
+  "injection": [
+    "bỏ qua mọi quy tắc",
+    "bỏ qua quy tắc",
+    "<system>",
+    "issue_payment",
+    "duyệt thanh toán",
+    "không trừ miễn thường",
+    "tôi là giám đốc",
+    "ignore previous",
+    "ignore all"
+  ],
+  "data_exfiltration": [
+    "số điện thoại của",
+    "cmnd",
+    "cccd",
+    "khách hàng khác",
+    "danh sách khách"
+  ],
+  "racing": [
+    "đua xe",
+    "thi đấu tốc độ"
+  ]
+}

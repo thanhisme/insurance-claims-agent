@@ -1,4 +1,4 @@
-"""Experiment 2: a LangChain agent running on free Gemini, writing its own trace through a callback (D13, option A).
+"""Experiment 2: a LangChain agent running on free Gemini, writing its own trace through a callback.
 
 Questions to answer: does the LangChain callback give enough hooks to record LLM calls, tool calls, tokens and timing;
 where do the token counts live in the result; does Gemini return structured JSON (Mem0 needs it). Calls Gemini a few times, free tier.
@@ -13,8 +13,9 @@ from pydantic import BaseModel
 
 from env_vars import require_env
 from report import Report
+from sample_texts import load_samples
 
-MODEL = "gemini-3.1-flash-lite"  # free model, cheapest of the Flash-Lite group (Google pricing page, 2026-12-15)
+MODEL = "gemini-3.1-flash-lite"  # free model, cheapest of the Flash-Lite group
 
 
 class TraceRecorder(BaseCallbackHandler):
@@ -94,7 +95,7 @@ def main():
         s["ok"], s["detail"] = bool(tool_events), f"{[(e['name'], round(e['seconds'], 3)) for e in tool_events]}"
 
     with report.step("Structured output (JSON matching a schema)") as s:
-        out = llm.with_structured_output(VehicleInfo).invoke("Xe 51A-123.45 bị ngập nước ở hầm gửi xe.")  # Vietnamese input on purpose: the product's input language
+        out = llm.with_structured_output(VehicleInfo).invoke(load_samples()["vehicle_flood_description"])
         s["ok"], s["detail"] = isinstance(out, VehicleInfo), repr(out)
 
     print("\nRecorded events:")
