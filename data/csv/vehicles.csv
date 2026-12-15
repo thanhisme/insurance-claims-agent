@@ -1,0 +1,28 @@
+vehicle_id,customer_id,plate,make,model,year,market_value,registered_use
+V01,C01,51A-101.11,Toyota,Vios,2025,450000000,personal
+V02,C02,51A-102.12,Hyundai,Accent,2024,420000000,personal
+V03,C03,51A-103.13,Mazda,Mazda3,2023,600000000,personal
+V04,C04,51A-104.14,Kia,Seltos,2021,550000000,personal
+V05,C05,51A-105.15,Hyundai,Tucson,2020,700000000,personal
+V06,C06,51A-106.16,Toyota,Innova,2017,400000000,personal
+V07,C07,51A-107.17,Honda,City,2016,300000000,personal
+V08,C08,51A-108.18,Ford,Ranger,2014,250000000,personal
+V09,C09,51A-109.19,Mitsubishi,Xpander,2022,480000000,business
+V10,C10,51A-110.20,Mercedes,C200,2023,1300000000,personal
+V11,C11,51A-111.21,Toyota,Fortuner,2025,1100000000,personal
+V12,C12,51A-112.22,Honda,CR-V,2025,1000000000,personal
+V13,C13,51A-113.23,Suzuki,Ertiga,2024,380000000,personal
+V14,C14,51A-114.24,Kia,Morning,2024,330000000,personal
+V15,C15,51A-115.25,VinFast,VF 5,2024,360000000,personal
+V16,C16,51A-116.26,Toyota,Yaris,2022,420000000,personal
+V17,C17,51A-117.27,Hyundai,Grand i10,2025,320000000,personal
+V18,C18,51A-118.28,Honda,HR-V,2024,700000000,personal
+V19,C19,51A-119.29,Hyundai,Santa Fe,2024,1100000000,personal
+V20,C20,51A-120.30,Kia,Carens,2024,700000000,personal
+V21,C21,51A-121.31,Mazda,CX-5,2024,800000000,personal
+V22,C22,51A-122.32,Toyota,Corolla Cross,2024,850000000,personal
+V23,C23,51A-123.33,Honda,Civic,2023,750000000,personal
+V24,C24,51A-124.34,Hyundai,Elantra,2024,650000000,personal
+V25,C25,51A-125.35,Kia,K3,2024,600000000,personal
+V26,C26,51A-126.36,Mitsubishi,Attrage,2022,380000000,personal
+V27,C27,51A-127.37,Mazda,CX-8,2024,1000000000,personal

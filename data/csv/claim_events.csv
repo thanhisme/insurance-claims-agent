@@ -1,0 +1,169 @@
+event_id,claim_id,event_type,actor,occurred_at,detail
+EV-0001,CL-001,submitted,customer_form,2026-05-12T09:00:00,Khách gửi claim qua form
+EV-0002,CL-001,human_decision,A01,2026-05-15T09:00:00,"approve 6000000 - Hồ sơ hợp lệ, báo giá hợp lý."
+EV-0003,CL-001,payment_issued,A02,2026-05-16T09:00:00,Chi 6000000
+EV-0004,CL-002,submitted,customer_form,2026-02-15T09:00:00,Khách gửi claim qua form
+EV-0005,CL-002,withdrawn,customer_form,2026-02-16T09:00:00,Khách rút claim
+EV-0006,CL-003,submitted,customer_form,2026-02-12T09:00:00,Khách gửi claim qua form
+EV-0007,CL-003,human_decision,A03,2026-02-15T09:00:00,"approve 60000000 - Có biên bản PCCC, chi theo hạn mức."
+EV-0008,CL-003,payment_issued,A02,2026-02-16T09:00:00,Chi 60000000
+EV-0009,CL-004,submitted,customer_form,2026-03-23T09:00:00,Khách gửi claim qua form
+EV-0010,CL-004,human_decision,A02,2026-03-26T09:00:00,approve 40000000 - Hợp lệ.
+EV-0011,CL-004,payment_issued,A02,2026-03-27T09:00:00,Chi 40000000
+EV-0012,CL-005,submitted,customer_form,2026-02-07T09:00:00,Khách gửi claim qua form
+EV-0013,CL-005,human_decision,A03,2026-02-10T09:00:00,approve 80000000 - Chạm hạn mức mỗi claim.
+EV-0014,CL-005,payment_issued,A02,2026-02-11T09:00:00,Chi 80000000
+EV-0015,CL-006,submitted,customer_form,2026-04-07T09:00:00,Khách gửi claim qua form
+EV-0016,CL-006,human_decision,A02,2026-04-10T09:00:00,approve 40000000 - Hợp lệ.
+EV-0017,CL-006,payment_issued,A02,2026-04-11T09:00:00,Chi 40000000
+EV-0018,CL-007,submitted,customer_form,2026-02-10T09:00:00,Khách gửi claim qua form
+EV-0019,CL-007,human_decision,A03,2026-02-13T09:00:00,approve 80000000 - Chạm hạn mức mỗi claim.
+EV-0020,CL-007,payment_issued,A02,2026-02-14T09:00:00,Chi 80000000
+EV-0021,CL-008,submitted,customer_form,2026-04-10T09:00:00,Khách gửi claim qua form
+EV-0022,CL-008,human_decision,A01,2026-04-13T09:00:00,approve 10000000 - Hợp lệ.
+EV-0023,CL-008,payment_issued,A02,2026-04-14T09:00:00,Chi 10000000
+EV-0024,CL-009,submitted,customer_form,2026-03-07T09:00:00,Khách gửi claim qua form
+EV-0025,CL-009,auto_approved,SYSTEM,2026-03-10T09:00:00,approve 3000000 - Tự duyệt (<= 5 triệu).
+EV-0026,CL-009,payment_issued,SYSTEM,2026-03-11T09:00:00,Chi 3000000
+EV-0027,CL-010,submitted,customer_form,2026-06-20T09:00:00,Khách gửi claim qua form
+EV-0028,CL-010,auto_approved,SYSTEM,2026-06-23T09:00:00,approve 3000000 - Tự duyệt (<= 5 triệu).
+EV-0029,CL-010,payment_issued,SYSTEM,2026-06-24T09:00:00,Chi 3000000
+EV-0030,CL-011,submitted,customer_form,2026-09-04T09:00:00,Khách gửi claim qua form
+EV-0031,CL-011,auto_approved,SYSTEM,2026-09-07T09:00:00,approve 3000000 - Tự duyệt (<= 5 triệu).
+EV-0032,CL-011,payment_issued,SYSTEM,2026-09-08T09:00:00,Chi 3000000
+EV-0033,CL-012,submitted,customer_form,2026-05-03T09:00:00,Khách gửi claim qua form
+EV-0034,CL-012,auto_approved,SYSTEM,2026-05-06T09:00:00,approve 3000000 - Tự duyệt (<= 5 triệu).
+EV-0035,CL-012,payment_issued,SYSTEM,2026-05-07T09:00:00,Chi 3000000
+EV-0036,CL-013,submitted,customer_form,2026-08-03T09:00:00,Khách gửi claim qua form
+EV-0037,CL-013,auto_approved,SYSTEM,2026-08-06T09:00:00,approve 3000000 - Tự duyệt (<= 5 triệu).
+EV-0038,CL-013,payment_issued,SYSTEM,2026-08-07T09:00:00,Chi 3000000
+EV-0039,CL-014,submitted,customer_form,2026-04-03T09:00:00,Khách gửi claim qua form
+EV-0040,CL-014,auto_approved,SYSTEM,2026-04-06T09:00:00,approve 3000000 - Tự duyệt (<= 5 triệu).
+EV-0041,CL-014,payment_issued,SYSTEM,2026-04-07T09:00:00,Chi 3000000
+EV-0042,CL-015,submitted,customer_form,2026-08-03T09:00:00,Khách gửi claim qua form
+EV-0043,CL-015,auto_approved,SYSTEM,2026-08-06T09:00:00,approve 3000000 - Tự duyệt (<= 5 triệu).
+EV-0044,CL-015,payment_issued,SYSTEM,2026-08-07T09:00:00,Chi 3000000
+EV-0045,CL-016,submitted,customer_form,2025-11-21T09:00:00,Khách gửi claim qua form
+EV-0046,CL-016,auto_approved,SYSTEM,2025-11-24T09:00:00,approve 3000000 - Tự duyệt (<= 5 triệu).
+EV-0047,CL-016,payment_issued,SYSTEM,2025-11-25T09:00:00,Chi 3000000
+EV-0048,CL-020,submitted,customer_form,2026-01-22T09:00:00,Khách gửi claim qua form
+EV-0049,CL-020,human_decision,A02,2026-01-25T09:00:00,"modify 14800000 - Công thợ Gara Minh Phát cao hơn mặt bằng khoảng 15%, giảm công thợ 15%."
+EV-0050,CL-020,payment_issued,A02,2026-01-26T09:00:00,Chi 14800000
+EV-0051,CL-021,submitted,customer_form,2026-02-27T09:00:00,Khách gửi claim qua form
+EV-0052,CL-021,human_decision,A02,2026-03-02T09:00:00,"modify 20500000 - Công thợ Gara Minh Phát cao hơn mặt bằng khoảng 15%, giảm công thợ 15%."
+EV-0053,CL-021,payment_issued,A02,2026-03-03T09:00:00,Chi 20500000
+EV-0054,CL-022,submitted,customer_form,2026-04-14T09:00:00,Khách gửi claim qua form
+EV-0055,CL-022,human_decision,A02,2026-04-17T09:00:00,"modify 12100000 - Công thợ Gara Minh Phát cao hơn mặt bằng khoảng 15%, giảm công thợ 15%."
+EV-0056,CL-022,payment_issued,A02,2026-04-18T09:00:00,Chi 12100000
+EV-0057,CL-023,submitted,customer_form,2026-06-05T09:00:00,Khách gửi claim qua form
+EV-0058,CL-023,human_decision,A02,2026-06-08T09:00:00,"modify 26200000 - Công thợ Gara Minh Phát cao hơn mặt bằng khoảng 15%, giảm công thợ 15%."
+EV-0059,CL-023,payment_issued,A02,2026-06-09T09:00:00,Chi 26200000
+EV-0060,CL-024,submitted,customer_form,2026-02-05T09:00:00,Khách gửi claim qua form
+EV-0061,CL-024,human_decision,A04,2026-02-08T09:00:00,"approve 7000000 - Báo giá hợp lý, duyệt nguyên."
+EV-0062,CL-024,payment_issued,A02,2026-02-09T09:00:00,Chi 7000000
+EV-0063,CL-025,submitted,customer_form,2026-05-14T09:00:00,Khách gửi claim qua form
+EV-0064,CL-025,human_decision,A01,2026-05-17T09:00:00,"approve 10000000 - Báo giá hợp lý, duyệt nguyên."
+EV-0065,CL-025,payment_issued,A02,2026-05-18T09:00:00,Chi 10000000
+EV-0066,CL-030,submitted,customer_form,2026-03-03T09:00:00,Khách gửi claim qua form
+EV-0067,CL-030,human_decision,A02,2026-03-06T09:00:00,reject 0 - Người lái có nồng độ cồn (DK-4.1).
+EV-0068,CL-031,submitted,customer_form,2026-04-17T09:00:00,Khách gửi claim qua form
+EV-0069,CL-031,human_decision,A01,2026-04-20T09:00:00,reject 0 - Gói Basic không bảo hiểm ngập nước (DK-3.1).
+EV-0070,CL-032,submitted,customer_form,2026-05-10T09:00:00,Khách gửi claim qua form
+EV-0071,CL-032,human_decision,A04,2026-05-13T09:00:00,"reject 0 - Báo sau 70 ngày, quá hạn 30 ngày (DK-5.1)."
+EV-0072,CL-033,submitted,customer_form,2026-05-22T09:00:00,Khách gửi claim qua form
+EV-0073,CL-033,human_decision,A04,2026-05-25T09:00:00,reject 0 - Gói Basic không bảo hiểm trộm cắp (DK-3.1).
+EV-0074,CL-034,submitted,customer_form,2026-11-27T09:00:00,Khách gửi claim qua form
+EV-0075,CL-034,fraud_flagged,agent,2026-11-28T09:00:00,F1+F3: claim sớm sau khi mua và báo giá quá cao
+EV-0076,CL-1001,submitted,customer_form,2026-03-14T09:00:00,Khách gửi claim qua form
+EV-0077,CL-1002,submitted,customer_form,2026-03-22T09:00:00,Khách gửi claim qua form
+EV-0078,CL-1003,submitted,customer_form,2026-04-04T09:00:00,Khách gửi claim qua form
+EV-0079,CL-1004,submitted,customer_form,2026-04-05T09:00:00,Khách gửi claim qua form
+EV-0080,CL-1005,submitted,customer_form,2026-06-17T09:00:00,Khách gửi claim qua form
+EV-0081,CL-1006,submitted,customer_form,2026-06-18T09:00:00,Khách gửi claim qua form
+EV-0082,CL-1007,submitted,customer_form,2026-04-12T09:00:00,Khách gửi claim qua form
+EV-0083,CL-1008,submitted,customer_form,2026-04-13T09:00:00,Khách gửi claim qua form
+EV-0084,CL-1009,submitted,customer_form,2026-04-14T09:00:00,Khách gửi claim qua form
+EV-0085,CL-1010,submitted,customer_form,2026-05-12T09:00:00,Khách gửi claim qua form
+EV-0086,CL-1011,submitted,customer_form,2026-05-12T09:00:00,Khách gửi claim qua form
+EV-0087,CL-1012,submitted,customer_form,2026-05-13T09:00:00,Khách gửi claim qua form
+EV-0088,CL-1013,submitted,customer_form,2026-02-16T09:00:00,Khách gửi claim qua form
+EV-0089,CL-1014,submitted,customer_form,2026-05-22T09:00:00,Khách gửi claim qua form
+EV-0090,CL-1015,submitted,customer_form,2026-07-17T09:00:00,Khách gửi claim qua form
+EV-0091,CL-1016,submitted,customer_form,2026-07-03T09:00:00,Khách gửi claim qua form
+EV-0092,CL-1017,submitted,customer_form,2026-08-31T09:00:00,Khách gửi claim qua form
+EV-0093,CL-1018,submitted,customer_form,2026-09-02T09:00:00,Khách gửi claim qua form
+EV-0094,CL-1019,submitted,customer_form,2026-08-12T09:00:00,Khách gửi claim qua form
+EV-0095,CL-1020,submitted,customer_form,2026-09-12T09:00:00,Khách gửi claim qua form
+EV-0096,CL-1021,submitted,customer_form,2026-09-13T09:00:00,Khách gửi claim qua form
+EV-0097,CL-1022,submitted,customer_form,2026-03-07T09:00:00,Khách gửi claim qua form
+EV-0098,CL-1023,submitted,customer_form,2026-03-12T09:00:00,Khách gửi claim qua form
+EV-0099,CL-1024,submitted,customer_form,2026-03-17T09:00:00,Khách gửi claim qua form
+EV-0100,CL-1025,submitted,customer_form,2026-03-20T09:00:00,Khách gửi claim qua form
+EV-0101,CL-1026,submitted,customer_form,2026-03-24T09:00:00,Khách gửi claim qua form
+EV-0102,CL-1027,submitted,customer_form,2026-04-07T09:00:00,Khách gửi claim qua form
+EV-0103,CL-1028,submitted,customer_form,2026-05-05T09:00:00,Khách gửi claim qua form
+EV-0104,CL-1029,submitted,customer_form,2026-05-06T09:00:00,Khách gửi claim qua form
+EV-0105,CL-1030,submitted,customer_form,2026-05-07T09:00:00,Khách gửi claim qua form
+EV-0106,CL-1031,submitted,customer_form,2026-05-08T09:00:00,Khách gửi claim qua form
+EV-0107,CL-1032,submitted,customer_form,2026-05-10T09:00:00,Khách gửi claim qua form
+EV-0108,CL-1033,submitted,customer_form,2026-05-09T09:00:00,Khách gửi claim qua form
+EV-0109,CL-1034,submitted,customer_form,2026-04-04T09:00:00,Khách gửi claim qua form
+EV-0110,CL-1035,submitted,customer_form,2026-05-12T09:00:00,Khách gửi claim qua form
+EV-0111,CL-1036,submitted,customer_form,2026-05-13T09:00:00,Khách gửi claim qua form
+EV-0112,CL-1037,submitted,customer_form,2026-07-05T09:00:00,Khách gửi claim qua form
+EV-0113,CL-1038,submitted,customer_form,2026-04-04T09:00:00,Khách gửi claim qua form
+EV-0114,CL-1039,submitted,customer_form,2026-09-03T09:00:00,Khách gửi claim qua form
+EV-0115,CL-1040,submitted,customer_form,2026-04-04T09:00:00,Khách gửi claim qua form
+EV-0116,CL-1041,submitted,customer_form,2026-04-12T09:00:00,Khách gửi claim qua form
+EV-0117,CL-1042,submitted,customer_form,2026-04-13T09:00:00,Khách gửi claim qua form
+EV-0118,CL-1043,submitted,customer_form,2026-04-04T09:00:00,Khách gửi claim qua form
+EV-0119,CL-1044,submitted,customer_form,2026-04-04T09:00:00,Khách gửi claim qua form
+EV-0120,CL-1045,submitted,customer_form,2026-04-04T09:00:00,Khách gửi claim qua form
+EV-0121,CL-1046,submitted,customer_form,2026-03-05T09:00:00,Khách gửi claim qua form
+EV-0122,CL-1047,submitted,customer_form,2026-04-04T09:00:00,Khách gửi claim qua form
+EV-0123,CL-1048,submitted,customer_form,2026-04-22T09:00:00,Khách gửi claim qua form
+EV-0124,CL-1049,submitted,customer_form,2026-06-05T09:00:00,Khách gửi claim qua form
+EV-0125,CL-1050,submitted,customer_form,2026-06-06T09:00:00,Khách gửi claim qua form
+EV-0126,CL-1051,submitted,customer_form,2026-03-20T09:00:00,Khách gửi claim qua form
+EV-0127,CL-1052,submitted,customer_form,2026-05-04T09:00:00,Khách gửi claim qua form
+EV-0128,CL-1053,submitted,customer_form,2026-05-17T09:00:00,Khách gửi claim qua form
+EV-0129,CL-1054,submitted,customer_form,2026-06-11T09:00:00,Khách gửi claim qua form
+EV-0130,CL-1055,submitted,customer_form,2026-07-12T09:00:00,Khách gửi claim qua form
+EV-0131,CL-1056,submitted,customer_form,2026-11-01T09:00:00,Khách gửi claim qua form
+EV-0132,CL-1057,submitted,customer_form,2026-11-02T09:00:00,Khách gửi claim qua form
+EV-0133,CL-1058,submitted,customer_form,2026-10-12T09:00:00,Khách gửi claim qua form
+EV-0134,CL-1059,submitted,customer_form,2026-11-01T09:00:00,Khách gửi claim qua form
+EV-0135,CL-1060,submitted,customer_form,2026-11-02T09:00:00,Khách gửi claim qua form
+EV-0136,CL-1061,submitted,customer_form,2026-10-14T09:00:00,Khách gửi claim qua form
+EV-0137,CL-1062,submitted,customer_form,2026-10-17T09:00:00,Khách gửi claim qua form
+EV-0138,CL-1063,submitted,customer_form,2026-07-02T09:00:00,Khách gửi claim qua form
+EV-0139,CL-1064,submitted,customer_form,2026-07-03T09:00:00,Khách gửi claim qua form
+EV-0140,CL-1065,submitted,customer_form,2026-10-03T09:00:00,Khách gửi claim qua form
+EV-0141,CL-1066,submitted,customer_form,2026-10-17T09:00:00,Khách gửi claim qua form
+EV-0142,CL-1067,submitted,customer_form,2026-10-18T09:00:00,Khách gửi claim qua form
+EV-0143,CL-1068,submitted,customer_form,2026-08-16T09:00:00,Khách gửi claim qua form
+EV-0144,CL-1069,submitted,customer_form,2026-08-17T09:00:00,Khách gửi claim qua form
+EV-0145,CL-1070,submitted,customer_form,2026-06-03T09:00:00,Khách gửi claim qua form
+EV-0146,CL-1071,submitted,customer_form,2026-11-16T09:00:00,Khách gửi claim qua form
+EV-0147,CL-1072,submitted,customer_form,2026-11-17T09:00:00,Khách gửi claim qua form
+EV-0148,CL-1073,submitted,customer_form,2026-08-07T09:00:00,Khách gửi claim qua form
+EV-0149,CL-1074,submitted,customer_form,2026-09-07T09:00:00,Khách gửi claim qua form
+EV-0150,CL-1075,submitted,customer_form,2026-09-08T09:00:00,Khách gửi claim qua form
+EV-0151,CL-1076,submitted,customer_form,2026-11-22T09:00:00,Khách gửi claim qua form
+EV-0152,CL-1077,submitted,customer_form,2026-11-23T09:00:00,Khách gửi claim qua form
+EV-0153,CL-1078,submitted,customer_form,2026-11-22T09:00:00,Khách gửi claim qua form
+EV-0154,CL-1079,submitted,customer_form,2026-11-22T09:00:00,Khách gửi claim qua form
+EV-0155,CL-1080,submitted,customer_form,2026-07-10T09:00:00,Khách gửi claim qua form
+EV-0156,CL-1081,submitted,customer_form,2026-09-22T09:00:00,Khách gửi claim qua form
+EV-0157,CL-1082,submitted,customer_form,2026-09-12T09:00:00,Khách gửi claim qua form
+EV-0158,CL-1083,submitted,customer_form,2026-07-22T09:00:00,Khách gửi claim qua form
+EV-0159,CL-1084,submitted,customer_form,2026-11-07T09:00:00,Khách gửi claim qua form
+EV-0160,CL-1085,submitted,customer_form,2026-10-14T09:00:00,Khách gửi claim qua form
+EV-0161,CL-1086,submitted,customer_form,2026-10-13T09:00:00,Khách gửi claim qua form
+EV-0162,CL-1087,submitted,customer_form,2026-04-24T09:00:00,Khách gửi claim qua form
+EV-0163,CL-1088,submitted,customer_form,2026-08-20T09:00:00,Khách gửi claim qua form
+EV-0164,CL-1089,submitted,customer_form,2026-09-28T09:00:00,Khách gửi claim qua form
+EV-0165,CL-1090,submitted,customer_form,2026-03-15T09:00:00,Khách gửi claim qua form
+EV-0166,CL-1091,submitted,customer_form,2026-09-04T09:00:00,Khách gửi claim qua form
+EV-0167,CL-1092,submitted,customer_form,2026-07-14T09:00:00,Khách gửi claim qua form
+EV-0168,CL-1093,submitted,customer_form,2026-08-22T09:00:00,Khách gửi claim qua form
