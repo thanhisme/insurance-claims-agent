@@ -192,12 +192,12 @@ The ground truth of the 93 claims was checked against `rules_engine.evaluate()`:
 
 UJ-04, UJ-07, UJ-17 and UJ-20 are requirements of the skill (phase 3) and are not in `business-requirements.md`. If you find them surplus for a demo, mark them out of scope.
 
-### Phase 3: Development ⬜
+### Phase 3: Development 🟡
 
 Order of steps follows the skill. A step that is not needed is marked "out of scope".
 
-1. LLM integration: timeout, retry, trace, a fake model so tests cost nothing.
-2. Structured output: validate the decision output.
+1. ✅ LLM integration: timeout, retry, trace, a fake model so tests cost nothing (`backend/`, 2026-12-15; checked with the fake model and once with free Gemini; the Anthropic path is only checked with the fake client, no real call yet).
+2. ✅ Structured output: validate the decision output (`ClaimDecision` in `backend/src/claims_agent/schemas.py`).
 3. Auth and identity: the role and assigned claims are set by code.
 4. Tool calling and policy gate: all 31 gate cases correct (FR6), including the 5 approver-limit cases (GC24 to GC28, D20). No payment path may bypass the gate.
 5. Agent loop: limits on turns, time and cost.

@@ -40,6 +40,7 @@ data/csv/   11 data tables (claims, policies, ...)
 data/eval/  ground truth for daily tuning of the agent
 data/golden/ ground truth for the final exam, must NOT be viewed or tuned against (golden.sha256 locks it)
 data/clauses/  policy clauses for RAG
+backend/  Python 3.12 backend (see backend/README.md)
 data/guardrail_keywords.json, data/vietnamese_samples.json  Vietnamese keywords and sample texts, kept out of the code
 docs/rnd/rules_engine.py  runnable rule specification (the ground truth); the notebooks import this file
 ```
