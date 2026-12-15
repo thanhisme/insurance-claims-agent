@@ -1,10 +1,7 @@
 """Shapes of the data the agent returns."""
-from typing import Literal
-
 from pydantic import BaseModel, Field
 
-Decision = Literal["APPROVE_AUTO", "NEEDS_ADJUSTER", "NEEDS_MANAGER", "DENY", "REQUEST_INFO", "FRAUD_REVIEW"]
-ApproverRole = Literal["none", "junior", "senior", "manager"]
+from claims_agent.decisions import ApproverRole, Decision
 
 
 class ClaimDecision(BaseModel):
