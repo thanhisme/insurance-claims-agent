@@ -2,7 +2,7 @@
 import csv
 from pathlib import Path
 
-from claims_agent.gate.session_guard import ClaimScope
+from claims_agent.gate.claim_directory import ClaimScope
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 

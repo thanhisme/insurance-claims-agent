@@ -2,7 +2,8 @@
 import pytest
 
 from claims_agent.gate.redaction import redact_customer_profile
-from claims_agent.gate.session_guard import Identity, SessionGuard
+from claims_agent.gate.session_guard import SessionGuard
+from claims_agent.identity import Identity
 from gate_test_data import CsvClaimDirectory, load_eval_gate_cases
 
 DIRECTORY = CsvClaimDirectory()
