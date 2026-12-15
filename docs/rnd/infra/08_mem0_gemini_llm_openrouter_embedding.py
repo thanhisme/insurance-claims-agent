@@ -75,7 +75,7 @@ def main():
         found = retry(lambda: memory.search("Chị Lan xử lý claim thiếu hóa đơn VAT thế nào?", filters={"user_id": "adjuster-lan"}))
         items = found.get("results", []) if isinstance(found, dict) else found
         top = items[0]["memory"] if items else ""
-        s["ok"], s["detail"] = ("VAT" in top or "invoice" in top.lower())  # Mem0 stores the memory in English, f"top1: {top!r}"
+        s["ok"], s["detail"] = ("VAT" in top or "invoice" in top.lower()), f"top1: {top!r}"  # Mem0 stores the memory in English
 
     with report.step("User separation: another user does not see Lan's memory") as s:
         other = retry(lambda: memory.search("Thói quen giảm số đền", filters={"user_id": "adjuster-khac"}))
