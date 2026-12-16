@@ -5,7 +5,7 @@ from claims_agent.api.access import can_see_claim, require_claim_access
 from claims_agent.api.auth import current_account, get_state
 from claims_agent.api.converters import proposal_out
 from claims_agent.api.schemas import ClaimSummaryOut, EventOut, RunResultOut, ToolCallOut
-from claims_agent.claim_session import run_claim_agent
+from claims_agent.agent.claim_session import run_claim_agent
 
 router = APIRouter()
 

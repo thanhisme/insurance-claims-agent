@@ -3,8 +3,8 @@ from dataclasses import dataclass
 
 from langchain_core.messages import AIMessage, ToolMessage
 
-from claims_agent.agent import ask_agent, build_agent
-from claims_agent.prompts import HANDLE_CLAIM_REQUEST
+from claims_agent.agent.tool_agent import ask_agent, build_agent
+from claims_agent.agent.prompts import HANDLE_CLAIM_REQUEST
 from claims_agent.tools.guarded_tools import build_guarded_tools
 
 

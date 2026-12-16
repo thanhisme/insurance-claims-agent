@@ -35,8 +35,8 @@ Layout (`src/claims_agent/`):
 - `claims/review_service.py`, `claims/review_decision.py`, `claims/review_errors.py`: the reviewer side. A person approves, rejects (with a reason) or modifies the amount of a waiting proposal; role, assignment and approval limit are checked, and each decision is recorded as a `human_decision` event. This is code for the interface, not a tool of the model.
 - `claims/fraud_signals.py`: the fraud signal codes F1 to F4.
 - `tools/guarded_tools.py`: all tools wrapped by the gate for one signed-in caller.
-- `agent.py`, `prompts.py`: the LangChain agent (model + tools) and its instructions. No loop limits yet.
-- `accounts.py`, `claim_session.py`: the people who can sign in (from the sample adjusters table) and one agent run on one claim.
+- `agent/tool_agent.py`, `agent/prompts.py`: the LangChain agent (model + tools) and its instructions. No loop limits yet.
+- `agent/claim_session.py`: one agent run on one claim. `accounts.py`: the people who can sign in (from the sample adjusters table).
 - `api/`: the FastAPI app. `app.py` builds it, `main.py` starts it on the sample data, `auth.py` reads the `X-Account-Id` header (a development stand-in for Supabase Auth), `routes_*.py` hold the endpoints, `converters.py` and `schemas.py` the response shapes.
 - `gate/policy_gate.py`: rules G01 to G07 as one pure function.
 - `gate/outcomes.py`, `gate/limits.py`, `gate/tool_groups.py`: gate outcomes and rule ids, numeric limits, and tool groups.
