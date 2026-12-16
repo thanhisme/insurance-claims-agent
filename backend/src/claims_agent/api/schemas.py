@@ -1,0 +1,85 @@
+"""Request and response shapes of the API."""
+from typing import Optional
+
+from pydantic import BaseModel, Field
+
+
+class AccountOut(BaseModel):
+    """A person who can sign in."""
+
+    user_id: str
+    full_name: str
+    role: str
+
+
+class ClaimSummaryOut(BaseModel):
+    """A claim as shown in a list."""
+
+    claim_id: str
+    incident_type: str
+    description: str
+    repair_quote_amount: int
+
+
+class ToolCallOut(BaseModel):
+    """A tool call the agent made."""
+
+    name: str
+    arguments: dict
+    output: str
+
+
+class ProposalOut(BaseModel):
+    """A proposal waiting for a person."""
+
+    claim_id: str
+    decision: str
+    payout: int
+    approver_role: str
+    primary_rule: str
+    clause_refs: list[str]
+    explanation: str
+    submitted_by: str
+    submitted_at: str
+
+
+class RunResultOut(BaseModel):
+    """What one agent run produced."""
+
+    answer: str
+    tool_calls: list[ToolCallOut]
+    proposal: Optional[ProposalOut]
+
+
+class ApproveIn(BaseModel):
+    """Body of an approval; leave `amount` out to approve the proposed amount, or set it to modify."""
+
+    amount: Optional[int] = Field(default=None, ge=0)
+
+
+class RejectIn(BaseModel):
+    """Body of a rejection."""
+
+    reason: str
+
+
+class DecisionOut(BaseModel):
+    """A person's decision."""
+
+    claim_id: str
+    outcome: str
+    reviewer_id: str
+    approved_amount: int
+    proposed_amount: int
+    modified: bool
+    reason: str
+    decided_at: str
+
+
+class EventOut(BaseModel):
+    """One line of a claim's audit trail."""
+
+    event_type: str
+    actor: str
+    occurred_at: str
+    detail: str

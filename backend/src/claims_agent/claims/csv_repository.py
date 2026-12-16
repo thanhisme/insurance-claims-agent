@@ -6,6 +6,7 @@ from pathlib import Path
 from claims_agent.claims.payout import PayoutInputs
 from claims_agent.gate.claim_directory import ClaimScope
 
+SUBMITTED_STATUS = "submitted"  # claims in this status have not been handled yet
 HIDDEN_CLAIM_FIELDS = frozenset({"status", "fraud_flag", "assigned_adjuster_id"})  # internal state the agent does not need
 
 
@@ -45,6 +46,10 @@ class CsvClaimRepository:
         """See ClaimRepository.get_claim."""
         claim = self._claims[claim_id]
         return {key: value for key, value in claim.items() if key not in HIDDEN_CLAIM_FIELDS}
+
+    def list_submitted_claims(self):
+        """See ClaimRepository.list_submitted_claims."""
+        return [self.get_claim(claim_id) for claim_id, row in sorted(self._claims.items()) if row["status"] == SUBMITTED_STATUS]
 
     def get_scope(self, claim_id):
         """See ClaimDirectory.get_scope: who the claim is assigned to and whether it is flagged as fraud."""
