@@ -6,7 +6,7 @@ from claims_agent.agent.conversation import close_unanswered_tool_calls
 from claims_agent.agent.limit_middleware import RunLimitMiddleware, stop_reason_of
 from claims_agent.agent.message_text import message_text
 from claims_agent.agent.prompts import SYSTEM_PROMPT
-from claims_agent.agent.run_limits import RunLimits
+from claims_agent.agent.run_limits import RAILS_STEPS_PER_MODEL_CALL, RunLimits
 
 
 def build_agent(model, tools, system_prompt=SYSTEM_PROMPT, limits=None, checkpointer=None, rails=None):
@@ -25,7 +25,7 @@ def build_agent(model, tools, system_prompt=SYSTEM_PROMPT, limits=None, checkpoi
     limits = limits or RunLimits()
     agent = create_agent(model, tools, system_prompt=system_prompt, middleware=[RunLimitMiddleware(limits), *([rails] if rails else [])],
                          checkpointer=checkpointer)
-    return agent.with_config({"recursion_limit": limits.graph_step_backstop})
+    return agent.with_config({"recursion_limit": limits.graph_step_backstop(RAILS_STEPS_PER_MODEL_CALL if rails else 0)})
 
 
 def ask_agent(agent, question, callbacks=(), thread_id=None):
