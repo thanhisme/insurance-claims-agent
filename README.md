@@ -13,7 +13,7 @@ A demo AI agent for motor-vehicle insurance claims (RAG through tools, Approve/R
 
 The data-generation scripts were deleted (2026-12-15), so `data/csv/` is the source of truth and can no longer be regenerated. If you edit the data by hand, rerun `docs/rnd/coverage_survey.ipynb` (section 11 checks the ground truth still matches, section 12 checks the golden set is intact) to re-verify against `docs/rnd/rules_engine.py`.
 
-`rules_engine.py` and the coverage-survey notebook use only the Python 3 standard library. The data is synthetic: names, phone numbers and national ID numbers (CCCD) are all fake. Currency is VND. The data content (claim descriptions, clauses, rule names) stays in Vietnamese because it is the product's input language; everything else in the project is English.
+`rules_engine.py` and the coverage-survey notebook use only the Python 3 standard library. The data is synthetic: names, phone numbers and national ID numbers are all fake. Currency is VND. Everything in the project, including the data, is in English.
 
 ## Experiment notebooks (`docs/rnd/agent_experiment.ipynb`, `docs/rnd/rag_experiment.ipynb`)
 
@@ -42,7 +42,7 @@ data/golden/ ground truth for the final exam, must NOT be viewed or tuned agains
 data/clauses/  policy clauses for RAG
 backend/  Python 3.12 backend (see backend/README.md)
 frontend/ Next.js page to try the agent by hand (see frontend/README.md)
-data/guardrail_keywords.json, data/vietnamese_samples.json  Vietnamese keywords and sample texts, kept out of the code
+data/guardrail_keywords.json, data/experiment_samples.json  guardrail keywords and sample texts, kept out of the code
 docs/rnd/rules_engine.py  runnable rule specification (the ground truth); the notebooks import this file
 ```
 
