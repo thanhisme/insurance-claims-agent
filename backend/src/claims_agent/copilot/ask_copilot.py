@@ -28,8 +28,8 @@ class CopilotReply:
     trace: object
 
 
-def ask_copilot(model, repository, approval_queue, audit_log, payment_ledger, review_service, identity, now, question,
-                view, claim_id=None, scanner=None, rails=None, limits=None, callbacks=()):
+def ask_copilot(model, repository, approval_queue, audit_log, payment_ledger, review_service, usage_log, identity, now,
+                question, view, claim_id=None, scanner=None, rails=None, limits=None, callbacks=()):
     """Answer one question with read-only tools. Nothing is kept between questions.
 
     Args:
@@ -39,6 +39,7 @@ def ask_copilot(model, repository, approval_queue, audit_log, payment_ledger, re
         audit_log: the audit trail (AuditLog).
         payment_ledger: issued payments (PaymentLedger).
         review_service: finds the proposals the person may decide (ReviewService).
+        usage_log: what earlier runs used (UsageLog).
         identity: the signed-in person, set by code (Identity).
         now: the current time as an ISO 8601 string (str).
         question: what the person asks (str, non-empty).
@@ -52,8 +53,8 @@ def ask_copilot(model, repository, approval_queue, audit_log, payment_ledger, re
         CopilotReply: the answer and the claim list to show, if the assistant made one.
     """
     shown = []
-    tools = build_copilot_tools(repository, approval_queue, audit_log, payment_ledger, review_service, identity, now,
-                                shown.append, scanner)
+    tools = build_copilot_tools(repository, approval_queue, audit_log, payment_ledger, review_service, usage_log, identity,
+                                now, shown.append, scanner)
     agent = build_agent(model, tools, system_prompt=copilot_prompt(view, claim_id), limits=limits, rails=rails)
     recorder = RunRecorder()
     reply = ask_agent(agent, question, [*callbacks, recorder])

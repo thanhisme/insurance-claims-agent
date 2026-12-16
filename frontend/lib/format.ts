@@ -41,3 +41,8 @@ export const STATUS_LABELS: Record<ClaimStatus, string> = {
   fraud_review: "Fraud review",
   withdrawn: "Withdrawn",
 };
+
+/** Show a model cost in US dollars; runs cost fractions of a cent, so four decimals. A dash when the price is unknown. */
+export function formatUsd(amount: number | null): string {
+  return amount === null ? "–" : `USD ${amount.toFixed(4)}`;
+}

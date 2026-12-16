@@ -1,5 +1,7 @@
 """Convert domain objects to the API's response shapes."""
-from claims_agent.api.schemas import DashboardOut, DecisionOut, PaymentOut, ProposalOut, WaitingProposalOut
+from dataclasses import asdict
+
+from claims_agent.api.schemas import DashboardOut, DayUsageOut, DecisionOut, PaymentOut, ProposalOut, WaitingProposalOut
 
 
 def proposal_out(request):
@@ -51,4 +53,5 @@ def dashboard_out(summary):
                         approved_by_person=decisions.approved_by_person, rejected=decisions.rejected,
                         modified_share=decisions.modified_share,
                         average_days_to_decision=summary.average_days_to_decision,
-                        guardrail_flags=summary.guardrail_flags, queue=queue)
+                        guardrail_flags=summary.guardrail_flags, queue=queue, blocked_actions=summary.blocked_actions,
+                        usage_by_day=[DayUsageOut(**asdict(day)) for day in summary.usage_by_day])

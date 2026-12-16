@@ -9,6 +9,7 @@ from claims_agent.agent.run_limits import RunLimits
 from claims_agent.claims.payment_service import PaymentService
 from claims_agent.claims.policy_clauses import PolicyClauses
 from claims_agent.claims.review_service import ReviewService
+from claims_agent.run_trace.in_memory_usage_log import InMemoryUsageLog
 
 
 @dataclass
@@ -32,6 +33,7 @@ class AppState:
         scanner: flags instructions and data requests in customer text (GuardrailScanner), None to skip it.
         rails: guardrail middleware for messages and answers, None to skip it.
         run_limits: the caps of one agent run (RunLimits).
+        usage_log: what each run used, for the dashboard (UsageLog).
         database: the Postgres pool to close on shutdown (Database), None when everything is in memory.
     """
 
@@ -52,3 +54,4 @@ class AppState:
     checkpointer: object = None
     claim_locks: ClaimLocks = field(default_factory=ClaimLocks)
     database: object = None
+    usage_log: object = field(default_factory=InMemoryUsageLog)

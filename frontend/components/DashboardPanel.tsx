@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import * as api from "@/lib/api";
-import { formatDuration, formatPercent, formatVnd, STATUS_LABELS } from "@/lib/format";
+import { formatDuration, formatPercent, formatUsd, formatVnd, STATUS_LABELS } from "@/lib/format";
 import type { ClaimStatus, Dashboard } from "@/lib/types";
 
 /** One headline number with what it counts. */
@@ -80,6 +80,49 @@ function Queue({ queue }: { queue: Dashboard["queue"] }) {
   );
 }
 
+/** What the model was used for on each day, newest first. */
+function UsageTable({ days }: { days: Dashboard["usage_by_day"] }) {
+  const count = new Intl.NumberFormat("en-US");
+  return (
+    <section className="card">
+      <h2 className="card-title">AI use per day</h2>
+      {days.length === 0 ? (
+        <p className="text-sm text-zinc-500">No model has been called yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-zinc-500">
+              <tr>
+                <th className="py-1 pr-3 font-medium">Day</th>
+                <th className="py-1 pr-3 text-right font-medium">Runs</th>
+                <th className="py-1 pr-3 text-right font-medium">Model calls</th>
+                <th className="py-1 pr-3 text-right font-medium">Tokens in</th>
+                <th className="py-1 pr-3 text-right font-medium">Tokens out</th>
+                <th className="py-1 text-right font-medium">Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((item) => (
+                <tr key={item.day} className="border-t border-zinc-200 tabular-nums dark:border-zinc-800">
+                  <td className="whitespace-nowrap py-1.5 pr-3">{item.day}</td>
+                  <td className="py-1.5 pr-3 text-right">{count.format(item.runs)}</td>
+                  <td className="py-1.5 pr-3 text-right">{count.format(item.model_calls)}</td>
+                  <td className="py-1.5 pr-3 text-right">{count.format(item.input_tokens)}</td>
+                  <td className="py-1.5 pr-3 text-right">{count.format(item.output_tokens)}</td>
+                  <td className="whitespace-nowrap py-1.5 text-right">{formatUsd(item.cost_usd)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="mt-2 text-xs text-zinc-500">
+        Agent and assistant runs, at list price. A dash means the model has no known price.
+      </p>
+    </section>
+  );
+}
+
 /** The operations overview for one account. Give it a new `key` per account so old figures never show. */
 export function DashboardPanel({ accountId, onError }: { accountId: string; onError: (error: unknown) => void }) {
   const [figures, setFigures] = useState<Dashboard | null>(null);
@@ -103,7 +146,7 @@ export function DashboardPanel({ accountId, onError }: { accountId: string; onEr
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-zinc-500">Figures cover the claims your account may see.</p>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile label="Approved automatically" value={share(figures.auto_approved)} detail={of(figures.auto_approved)} />
         <Tile label="Approved by a person" value={share(figures.approved_by_person)} detail={of(figures.approved_by_person)} />
         <Tile label="Rejected" value={share(figures.rejected)} detail={of(figures.rejected)} />
@@ -118,11 +161,13 @@ export function DashboardPanel({ accountId, onError }: { accountId: string; onEr
           detail="from report, past decisions in the sample data"
         />
         <Tile label="Attack flags" value={String(figures.guardrail_flags)} detail="instructions or data requests in claim text" />
+        <Tile label="Blocked by the gate" value={String(figures.blocked_actions)} detail="actions and payments it stopped" />
       </div>
       <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
         <StatusBars counts={figures.status_counts} />
         <Queue queue={figures.queue} />
       </div>
+      <UsageTable days={figures.usage_by_day} />
     </div>
   );
 }

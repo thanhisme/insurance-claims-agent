@@ -51,3 +51,17 @@ CREATE TABLE IF NOT EXISTS fraud_flags (
   claim_id TEXT PRIMARY KEY,
   flagged_at TIMESTAMP NOT NULL DEFAULT now()
 );
+
+-- One row per agent or assistant run, and per payment the gate stopped. claim_id is empty for assistant questions.
+CREATE TABLE IF NOT EXISTS run_usage (
+  usage_id BIGSERIAL PRIMARY KEY,
+  occurred_at TIMESTAMP NOT NULL,
+  kind TEXT NOT NULL,
+  claim_id TEXT,
+  actor TEXT NOT NULL,
+  model_calls INTEGER NOT NULL,
+  input_tokens BIGINT NOT NULL,
+  output_tokens BIGINT NOT NULL,
+  cost_usd DOUBLE PRECISION,
+  blocked_calls INTEGER NOT NULL
+);
