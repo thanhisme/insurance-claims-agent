@@ -11,7 +11,11 @@ export function EventLog({ claimId, events }: { claimId: string; events: AuditEv
         <ul className="list">
           {events.map((event, index) => (
             <li key={index}>
-              <code>{event.event_type}</code> by {event.actor} <span className="muted">{event.occurred_at}</span>
+              <div className="item-head">
+                <span className="badge">{event.event_type}</span>
+                <span>{event.actor}</span>
+                <span className="muted">{event.occurred_at}</span>
+              </div>
               <div className="description">{event.detail}</div>
             </li>
           ))}

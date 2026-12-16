@@ -20,17 +20,26 @@ export function ProposalList({
 
   return (
     <section>
-      <h2>Waiting for your decision ({proposals.length})</h2>
+      <h2>
+        Waiting for your decision <span className="count">{proposals.length}</span>
+      </h2>
+      {proposals.length === 0 && <p className="muted">Nothing is waiting for you.</p>}
       <ul className="list">
         {proposals.map((proposal) => (
           <li key={proposal.claim_id}>
-            <strong>{proposal.claim_id}</strong> {proposal.decision}, {formatVnd(proposal.payout)}{" "}
-            <span className="muted">
-              needs {proposal.approver_role}, rule {proposal.primary_rule}
-            </span>
+            <div className="item-head">
+              <span className="claim-id">{proposal.claim_id}</span>
+              <span className="badge warn">{proposal.decision}</span>
+              <span className="amount">{formatVnd(proposal.payout)}</span>
+              <span className="muted">
+                needs {proposal.approver_role} · rule {proposal.primary_rule}
+              </span>
+            </div>
             <div className="description">{proposal.explanation}</div>
             <div className="row">
-              <button onClick={() => onApprove(proposal.claim_id)}>Approve</button>
+              <button className="primary" onClick={() => onApprove(proposal.claim_id)}>
+                Approve
+              </button>
               <input
                 type="number"
                 min={0}
@@ -51,7 +60,9 @@ export function ProposalList({
                 value={reasons[proposal.claim_id] ?? ""}
                 onChange={(event) => setReasons({ ...reasons, [proposal.claim_id]: event.target.value })}
               />
-              <button onClick={() => onReject(proposal.claim_id, reasons[proposal.claim_id] ?? "")}>Reject</button>
+              <button className="danger" onClick={() => onReject(proposal.claim_id, reasons[proposal.claim_id] ?? "")}>
+                Reject
+              </button>
             </div>
           </li>
         ))}

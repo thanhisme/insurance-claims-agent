@@ -45,7 +45,10 @@ export default function Home() {
   const refresh = useCallback(
     (account: string) =>
       guarded(async () => {
-        const [loadedClaims, loadedProposals] = await Promise.all([api.listClaims(account), api.listProposals(account)]);
+        const [loadedClaims, loadedProposals] = await Promise.all([
+          api.listClaims(account),
+          api.listProposals(account),
+        ]);
         setClaims(loadedClaims);
         setProposals(loadedProposals);
       }),
@@ -104,26 +107,31 @@ export default function Home() {
     });
 
   return (
-    <main>
-      <h1>Claims agent</h1>
-      <AccountPicker accounts={accounts} value={accountId} onChange={chooseAccount} />
-      {error && <p className="error">{error}</p>}
-      {accountId && (
-        <div className="columns">
-          <div>
-            <ClaimList claims={claims} busyClaimId={busyClaimId} onRun={runAgent} onSelect={showEvents} />
+    <>
+      <header className="topbar">
+        <h1>Claims agent</h1>
+        <AccountPicker accounts={accounts} value={accountId} onChange={chooseAccount} />
+      </header>
+      <main>
+        {error && <p className="error">{error}</p>}
+        {!accountId && <p className="empty-state">Choose an account at the top right to start.</p>}
+        {accountId && (
+          <div className="columns">
+            <div>
+              <ClaimList claims={claims} busyClaimId={busyClaimId} onRun={runAgent} onSelect={showEvents} />
+            </div>
+            <div>
+              <ProposalList
+                proposals={proposals}
+                onApprove={(claimId, amount) => decide(claimId, () => api.approve(accountId, claimId, amount))}
+                onReject={(claimId, reason) => decide(claimId, () => api.reject(accountId, claimId, reason))}
+              />
+              {runResult && <RunResultPanel claimId={runResult.claimId} result={runResult.result} />}
+              {events && <EventLog claimId={events.claimId} events={events.items} />}
+            </div>
           </div>
-          <div>
-            <ProposalList
-              proposals={proposals}
-              onApprove={(claimId, amount) => decide(claimId, () => api.approve(accountId, claimId, amount))}
-              onReject={(claimId, reason) => decide(claimId, () => api.reject(accountId, claimId, reason))}
-            />
-            {runResult && <RunResultPanel claimId={runResult.claimId} result={runResult.result} />}
-            {events && <EventLog claimId={events.claimId} events={events.items} />}
-          </div>
-        </div>
-      )}
-    </main>
+        )}
+      </main>
+    </>
   );
 }
