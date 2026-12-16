@@ -10,6 +10,7 @@ class ToolName(StrEnum):
     GET_CLAIM_DETAILS = "get_claim_details"
     GET_CUSTOMER_PROFILE = "get_customer_profile"
     CALCULATE_PAYOUT = "calculate_payout"
+    GET_ADJUSTMENT_SUGGESTION = "get_adjustment_suggestion"
     REQUEST_MORE_INFO = "request_more_info"
     SUBMIT_FOR_APPROVAL = "submit_for_approval"
     UPDATE_CLAIM_STATUS = "update_claim_status"

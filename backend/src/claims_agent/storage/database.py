@@ -11,6 +11,7 @@ POOL_MIN_SIZE = 1
 POOL_MAX_SIZE = 4  # the Supabase session pooler allows few connections on the free plan
 POOL_OPEN_TIMEOUT_SECONDS = 30
 CHECKPOINT_POOL_MAX_SIZE = 3
+VECTOR_TYPE_SCHEMAS = ("extensions", "public")  # where pgvector's `vector` type may live; a missing schema in a search path is ignored
 
 
 class Database:
@@ -28,6 +29,7 @@ class Database:
         self._url = url
         self._checkpoint_pool = None
         self._saver = None
+        self._vector_pool = None
         self._pool = ConnectionPool(url, min_size=POOL_MIN_SIZE, max_size=POOL_MAX_SIZE, configure=self._use_schema, open=False)
         self._pool.open(wait=True, timeout=POOL_OPEN_TIMEOUT_SECONDS)
 
@@ -43,6 +45,30 @@ class Database:
             a context manager that yields a psycopg Connection.
         """
         return self._pool.connection()
+
+    def vector_pool(self):
+        """A pool for a library that creates `vector` columns (Mem0 does): the schema first, then where pgvector's type lives.
+
+        `public` is on this path only for the type; the library's own table is created in the schema, which comes first.
+        Use it only for a library that touches nothing but its own table, because an unqualified name that is missing from
+        the schema would resolve to a table in `public`.
+
+        Returns:
+            psycopg_pool.ConnectionPool: owned by this Database and closed with it.
+        Raises:
+            psycopg_pool.PoolTimeout: if no connection can be opened within POOL_OPEN_TIMEOUT_SECONDS.
+        """
+        if self._vector_pool is None:
+            def use_schema_and_vector_type(connection):
+                """Search the schema first, then the schemas that may hold the vector type."""
+                names = [self.schema, *VECTOR_TYPE_SCHEMAS]
+                connection.execute(sql.SQL("SET search_path TO {}").format(sql.SQL(", ").join(sql.Identifier(n) for n in names)))
+                connection.commit()
+
+            self._vector_pool = ConnectionPool(self._url, min_size=1, max_size=CHECKPOINT_POOL_MAX_SIZE,
+                                               configure=use_schema_and_vector_type, open=False)
+            self._vector_pool.open(wait=True, timeout=POOL_OPEN_TIMEOUT_SECONDS)
+        return self._vector_pool
 
     def checkpointer(self):
         """The LangGraph checkpoint store in this schema, with its tables created if missing. Built once, then reused.
@@ -77,5 +103,6 @@ class Database:
     def close(self):
         """Close every connection."""
         self._pool.close()
-        if self._checkpoint_pool is not None:
-            self._checkpoint_pool.close()
+        for pool in (self._checkpoint_pool, self._vector_pool):
+            if pool is not None:
+                pool.close()

@@ -8,6 +8,7 @@ from claims_agent.claims.audit_log import AuditEvent, EventType
 from claims_agent.claims.payout import calculate_payout as compute_payout
 from claims_agent.claims.proposal_citations import clauses_for_proposal
 from claims_agent.decisions import ApprovalDecision
+from claims_agent.memory.adjustment_suggestion import adjustment_suggestion, suggestion_sentence
 from claims_agent.gate.limits import APPROVAL_LIMIT
 from claims_agent.roles import Role
 from claims_agent.tool_names import ToolName
@@ -28,7 +29,7 @@ class SubmitForApprovalArguments(BaseModel):
     explanation: str = Field(min_length=1, description="short reason for the person who will decide")
 
 
-def build_submit_for_approval_tool(repository, queue, audit_log, identity, policy, clock=now_iso):
+def build_submit_for_approval_tool(repository, queue, audit_log, identity, policy, habit_memory=None, clock=now_iso):
     """Create submit_for_approval: it queues a proposal and records an audit event.
 
     The payout is computed from the claim's data and the approver role is derived from it, so the model cannot
@@ -41,6 +42,8 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         audit_log: where the event is written (AuditLog).
         identity: who is acting, set by code (Identity); becomes the proposal's submitter.
         policy: the clauses and rule links, used to complete and check the cited clauses (PolicyClauses).
+        habit_memory: reviewer habits (HabitMemory or None). When one applies, the proposal's explanation gets a line with
+            the suggestion; the amount is not changed.
         clock: returns the current time as an ISO string (callable); replaced in tests.
     Returns:
         StructuredTool: the tool. It still has to be wrapped by guard_tool.
@@ -71,6 +74,10 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         except ValueError as error:
             raise ToolException(str(error)) from error
         payout = 0 if decision == ApprovalDecision.DENY else result.payout
+        if habit_memory is not None and decision != ApprovalDecision.DENY:
+            suggestion = adjustment_suggestion(habit_memory, repository, claim_id)
+            if suggestion:
+                explanation = f"{explanation} {suggestion_sentence(suggestion)}"
         request = ApprovalRequest(claim_id, str(decision), payout, str(required_approver(decision, payout)), primary_rule,
                                   cited, explanation, identity.user_id, clock())
         queue.submit(request)

@@ -11,6 +11,8 @@ from claims_agent.claims.policy_clauses import PolicyClauses
 from claims_agent.claims.review_service import ReviewService
 from claims_agent.config import load_llm_settings
 from claims_agent.llm.factory import build_chat_model
+from claims_agent.memory.build_habit_memory import build_habit_memory
+from claims_agent.memory.settings import load_memory_settings
 from claims_agent.observability import build_trace_callbacks
 from claims_agent.rag.clause_search import build_clause_search
 from claims_agent.rag.settings import load_embedding_settings
@@ -24,23 +26,24 @@ DEFAULT_DATA_DIR = Path(__file__).resolve().parents[4] / "data" / "csv"
 def create_default_app():
     """Build the app on the sample CSV claims, with the model chosen by the CLAIMS_LLM_* variables and the storage
     chosen by CLAIMS_STORAGE (memory by default; postgres keeps state in Supabase), the
-    run caps by the CLAIMS_RUN_* variables and the clause search by the CLAIMS_EMBEDDING_* variables.
+    run caps by the CLAIMS_RUN_* variables the clause search by the CLAIMS_EMBEDDING_* variables and the reviewer-habit memory by CLAIMS_MEMORY.
 
     Returns:
         FastAPI: ready to serve.
     Raises:
         FileNotFoundError: if the data folder lacks a table.
         EmbeddingError: if the clause vectors must be made and the provider fails.
-        ValueError: if a CLAIMS_LLM_*, CLAIMS_RUN_*, CLAIMS_EMBEDDING_* or storage variable is invalid.
+        ValueError: if a CLAIMS_LLM_*, CLAIMS_RUN_*, CLAIMS_EMBEDDING_*, CLAIMS_MEMORY or storage variable is invalid.
     """
     data_dir = Path(os.environ.get(ENV_DATA_DIR, DEFAULT_DATA_DIR))
     stores = build_stores(load_storage_settings(), data_dir)
     settings = load_llm_settings()
     policy = PolicyClauses(data_dir)
     clause_index = build_clause_search(load_embedding_settings(), policy)
+    habit_memory = build_habit_memory(load_memory_settings(), data_dir, stores.database)
     state = AppState(repository=stores.repository, audit_log=stores.audit_log, approval_queue=stores.approval_queue,
                      review_service=ReviewService(stores.approval_queue, stores.audit_log, stores.repository),
                      payment_service=PaymentService(stores.repository, stores.approval_queue, stores.payment_ledger, stores.audit_log),
                      accounts=load_accounts(data_dir), model_factory=lambda: build_chat_model(settings),
-                     trace_callbacks=build_trace_callbacks, policy=policy, clause_index=clause_index, run_limits=load_run_limits(), checkpointer=stores.checkpointer, database=stores.database)
+                     trace_callbacks=build_trace_callbacks, policy=policy, clause_index=clause_index, habit_memory=habit_memory, run_limits=load_run_limits(), checkpointer=stores.checkpointer, database=stores.database)
     return create_app(state)
