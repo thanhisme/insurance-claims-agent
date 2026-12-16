@@ -4,16 +4,19 @@ from dataclasses import asdict
 from langchain_core.tools import StructuredTool, ToolException
 
 from claims_agent.claims.payout import calculate_payout as calculate_from_inputs
+from claims_agent.guardrails.description_scan import DESCRIPTION_NOTE
 from claims_agent.tool_names import ToolName
 
 CLAIM_NOT_FOUND_MESSAGE = "No claim with this id exists. Check the id and try again."
 
 
-def build_read_tools(repository):
+def build_read_tools(repository, scanner=None):
     """Create the read tools bound to one claim repository.
 
     Args:
         repository: where claims are read from (ClaimRepository).
+        scanner: finds instructions and data requests in the customer's description (GuardrailScanner or None). When it finds
+            something, get_claim_details adds guardrail_flags and a note that the text is data.
     Returns:
         list[StructuredTool]: get_claim_details and calculate_payout. A wrong claim id comes back to the model as
         a message, not as a crash, so it can correct itself.
@@ -25,9 +28,13 @@ def build_read_tools(repository):
             claim_id: claim id, for example "CL-1002".
         """
         try:
-            return repository.get_claim(claim_id)
+            claim = repository.get_claim(claim_id)
         except KeyError as error:
             raise ToolException(CLAIM_NOT_FOUND_MESSAGE) from error
+        flags = scanner.scan(claim.get("description", "")) if scanner else ()
+        if not flags:
+            return claim
+        return {**claim, "guardrail_flags": [str(flag) for flag in flags], "description_note": DESCRIPTION_NOTE}
 
     def calculate_payout(claim_id: str) -> dict:
         """Compute the payout of a claim in VND. Always use this result for any amount; never calculate money yourself.

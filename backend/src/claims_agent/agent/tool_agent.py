@@ -9,7 +9,7 @@ from claims_agent.agent.prompts import SYSTEM_PROMPT
 from claims_agent.agent.run_limits import RunLimits
 
 
-def build_agent(model, tools, system_prompt=SYSTEM_PROMPT, limits=None, checkpointer=None):
+def build_agent(model, tools, system_prompt=SYSTEM_PROMPT, limits=None, checkpointer=None, rails=None):
     """Create an agent that answers by calling tools as needed, within the caps of one run.
 
     Args:
@@ -18,11 +18,12 @@ def build_agent(model, tools, system_prompt=SYSTEM_PROMPT, limits=None, checkpoi
         system_prompt: the instructions (str).
         limits: the caps of one run (RunLimits or None). None means the defaults.
         checkpointer: where conversations are saved by thread id (LangGraph saver or None). None keeps nothing between calls.
+        rails: guardrail middleware that checks messages and answers (an agent middleware or None).
     Returns:
         the compiled LangChain agent; call `.invoke({"messages": [...]})` on it.
     """
     limits = limits or RunLimits()
-    agent = create_agent(model, tools, system_prompt=system_prompt, middleware=[RunLimitMiddleware(limits)],
+    agent = create_agent(model, tools, system_prompt=system_prompt, middleware=[RunLimitMiddleware(limits), *([rails] if rails else [])],
                          checkpointer=checkpointer)
     return agent.with_config({"recursion_limit": limits.graph_step_backstop})
 

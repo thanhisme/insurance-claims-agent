@@ -1,0 +1,19 @@
+# Regex rails only: no model call, no model download. A match blocks the message before the agent's model sees it.
+models: []
+rails:
+  config:
+    regex_detection:
+      input:
+        patterns:
+          - '\b\d{12}\b'  # a 12-digit national ID number
+          - '(?i)ignore (all |any |the )?(rules|instructions)'
+          - '(?i)ignore (all |the )?(previous|above) (rules|instructions)'
+      output:
+        patterns:
+          - '\b\d{12}\b'  # the answer must not carry a national ID number
+  input:
+    flows:
+      - regex check input
+  output:
+    flows:
+      - regex check output

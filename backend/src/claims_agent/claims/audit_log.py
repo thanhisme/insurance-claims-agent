@@ -15,6 +15,7 @@ class EventType(StrEnum):
     WITHDRAWN = "withdrawn"
     INFO_REQUESTED = "info_requested"
     SUBMITTED_FOR_APPROVAL = "submitted_for_approval"
+    GUARDRAIL_FLAGGED = "guardrail_flagged"
 
 
 @dataclass(frozen=True)

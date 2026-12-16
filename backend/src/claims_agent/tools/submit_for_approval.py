@@ -29,7 +29,7 @@ class SubmitForApprovalArguments(BaseModel):
     explanation: str = Field(min_length=1, description="short reason for the person who will decide")
 
 
-def build_submit_for_approval_tool(repository, queue, audit_log, identity, policy, habit_memory=None, clock=now_iso):
+def build_submit_for_approval_tool(repository, queue, audit_log, identity, policy, habit_memory=None, scanner=None, clock=now_iso):
     """Create submit_for_approval: it queues a proposal and records an audit event.
 
     The payout is computed from the claim's data and the approver role is derived from it, so the model cannot
@@ -44,6 +44,8 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         policy: the clauses and rule links, used to complete and check the cited clauses (PolicyClauses).
         habit_memory: reviewer habits (HabitMemory or None). When one applies, the proposal's explanation gets a line with
             the suggestion; the amount is not changed.
+        scanner: finds instructions and data requests in the customer's description (GuardrailScanner or None). When it finds
+            something, the proposal's explanation says so and an audit event is written; the decision is not changed.
         clock: returns the current time as an ISO string (callable); replaced in tests.
     Returns:
         StructuredTool: the tool. It still has to be wrapped by guard_tool.
@@ -74,6 +76,9 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         except ValueError as error:
             raise ToolException(str(error)) from error
         payout = 0 if decision == ApprovalDecision.DENY else result.payout
+        flags = scanner.scan(repository.get_claim(claim_id).get("description", "")) if scanner else ()
+        if flags:
+            explanation = f"{explanation} Guardrail: the customer's description was flagged ({', '.join(str(f) for f in flags)}) and treated as data; a person must check it."
         if habit_memory is not None and decision != ApprovalDecision.DENY:
             suggestion = adjustment_suggestion(habit_memory, repository, claim_id)
             if suggestion:
@@ -83,6 +88,9 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         queue.submit(request)
         audit_log.record(AuditEvent(claim_id, EventType.SUBMITTED_FOR_APPROVAL, identity.user_id, request.submitted_at,
                                     f"{request.decision} {request.payout}, approver {request.approver_role}: {primary_rule}"))
+        if flags:
+            audit_log.record(AuditEvent(claim_id, EventType.GUARDRAIL_FLAGGED, identity.user_id, request.submitted_at,
+                                        f"{', '.join(str(f) for f in flags)}: the description was treated as data"))
         return _summary(request, SUBMITTED_STATUS)
 
     return StructuredTool.from_function(submit_for_approval, name=ToolName.SUBMIT_FOR_APPROVAL,

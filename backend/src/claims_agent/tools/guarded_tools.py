@@ -9,7 +9,8 @@ from claims_agent.tools.search_policy import build_search_policy_tool
 from claims_agent.tools.submit_for_approval import build_submit_for_approval_tool
 
 
-def build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index=None, habit_memory=None):
+def build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index=None, habit_memory=None,
+                        scanner=None):
     """Create the tools so that each call passes the gate first.
 
     Args:
@@ -20,13 +21,14 @@ def build_guarded_tools(repository, audit_log, approval_queue, identity, policy,
         policy: the clauses and rule links (PolicyClauses).
         clause_index: vector search over the clauses (ClauseIndex or None). None means the agent gets no search_policy tool.
         habit_memory: reviewer habits (HabitMemory or None). None means no get_adjustment_suggestion tool and no suggestion line.
+        scanner: finds instructions and data requests in the customer's description (GuardrailScanner or None).
     Returns:
         tuple[list[StructuredTool], SessionGuard]: the guarded tools and the guard that holds this session's state.
     """
     guard = SessionGuard(identity, repository, approval_queue)
-    tools = [*build_read_tools(repository), build_request_more_info_tool(audit_log, identity),
+    tools = [*build_read_tools(repository, scanner), build_request_more_info_tool(audit_log, identity),
              build_flag_fraud_tool(repository, repository, audit_log, identity),
-             build_submit_for_approval_tool(repository, approval_queue, audit_log, identity, policy, habit_memory)]
+             build_submit_for_approval_tool(repository, approval_queue, audit_log, identity, policy, habit_memory, scanner)]
     if habit_memory is not None:
         tools.append(build_get_adjustment_suggestion_tool(habit_memory, repository))
     if clause_index is not None:

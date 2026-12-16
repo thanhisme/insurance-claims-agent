@@ -26,7 +26,7 @@ def run_agent(claim_id: str, account=Depends(current_account), state=Depends(get
     with state.claim_locks.lock_for(claim_id):
         result = run_claim_agent(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
                                  account.identity, claim_id, state.policy, state.clause_index, state.trace_callbacks(), state.run_limits,
-                                 state.checkpointer, state.habit_memory)
+                                 state.checkpointer, state.habit_memory, state.scanner, state.rails)
     return run_result_out(state, claim_id, result)
 
 
@@ -37,7 +37,7 @@ def send_message(claim_id: str, body: MessageIn, account=Depends(current_account
     with state.claim_locks.lock_for(claim_id):
         result = ask_about_claim(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
                                  account.identity, claim_id, body.text, state.policy, state.clause_index, state.trace_callbacks(),
-                                 state.run_limits, state.checkpointer, state.habit_memory)
+                                 state.run_limits, state.checkpointer, state.habit_memory, state.scanner, state.rails)
     return run_result_out(state, claim_id, result)
 
 
