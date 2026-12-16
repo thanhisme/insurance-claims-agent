@@ -1,8 +1,9 @@
 """All of the agent's tools wrapped by the policy gate, for one signed-in caller."""
 from claims_agent.gate.session_guard import SessionGuard
 from claims_agent.gate.tool_guard import guard_tool
+from claims_agent.tools.flag_fraud import build_flag_fraud_tool
 from claims_agent.tools.read_tools import build_read_tools
-from claims_agent.tools.write_tools import build_flag_fraud_tool, build_request_more_info_tool
+from claims_agent.tools.request_more_info import build_request_more_info_tool
 
 
 def build_guarded_tools(repository, audit_log, identity):

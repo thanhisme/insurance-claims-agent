@@ -16,7 +16,7 @@ from claims_agent.llm.scripted_model import ScriptedChatModel, tool_call_reply
 from claims_agent.roles import Role
 from claims_agent.tool_names import ToolName
 from claims_agent.tools.guarded_tools import build_guarded_tools
-from claims_agent.tools.write_tools import REQUESTED_STATUS, RequestableField
+from claims_agent.tools.request_more_info import REQUESTED_STATUS, RequestableField
 
 REPOSITORY = CsvClaimRepository(Path(__file__).resolve().parents[2] / "data" / "csv")
 THEFT_CLAIM_WITHOUT_REPORT = "CL-1053"  # unassigned, so any adjuster may act on it

@@ -17,7 +17,7 @@ from claims_agent.llm.scripted_model import ScriptedChatModel, tool_call_reply
 from claims_agent.roles import Role
 from claims_agent.tool_names import ToolName
 from claims_agent.tools.guarded_tools import build_guarded_tools
-from claims_agent.tools.write_tools import ALREADY_FLAGGED_STATUS, FLAGGED_STATUS
+from claims_agent.tools.flag_fraud import ALREADY_FLAGGED_STATUS, FLAGGED_STATUS
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "csv"
 SUSPECT_CLAIM = "CL-1061"  # unassigned, not flagged in the sample data
