@@ -205,3 +205,10 @@ def test_an_empty_or_huge_message_is_refused(client):
     for text in ("", "x" * 2001):
         response = client.post(f"/claims/{CLAIM}/messages", json={"text": text}, headers=as_account(JUNIOR_OWNER))
         assert response.status_code == 422
+
+
+def test_a_run_reports_its_trace_totals(client):
+    body = client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)).json()
+    trace = body["trace"]
+    assert trace["model_calls"] >= 1 and trace["tool_calls"] == len(body["tool_calls"]) and trace["blocked_calls"] == 0
+    assert trace["seconds"] >= 0 and trace["cost_usd"] is None

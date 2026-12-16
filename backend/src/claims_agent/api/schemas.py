@@ -45,6 +45,18 @@ class ProposalOut(BaseModel):
     submitted_at: str
 
 
+class TraceSummaryOut(BaseModel):
+    """What one run cost in calls, tokens, time and money."""
+
+    model_calls: int
+    tool_calls: int
+    blocked_calls: int
+    input_tokens: int
+    output_tokens: int
+    seconds: float
+    cost_usd: Optional[float] = None  # None when the model has no known price
+
+
 class RunResultOut(BaseModel):
     """What one agent run produced."""
 
@@ -52,6 +64,7 @@ class RunResultOut(BaseModel):
     tool_calls: list[ToolCallOut]
     proposal: Optional[ProposalOut]
     stop_reason: Optional[str] = None  # the cap that ended the run, when one did
+    trace: Optional[TraceSummaryOut] = None
 
 
 class MessageIn(BaseModel):
