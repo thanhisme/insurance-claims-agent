@@ -13,7 +13,7 @@ from claims_agent.tools.submit_for_approval import build_submit_for_approval_too
 
 
 def build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index=None, habit_memory=None,
-                        scanner=None, validity_checker=None, auto_payer=None):
+                        scanner=None, validity_checker=None, auto_payer=None, evidence=None):
     """Create the tools so that each call passes the gate first.
 
     Args:
@@ -29,6 +29,7 @@ def build_guarded_tools(repository, audit_log, approval_queue, identity, policy,
             from the keywords file, because these rules always apply.
         auto_payer: pays an approved claim through the gate (callable taking a claim id, such as PaymentService.pay_approved) or None.
             None means the agent gets no auto_approve_claim tool.
+        evidence: collects what the tools look up and cite in this run (RunEvidence or None).
     Returns:
         tuple[list[StructuredTool], SessionGuard]: the guarded tools and the guard that holds this session's state.
     """
@@ -37,11 +38,11 @@ def build_guarded_tools(repository, audit_log, approval_queue, identity, policy,
     tools = [*build_read_tools(repository, scanner, validity_checker), build_get_customer_profile_tool(repository), build_request_more_info_tool(audit_log, identity),
              build_flag_fraud_tool(repository, repository, audit_log, identity, fraud_facts=repository),
              build_submit_for_approval_tool(repository, approval_queue, audit_log, identity, policy, habit_memory, scanner,
-                                            validity_checker=validity_checker)]
+                                            validity_checker=validity_checker, evidence=evidence)]
     if auto_payer is not None:
-        tools.append(build_auto_approve_claim_tool(repository, approval_queue, audit_log, identity, policy, validity_checker, auto_payer, scanner))
+        tools.append(build_auto_approve_claim_tool(repository, approval_queue, audit_log, identity, policy, validity_checker, auto_payer, scanner, evidence=evidence))
     if habit_memory is not None:
         tools.append(build_get_adjustment_suggestion_tool(habit_memory, repository))
     if clause_index is not None:
-        tools.append(build_search_policy_tool(clause_index))
+        tools.append(build_search_policy_tool(clause_index, evidence))
     return [guard_tool(tool, guard) for tool in tools], guard

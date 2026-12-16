@@ -31,7 +31,7 @@ class SubmitForApprovalArguments(BaseModel):
 
 
 def build_submit_for_approval_tool(repository, queue, audit_log, identity, policy, habit_memory=None, scanner=None, clock=now_iso,
-                                   validity_checker=None):
+                                   validity_checker=None, evidence=None):
     """Create submit_for_approval: it queues a proposal and records an audit event.
 
     The payout is computed from the claim's data and the approver role is derived from it, so the model cannot
@@ -52,6 +52,7 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         validity_checker: applies the rules that reject a claim (ValidityChecker or None). When given, a DENY must rest on a violated rule
             or a payout of zero, a claim that a rule rejects cannot be sent as an approval, and the rule that rejects becomes the
             proposal's main rule with the clauses of every violated rule.
+        evidence: where the proposal's cited clauses are noted for this run (RunEvidence or None).
     Returns:
         StructuredTool: the tool. It still has to be wrapped by guard_tool.
     """
@@ -72,6 +73,7 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         """
         waiting = queue.pending_for(claim_id)
         if waiting:
+            _note_cited(evidence, waiting.clause_refs)
             return _summary(waiting, ALREADY_PENDING_STATUS)
         try:
             basis = proposal_basis(repository, claim_id, decision, validity_checker)
@@ -97,6 +99,7 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         request = ApprovalRequest(claim_id, str(decision), payout, str(required_approver(decision, payout)), primary_rule,
                                   cited, explanation, identity.user_id, clock())
         queue.submit(request)
+        _note_cited(evidence, cited)
         audit_log.record(AuditEvent(claim_id, EventType.SUBMITTED_FOR_APPROVAL, identity.user_id, request.submitted_at,
                                     f"{request.decision} {request.payout}, approver {request.approver_role}: {primary_rule}"))
         if flags:
@@ -106,6 +109,19 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
 
     return StructuredTool.from_function(submit_for_approval, name=ToolName.SUBMIT_FOR_APPROVAL,
                                         args_schema=SubmitForApprovalArguments, handle_tool_error=True)
+
+
+def _note_cited(evidence, clause_ids):
+    """Note a proposal's clauses when this run keeps evidence.
+
+    Args:
+        evidence: the run's collector (RunEvidence or None).
+        clause_ids: the cited ids (iterable[str]).
+    Returns:
+        None
+    """
+    if evidence is not None:
+        evidence.add_cited(clause_ids)
 
 
 def _summary(request, status):

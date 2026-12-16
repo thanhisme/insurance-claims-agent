@@ -35,7 +35,7 @@ class AutoApproveClaimArguments(BaseModel):
     explanation: str = Field(min_length=1, description="short reason for the record")
 
 
-def build_auto_approve_claim_tool(repository, queue, audit_log, identity, policy, validity_checker, pay_approved, scanner=None, clock=now_iso):
+def build_auto_approve_claim_tool(repository, queue, audit_log, identity, policy, validity_checker, pay_approved, scanner=None, clock=now_iso, evidence=None):
     """Create auto_approve_claim: it approves a claim that passes every check and has the system pay it.
 
     Code decides whether the claim may be approved this way, never the model: the claim must pass the validity rules, show no
@@ -53,6 +53,7 @@ def build_auto_approve_claim_tool(repository, queue, audit_log, identity, policy
         pay_approved: pays the approved amount of a claim through the gate (callable taking a claim id, returning PaymentResult).
         scanner: finds instructions and data requests in the customer's description (GuardrailScanner or None).
         clock: returns the current time as an ISO string (callable); replaced in tests.
+        evidence: where the approval's cited clauses are noted for this run (RunEvidence or None).
     Returns:
         StructuredTool: the tool. It still has to be wrapped by guard_tool.
     """
@@ -95,6 +96,8 @@ def build_auto_approve_claim_tool(repository, queue, audit_log, identity, policy
                                      explanation, identity.user_id, now))
         queue.resolve(claim_id, ReviewDecision(claim_id, ReviewOutcome.APPROVED, SYSTEM_IDENTITY.user_id, SYSTEM_IDENTITY.role,
                                                result.payout, result.payout, f"automatic: {explanation}", now))
+        if evidence is not None:
+            evidence.add_cited(cited)
         audit_log.record(AuditEvent(claim_id, EventType.AUTO_APPROVED, SYSTEM_IDENTITY.user_id, now,
                                     f"approved {result.payout} by {AUTO_APPROVE_RULE}, requested by {identity.user_id}"))
         payment = pay_approved(claim_id)
