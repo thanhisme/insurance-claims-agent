@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 
 from claims_agent.api.access import can_see_claim, require_claim_access
 from claims_agent.api.auth import current_account, get_state
-from claims_agent.api.converters import proposal_out
+from claims_agent.api.converters import cited_clauses_out, proposal_out, retrieved_clauses_out
 from claims_agent.api.schemas import ClaimSummaryOut, ConversationEntryOut, EventOut, MessageIn, RunResultOut, ToolCallOut, TraceSummaryOut
 from claims_agent.agent.claim_session import ask_about_claim, run_claim_agent
 from claims_agent.agent.conversation import conversation_entries
@@ -76,10 +76,13 @@ def run_result_out(state, claim_id, result):
         claim_id: the claim the run was about (str).
         result: what the run produced (ClaimRunResult).
     Returns:
-        RunResultOut: the answer, the tool calls of this run, the waiting proposal if any, and the stop reason.
+        RunResultOut: the answer, the tool calls of this run, the clauses retrieved and cited, the waiting proposal if
+        any, and the stop reason.
     """
     return RunResultOut(answer=result.answer, proposal=proposal_out(state.approval_queue.pending_for(claim_id)),
                         stop_reason=result.stop_reason, trace=trace_summary_out(result.trace),
+                        retrieved_clauses=retrieved_clauses_out(result.evidence),
+                        cited_clauses=cited_clauses_out(state.policy, result.evidence),
                         tool_calls=[ToolCallOut(name=str(c.name), arguments=c.arguments, output=c.output) for c in result.tool_calls])
 
 

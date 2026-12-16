@@ -1,7 +1,7 @@
 """Convert domain objects to the API's response shapes."""
 from dataclasses import asdict
 
-from claims_agent.api.schemas import DashboardOut, DayUsageOut, DecisionOut, PaymentOut, ProposalOut, WaitingProposalOut
+from claims_agent.api.schemas import CitedClauseOut, DashboardOut, DayUsageOut, DecisionOut, PaymentOut, ProposalOut, RetrievedClauseOut, WaitingProposalOut
 
 
 def proposal_out(request):
@@ -18,6 +18,30 @@ def proposal_out(request):
                        approver_role=request.approver_role, primary_rule=request.primary_rule,
                        clause_refs=list(request.clause_refs), explanation=request.explanation,
                        submitted_by=request.submitted_by, submitted_at=request.submitted_at)
+
+
+def retrieved_clauses_out(evidence):
+    """Shape what a run's searches found.
+
+    Args:
+        evidence: the run's evidence (RunEvidence).
+    Returns:
+        list[RetrievedClauseOut]: one per hit, in the order found.
+    """
+    return [RetrievedClauseOut(**asdict(clause)) for clause in evidence.retrieved]
+
+
+def cited_clauses_out(policy, evidence):
+    """Shape the clauses a run cited, with their wording.
+
+    Args:
+        policy: the clauses (PolicyClauses).
+        evidence: the run's evidence (RunEvidence).
+    Returns:
+        list[CitedClauseOut]: one per cited clause.
+    """
+    clauses = [policy.get(clause_id) for clause_id in evidence.cited_ids]
+    return [CitedClauseOut(clause_id=c.clause_id, title=c.title, text=c.content) for c in clauses]
 
 
 def decision_out(decision, payment=None):

@@ -59,6 +59,21 @@ class TraceSummaryOut(BaseModel):
     cost_usd: Optional[float] = None  # None when the model has no known price
 
 
+class CitedClauseOut(BaseModel):
+    """A policy clause a proposal or an automatic approval rests on."""
+
+    clause_id: str
+    title: str
+    text: str
+
+
+class RetrievedClauseOut(CitedClauseOut):
+    """A policy clause a search gave back, with what was searched for and how close it was."""
+
+    query: str
+    score: float
+
+
 class RunResultOut(BaseModel):
     """What one agent run produced."""
 
@@ -67,6 +82,8 @@ class RunResultOut(BaseModel):
     proposal: Optional[ProposalOut]
     stop_reason: Optional[str] = None  # the cap that ended the run, when one did
     trace: Optional[TraceSummaryOut] = None
+    retrieved_clauses: list[RetrievedClauseOut] = []  # noted by code from the searches of this run, not from the answer
+    cited_clauses: list[CitedClauseOut] = []
 
 
 class MessageIn(BaseModel):
