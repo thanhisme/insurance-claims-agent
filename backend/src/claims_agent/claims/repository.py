@@ -27,3 +27,16 @@ class ClaimRepository(Protocol):
         Raises:
             KeyError: if the claim, its policy or its coverage does not exist.
         """
+
+
+class ClaimWriter(Protocol):
+    """Write access to the claim fields the agent's write tools change."""
+
+    def set_fraud_flag(self, claim_id):
+        """Mark a claim as flagged for fraud; flagging again changes nothing.
+
+        Args:
+            claim_id: for example "CL-1061" (str).
+        Raises:
+            KeyError: if the claim does not exist.
+        """

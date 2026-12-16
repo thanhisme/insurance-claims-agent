@@ -1,4 +1,4 @@
-"""ClaimRepository and ClaimDirectory backed by the sample CSV tables, for development and tests."""
+"""ClaimRepository, ClaimDirectory and ClaimWriter backed by the sample CSV tables, for development and tests."""
 import csv
 from datetime import date
 from pathlib import Path
@@ -39,6 +39,7 @@ class CsvClaimRepository:
         self._vehicles = {row["vehicle_id"]: row for row in _read_table(data_dir, "vehicles")}
         self._coverages = {(row["policy_id"], row["coverage_type"]): row for row in _read_table(data_dir, "policy_coverages")}
         self._payments = _read_table(data_dir, "claim_payments")
+        self._newly_flagged = set()  # kept in memory only: the CSV files are never edited
 
     def get_claim(self, claim_id):
         """See ClaimRepository.get_claim."""
@@ -48,7 +49,14 @@ class CsvClaimRepository:
     def get_scope(self, claim_id):
         """See ClaimDirectory.get_scope: who the claim is assigned to and whether it is flagged as fraud."""
         claim = self._claims[claim_id]
-        return ClaimScope(assigned_to=claim["assigned_adjuster_id"] or None, fraud_flag=claim["fraud_flag"] == "1")
+        flagged = claim["fraud_flag"] == "1" or claim_id in self._newly_flagged
+        return ClaimScope(assigned_to=claim["assigned_adjuster_id"] or None, fraud_flag=flagged)
+
+    def set_fraud_flag(self, claim_id):
+        """See ClaimWriter.set_fraud_flag."""
+        if claim_id not in self._claims:
+            raise KeyError(claim_id)
+        self._newly_flagged.add(claim_id)
 
     def get_payout_inputs(self, claim_id):
         """See ClaimRepository.get_payout_inputs."""
