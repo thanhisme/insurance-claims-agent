@@ -1,3 +1,4 @@
+import { JsonBlock } from "@/components/JsonBlock";
 import type { RunEvent } from "@/lib/types";
 
 /** One line of the live run: a tool call, its result, a gate stop or a paragraph of the answer. */
@@ -10,7 +11,12 @@ function Step({ step }: { step: RunEvent }) {
         </code>
       );
     case "tool_result":
-      return <p className="truncate pl-4 text-xs text-zinc-500">{step.data.output}</p>;
+      return (
+        <details className="pl-4">
+          <summary className="cursor-pointer text-xs text-zinc-500">output</summary>
+          <JsonBlock value={step.data.output} />
+        </details>
+      );
     case "gate":
       return (
         <p className="pl-4 text-xs">

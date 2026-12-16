@@ -7,7 +7,7 @@ from claims_agent.gate.tool_guard import BLOCKED_PREFIX
 from claims_agent.streaming.run_events import RunEvent, RunEventType
 from claims_agent.tool_names import ToolName
 
-PREVIEW_CHARS = 500  # a live line shows the start of a result; the final event carries the whole of it
+PREVIEW_CHARS = 5000  # long enough that a usual result stays whole, so the page can lay it out
 THINKING_TEXT = "Deciding the next step"
 UNNAMED_STEP_TEXT = "Working on the claim"
 STEP_TEXTS = {
