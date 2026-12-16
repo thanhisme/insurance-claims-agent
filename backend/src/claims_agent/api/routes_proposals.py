@@ -17,8 +17,13 @@ def list_proposals(account=Depends(current_account), state=Depends(get_state)):
 @router.post("/proposals/{claim_id}/approve", response_model=DecisionOut)
 def approve(claim_id: str, body: ApproveIn = Body(default_factory=ApproveIn), account=Depends(current_account),
             state=Depends(get_state)):
-    """Approve the proposal; send an `amount` to modify it. Refusals come back as 4xx with a `code`."""
-    return decision_out(state.review_service.approve(claim_id, account.identity, body.amount))
+    """Approve the proposal (send an `amount` to modify it) and pay the approved amount.
+
+    Refusals of the approval come back as 4xx with a `code`. A payment the gate stops is not an error: the decision
+    stays and `payment.status` says why nothing was paid.
+    """
+    decision = state.review_service.approve(claim_id, account.identity, body.amount)
+    return decision_out(decision, state.payment_service.pay_approved(claim_id))
 
 
 @router.post("/proposals/{claim_id}/reject", response_model=DecisionOut)

@@ -63,8 +63,16 @@ class RejectIn(BaseModel):
     reason: str
 
 
+class PaymentOut(BaseModel):
+    """What happened when the approved amount was paid."""
+
+    status: str
+    amount: int
+    message: str
+
+
 class DecisionOut(BaseModel):
-    """A person's decision."""
+    """A person's decision; `payment` is set when the decision was an approval."""
 
     claim_id: str
     outcome: str
@@ -74,6 +82,7 @@ class DecisionOut(BaseModel):
     modified: bool
     reason: str
     decided_at: str
+    payment: Optional[PaymentOut] = None
 
 
 class EventOut(BaseModel):

@@ -12,6 +12,8 @@ from claims_agent.api.state import AppState
 from claims_agent.claims.csv_repository import CsvClaimRepository
 from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
+from claims_agent.claims.in_memory_payment_ledger import InMemoryPaymentLedger
+from claims_agent.claims.payment_service import PaymentService
 from claims_agent.claims.review_service import ReviewService
 from claims_agent.llm.scripted_model import ScriptedChatModel, tool_call_reply
 from claims_agent.tool_names import ToolName
@@ -44,7 +46,9 @@ def client():
     """
     repository, log, queue = CsvClaimRepository(DATA_DIR), InMemoryAuditLog(), InMemoryApprovalQueue()
     state = AppState(repository=repository, audit_log=log, approval_queue=queue,
-                     review_service=ReviewService(queue, log, repository), accounts=load_accounts(DATA_DIR),
+                     review_service=ReviewService(queue, log, repository),
+                     payment_service=PaymentService(repository, queue, InMemoryPaymentLedger(), log),
+                     accounts=load_accounts(DATA_DIR),
                      model_factory=lambda: ScriptedChatModel(replies=agent_replies()), trace_callbacks=lambda: [])
     return TestClient(create_app(state))
 
@@ -101,6 +105,7 @@ def test_approve_records_the_decision_and_a_second_press_is_a_conflict(client):
     client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
     first = client.post(f"/proposals/{CLAIM}/approve", headers=as_account(JUNIOR_OWNER))
     assert first.status_code == 200 and first.json()["approved_amount"] == 16_000_000 and first.json()["modified"] is False
+    assert first.json()["payment"] == {"status": "paid", "amount": 16_000_000, "message": ""}
     second = client.post(f"/proposals/{CLAIM}/approve", headers=as_account(JUNIOR_OWNER))
     assert second.status_code == 409 and second.json()["code"] == "no_pending_proposal"
     assert client.get("/proposals", headers=as_account(JUNIOR_OWNER)).json() == []
@@ -112,6 +117,7 @@ def test_modify_within_the_limit_and_over_it(client):
     assert over.status_code == 422 and over.json()["code"] == "over_limit"
     done = client.post(f"/proposals/{CLAIM}/approve", json={"amount": 15_000_000}, headers=as_account(JUNIOR_OWNER)).json()
     assert done["approved_amount"] == 15_000_000 and done["proposed_amount"] == 16_000_000 and done["modified"] is True
+    assert done["payment"]["status"] == "paid" and done["payment"]["amount"] == 15_000_000
 
 
 def test_reject_needs_a_reason(client):
@@ -120,7 +126,9 @@ def test_reject_needs_a_reason(client):
     assert blank.status_code == 422 and blank.json()["code"] == "reason_required"
     assert client.post(f"/proposals/{CLAIM}/reject", headers=as_account(JUNIOR_OWNER)).status_code == 422
     done = client.post(f"/proposals/{CLAIM}/reject", json={"reason": "Báo giá cao"}, headers=as_account(JUNIOR_OWNER)).json()
-    assert done["outcome"] == "rejected" and done["approved_amount"] == 0
+    assert done["outcome"] == "rejected" and done["approved_amount"] == 0 and done["payment"] is None
+    events = client.get(f"/claims/{CLAIM}/events", headers=as_account(JUNIOR_OWNER)).json()
+    assert "payment_issued" not in [e["event_type"] for e in events]
 
 
 def test_another_junior_cannot_decide(client):
@@ -133,5 +141,14 @@ def test_audit_trail_lists_what_happened_in_order(client):
     client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
     client.post(f"/proposals/{CLAIM}/approve", headers=as_account(JUNIOR_OWNER))
     events = client.get(f"/claims/{CLAIM}/events", headers=as_account(JUNIOR_OWNER)).json()
-    assert [e["event_type"] for e in events] == ["submitted_for_approval", "human_decision"]
+    assert [e["event_type"] for e in events] == ["submitted_for_approval", "human_decision", "payment_issued"]
     assert client.get(f"/claims/{CLAIM}/events", headers=as_account(OTHER_JUNIOR)).status_code == 403
+
+
+def test_a_payment_the_gate_stops_leaves_the_decision_and_says_why(client):
+    client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
+    client.app.state.claims.repository.set_fraud_flag(CLAIM)
+    done = client.post(f"/proposals/{CLAIM}/approve", headers=as_account(JUNIOR_OWNER)).json()
+    assert done["outcome"] == "approved" and done["payment"]["status"] == "blocked" and "G03" in done["payment"]["message"]
+    events = client.get(f"/claims/{CLAIM}/events", headers=as_account(JUNIOR_OWNER)).json()
+    assert [e["event_type"] for e in events] == ["submitted_for_approval", "human_decision"]

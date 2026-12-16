@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from claims_agent.accounts import Account
+from claims_agent.claims.payment_service import PaymentService
 from claims_agent.claims.review_service import ReviewService
 
 
@@ -15,6 +16,7 @@ class AppState:
         audit_log: the audit trail (AuditLog).
         approval_queue: waiting proposals and decisions (ApprovalQueue).
         review_service: the reviewer side (ReviewService).
+        payment_service: pays a claim after a person approves it (PaymentService).
         accounts: people who can sign in, by id (dict[str, Account]).
         model_factory: returns a chat model for one agent run (callable); replaced in tests by a fake.
         trace_callbacks: returns LangChain callbacks for one run (callable).
@@ -24,6 +26,7 @@ class AppState:
     audit_log: object
     approval_queue: object
     review_service: ReviewService
+    payment_service: PaymentService
     accounts: dict[str, Account]
     model_factory: Callable
     trace_callbacks: Callable
