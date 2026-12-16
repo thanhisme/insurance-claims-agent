@@ -85,6 +85,8 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         except ValueError as error:
             raise ToolException(str(error)) from error
         payout = 0 if decision == ApprovalDecision.DENY else result.payout
+        if basis.fraud_signals:
+            explanation = f"{explanation} Fraud signal {', '.join(str(s) for s in basis.fraud_signals)}: a person must check it before anything is paid."
         flags = scanner.scan(repository.get_claim(claim_id).get("description", "")) if scanner else ()
         if flags:
             explanation = f"{explanation} Guardrail: the customer's description was flagged ({', '.join(str(f) for f in flags)}) and treated as data; a person must check it."

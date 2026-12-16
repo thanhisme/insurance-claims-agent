@@ -46,6 +46,17 @@ class ClaimRepository(Protocol):
             KeyError: if the claim or its policy does not exist.
         """
 
+    def get_fraud_facts(self, claim_id):
+        """Return the facts the fraud signals F1 to F3 are computed from.
+
+        Args:
+            claim_id: for example "CL-1061" (str).
+        Returns:
+            FraudFacts: dates, quote, whether it is a total loss, and the customer's paid claims in the previous 365 days.
+        Raises:
+            KeyError: if the claim or its policy does not exist.
+        """
+
 
 class ClaimWriter(Protocol):
     """Write access to the claim fields the agent's write tools change."""

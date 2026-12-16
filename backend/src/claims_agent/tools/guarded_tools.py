@@ -31,7 +31,7 @@ def build_guarded_tools(repository, audit_log, approval_queue, identity, policy,
     guard = SessionGuard(identity, repository, approval_queue)
     validity_checker = validity_checker or load_validity_checker()
     tools = [*build_read_tools(repository, scanner, validity_checker), build_request_more_info_tool(audit_log, identity),
-             build_flag_fraud_tool(repository, repository, audit_log, identity),
+             build_flag_fraud_tool(repository, repository, audit_log, identity, fraud_facts=repository),
              build_submit_for_approval_tool(repository, approval_queue, audit_log, identity, policy, habit_memory, scanner,
                                             validity_checker=validity_checker)]
     if habit_memory is not None:

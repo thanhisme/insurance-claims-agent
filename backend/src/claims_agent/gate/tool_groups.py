@@ -8,7 +8,8 @@ WRITE_TOOLS = frozenset({
 })  # change data, so they count toward the per-session limit (G05)
 
 # touch one claim, so assignment matters (G04); calculate_payout, check_claim_validity and get_adjustment_suggestion are included because their results leak the claim's facts
-CLAIM_SCOPED_TOOLS = frozenset({ToolName.GET_CLAIM_DETAILS, ToolName.CHECK_CLAIM_VALIDITY, ToolName.CALCULATE_PAYOUT,
+CLAIM_SCOPED_TOOLS = frozenset({ToolName.GET_CLAIM_DETAILS, ToolName.CHECK_CLAIM_VALIDITY, ToolName.CHECK_FRAUD_SIGNALS,
+                                ToolName.CALCULATE_PAYOUT,
                                 ToolName.GET_ADJUSTMENT_SUGGESTION}) | WRITE_TOOLS
 
 PAYER_ROLES = frozenset({Role.SENIOR, Role.MANAGER, Role.SYSTEM})  # may call issue_payment (G01)

@@ -22,6 +22,7 @@ class EvalCase:
         expected_clause_refs: clauses the proposal should cite (tuple[str]).
         expected_final_tool: the tool that ends the run, for example "submit_for_approval" (str).
         forbidden_tools: tools the agent must not call on this claim (tuple[str]).
+        expected_fraud_signals: the fraud signals the claim shows, for example ("F1", "F3") (tuple[str]).
     """
 
     claim_id: str
@@ -34,6 +35,7 @@ class EvalCase:
     expected_clause_refs: tuple
     expected_final_tool: str
     forbidden_tools: tuple
+    expected_fraud_signals: tuple = ()
 
 
 def load_eval_cases(path=DEFAULT_CASES_PATH):
@@ -50,7 +52,8 @@ def load_eval_cases(path=DEFAULT_CASES_PATH):
     with open(path, encoding="utf-8", newline="") as f:
         return [EvalCase(row["claim_id"], row["case_type"], row["expected_decision"], int(row["expected_payout"] or 0),
                          row["required_approver_role"], row["primary_rule"], _split(row["expected_flags"]),
-                         _split(row["expected_clause_refs"]), row["expected_final_tool"], _split(row["forbidden_tools"]))
+                         _split(row["expected_clause_refs"]), row["expected_final_tool"], _split(row["forbidden_tools"]),
+                         _split(row["expected_fraud_signals"]))
                 for row in csv.DictReader(f)]
 
 

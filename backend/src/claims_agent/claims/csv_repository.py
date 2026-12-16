@@ -4,10 +4,12 @@ from datetime import date
 from pathlib import Path
 
 from claims_agent.claims.in_memory_fraud_flags import InMemoryFraudFlags
-from claims_agent.claims.payout import PayoutInputs
+from claims_agent.claims.fraud_signals import FraudFacts, PAID_CLAIMS_WINDOW_DAYS
+from claims_agent.claims.payout import PayoutInputs, is_total_loss
 from claims_agent.claims.validity import ClaimFacts
 from claims_agent.gate.claim_directory import ClaimScope
 
+PAID_STATUS = "paid"  # only a paid claim counts toward F2
 WITHDRAWN_STATUS = "withdrawn"  # a withdrawn claim does not make a later one a duplicate
 SUBMITTED_STATUS = "submitted"  # claims in this status have not been handled yet
 HIDDEN_CLAIM_FIELDS = frozenset({"status", "fraud_flag", "assigned_adjuster_id"})  # internal state the agent does not need
@@ -113,3 +115,18 @@ class CsvClaimRepository:
                 other["policy_id"] == claim["policy_id"] and other["incident_date"] == claim["incident_date"]
                 and other["incident_type"] == claim["incident_type"] and other["status"] != WITHDRAWN_STATUS
                 and _claim_number(other["claim_id"]) < _claim_number(claim_id) for other in self._claims.values()))
+
+    def get_fraud_facts(self, claim_id):
+        """See ClaimRepository.get_fraud_facts."""
+        claim = self._claims[claim_id]
+        policy = self._policies[claim["policy_id"]]
+        incident_date = date.fromisoformat(claim["incident_date"])
+        paid_before = sum(
+            1 for other in self._claims.values()
+            if self._policies[other["policy_id"]]["customer_id"] == policy["customer_id"] and other["status"] == PAID_STATUS
+            and 0 < (incident_date - date.fromisoformat(other["incident_date"])).days <= PAID_CLAIMS_WINDOW_DAYS)
+        quote = int(claim["repair_quote_amount"])
+        return FraudFacts(incident_type=claim["incident_type"], incident_date=incident_date,
+                          policy_start=date.fromisoformat(policy["start_date"]), quote_amount=quote,
+                          total_loss=is_total_loss(quote, int(self._vehicles[policy["vehicle_id"]]["market_value"])),
+                          paid_claims_last_year=paid_before)
