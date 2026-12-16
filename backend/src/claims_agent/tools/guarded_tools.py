@@ -18,7 +18,7 @@ def build_guarded_tools(repository, audit_log, approval_queue, identity):
     Returns:
         tuple[list[StructuredTool], SessionGuard]: the guarded tools and the guard that holds this session's state.
     """
-    guard = SessionGuard(identity, repository)
+    guard = SessionGuard(identity, repository, approval_queue)
     tools = [*build_read_tools(repository), build_request_more_info_tool(audit_log, identity),
              build_flag_fraud_tool(repository, repository, audit_log, identity),
              build_submit_for_approval_tool(repository, approval_queue, audit_log, identity)]

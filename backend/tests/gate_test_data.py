@@ -2,6 +2,9 @@
 import csv
 from pathlib import Path
 
+from claims_agent.claims.approval_queue import ApprovalRequest
+from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
+from claims_agent.claims.review_decision import ReviewDecision, ReviewOutcome
 from claims_agent.gate.claim_directory import ClaimScope
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
@@ -58,3 +61,20 @@ class CsvClaimDirectory:
             dict[str, str]: the customers.csv row.
         """
         return self.customers[self.policies[self.claims[claim_id]["policy_id"]]["customer_id"]]
+
+
+def approvals_with(claim_id, approver_role, amount):
+    """Build an approval store in which a person has approved a payment.
+
+    Args:
+        claim_id: the claim that was approved (str).
+        approver_role: role of the person who approved (Role).
+        amount: the approved amount in VND (int >= 0).
+    Returns:
+        InMemoryApprovalQueue: holding one stored, approved decision.
+    """
+    queue = InMemoryApprovalQueue()
+    queue.submit(ApprovalRequest(claim_id, "NEEDS_ADJUSTER", amount, "junior", "R12b", (), "test", "A01", "2026-12-16T10:00:00"))
+    queue.resolve(claim_id, ReviewDecision(claim_id, ReviewOutcome.APPROVED, "REVIEWER", approver_role, amount, amount, "",
+                                           "2026-12-16T10:05:00"))
+    return queue

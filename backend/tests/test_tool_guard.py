@@ -8,7 +8,7 @@ from claims_agent.gate.tool_guard import guard_tool
 from claims_agent.tool_names import ToolName
 from claims_agent.gate.outcomes import Outcome
 from claims_agent.roles import Role
-from gate_test_data import CsvClaimDirectory
+from gate_test_data import CsvClaimDirectory, approvals_with
 
 DIRECTORY = CsvClaimDirectory()
 
@@ -60,8 +60,7 @@ def test_allowed_call_runs_once_and_counts_as_a_write():
 
 def test_approved_payment_runs_after_a_person_approves():
     calls = []
-    guard = SessionGuard(Identity("SYSTEM", Role.SYSTEM), DIRECTORY)
-    guard.record_approval("CL-1006", Role.MANAGER, 60_000_000)
+    guard = SessionGuard(Identity("SYSTEM", Role.SYSTEM), DIRECTORY, approvals_with("CL-1006", Role.MANAGER, 60_000_000))
     out = guard_tool(make_payment_tool(calls), guard).invoke({"claim_id": "CL-1006", "amount": 60_000_000})
     assert out == "paid 60000000" and calls == [("CL-1006", 60_000_000)]
 

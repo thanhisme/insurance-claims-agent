@@ -1,4 +1,5 @@
-"""Per-session state the gate needs: who is calling, which payments a person approved, how many writes were made."""
+"""Per-session state the gate needs: who is calling, what a person approved, how many writes were made."""
+from claims_agent.claims.review_decision import ReviewOutcome
 from claims_agent.gate.claim_directory import ClaimScope
 from claims_agent.gate.models import GateRequest, GateResult
 from claims_agent.gate.outcomes import Outcome, Rule
@@ -12,23 +13,15 @@ class SessionGuard:
     Args:
         identity: the caller (claims_agent.identity.Identity).
         directory: lookup of claim scope (ClaimDirectory).
+        approvals: where a person's stored decisions are read, anything with `decision_for(claim_id)` such as an
+            ApprovalQueue; None means nobody has approved anything.
     """
 
-    def __init__(self, identity, directory):
+    def __init__(self, identity, directory, approvals=None):
         self.identity = identity
         self.directory = directory
+        self.approvals = approvals
         self.write_count = 0
-        self._approvals = {}  # claim_id -> (approver role, approved amount); set only by code, never by the model
-
-    def record_approval(self, claim_id, approver_role, approved_amount):
-        """Remember that a person approved a payment (call this when the reviewer presses Approve).
-
-        Args:
-            claim_id: the claim being paid (str).
-            approver_role: role of the person who approved (Role: JUNIOR, SENIOR or MANAGER).
-            approved_amount: the amount the person approved, after any Modify (int >= 0).
-        """
-        self._approvals[claim_id] = (approver_role, approved_amount)
 
     def authorize(self, tool, claim_id=None, amount=0):
         """Ask the gate whether the next tool call may run.
@@ -46,7 +39,7 @@ class SessionGuard:
                 scope = self.directory.get_scope(claim_id)
             except KeyError:
                 return GateResult(Outcome.DENY, Rule.UNKNOWN_CLAIM)
-        approver_role, approved_amount = self._approvals.get(claim_id, (None, 0))
+        approver_role, approved_amount = self._stored_approval(claim_id)
         request = GateRequest(
             role=self.identity.role, tool=tool, user_id=self.identity.user_id,
             assigned_to=scope.assigned_to, fraud_flag=scope.fraud_flag, amount=amount,
@@ -54,6 +47,20 @@ class SessionGuard:
             human_approved=approver_role is not None and amount <= approved_amount,
             approver_role=approver_role, session_write_count=self.write_count)
         return check_tool_call(request)
+
+    def _stored_approval(self, claim_id):
+        """Read the person's stored approval for a claim.
+
+        Args:
+            claim_id: the claim (str or None).
+        Returns:
+            tuple: (role of the approver, approved amount in VND); (None, 0) when the claim has no approval,
+            or the person rejected it.
+        """
+        decision = self.approvals.decision_for(claim_id) if self.approvals and claim_id else None
+        if decision is None or decision.outcome != ReviewOutcome.APPROVED:
+            return None, 0
+        return decision.reviewer_role, decision.approved_amount
 
     def mark_executed(self, tool):
         """Count a write tool that actually ran, for the per-session write limit.
