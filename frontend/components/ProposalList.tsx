@@ -19,28 +19,29 @@ export function ProposalList({
   const [reasons, setReasons] = useState<Record<string, string>>({});
 
   return (
-    <section>
-      <h2>
+    <section className="card">
+      <h2 className="card-title">
         Waiting for your decision <span className="count">{proposals.length}</span>
       </h2>
-      {proposals.length === 0 && <p className="muted">Nothing is waiting for you.</p>}
-      <ul className="list">
+      {proposals.length === 0 && <p className="text-sm text-zinc-500">Nothing is waiting for you.</p>}
+      <ul className="flex flex-col gap-2">
         {proposals.map((proposal) => (
-          <li key={proposal.claim_id}>
-            <div className="item-head">
-              <span className="claim-id">{proposal.claim_id}</span>
-              <span className="badge warn">{proposal.decision}</span>
-              <span className="amount">{formatVnd(proposal.payout)}</span>
-              <span className="muted">
+          <li key={proposal.claim_id} className="item">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{proposal.claim_id}</span>
+              <span className="badge badge-warn">{proposal.decision}</span>
+              <span className="font-semibold tabular-nums">{formatVnd(proposal.payout)}</span>
+              <span className="text-xs text-zinc-500">
                 needs {proposal.approver_role} · rule {proposal.primary_rule}
               </span>
             </div>
-            <div className="description">{proposal.explanation}</div>
-            <div className="row">
-              <button className="primary" onClick={() => onApprove(proposal.claim_id)}>
+            <p className="my-1.5 text-sm">{proposal.explanation}</p>
+            <div className="mt-2 flex gap-2">
+              <button className="btn btn-primary" onClick={() => onApprove(proposal.claim_id)}>
                 Approve
               </button>
               <input
+                className="field flex-1"
                 type="number"
                 min={0}
                 placeholder="new amount"
@@ -48,19 +49,21 @@ export function ProposalList({
                 onChange={(event) => setAmounts({ ...amounts, [proposal.claim_id]: event.target.value })}
               />
               <button
+                className="btn"
                 disabled={!amounts[proposal.claim_id]}
                 onClick={() => onApprove(proposal.claim_id, Number(amounts[proposal.claim_id]))}
               >
                 Modify
               </button>
             </div>
-            <div className="row">
+            <div className="mt-2 flex gap-2">
               <input
+                className="field flex-1"
                 placeholder="reason for rejecting"
                 value={reasons[proposal.claim_id] ?? ""}
                 onChange={(event) => setReasons({ ...reasons, [proposal.claim_id]: event.target.value })}
               />
-              <button className="danger" onClick={() => onReject(proposal.claim_id, reasons[proposal.claim_id] ?? "")}>
+              <button className="btn btn-danger" onClick={() => onReject(proposal.claim_id, reasons[proposal.claim_id] ?? "")}>
                 Reject
               </button>
             </div>

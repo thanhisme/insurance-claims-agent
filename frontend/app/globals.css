@@ -1,305 +1,38 @@
-:root {
-  --background: #f6f7f9;
-  --surface: #ffffff;
-  --foreground: #18181b;
-  --muted: #6b7280;
-  --border: #e4e4e7;
-  --accent: #2563eb;
-  --accent-text: #ffffff;
-  --success: #15803d;
-  --danger: #b91c1c;
-  --warning-bg: #fef3c7;
-  --warning-text: #92400e;
-  --blocked-bg: #fee2e2;
-  --blocked-text: #991b1b;
-  --info-bg: #dbeafe;
-  --info-text: #1e40af;
-}
+@import "tailwindcss";
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b0b0e;
-    --surface: #17171c;
-    --foreground: #ececf0;
-    --muted: #9a9aa6;
-    --border: #2a2a33;
-    --accent: #3b82f6;
-    --success: #4ade80;
-    --danger: #f87171;
-    --warning-bg: #3b2f10;
-    --warning-text: #fcd34d;
-    --blocked-bg: #3f1717;
-    --blocked-text: #fca5a5;
-    --info-bg: #172554;
-    --info-text: #93c5fd;
+/* Reusable pieces that many components share. */
+@layer components {
+  .card {
+    @apply rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900;
   }
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-h1 {
-  font-size: 1.15rem;
-  margin: 0;
-}
-
-h2 {
-  font-size: 0.95rem;
-  margin: 0 0 0.75rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* Top bar */
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 0.75rem 1.25rem;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-
-.topbar select {
-  margin-left: 0.4rem;
-}
-
-main {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1.25rem;
-}
-
-.empty-state {
-  text-align: center;
-  color: var(--muted);
-  padding: 4rem 1rem;
-}
-
-/* Layout */
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.columns > div {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-@media (max-width: 800px) {
-  .columns {
-    grid-template-columns: 1fr;
+  .card-title {
+    @apply mb-3 flex items-center gap-2 text-sm font-semibold;
   }
-
-  /* Decisions and results come first so they are not buried under a long claim list. */
-  .columns > :nth-child(2) {
-    order: -1;
+  .count {
+    @apply rounded-full border border-zinc-200 px-2 text-xs font-semibold text-zinc-500 dark:border-zinc-700 dark:text-zinc-400;
   }
-}
-
-section {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 1rem;
-}
-
-/* Lists */
-.list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.list > li {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.7rem 0.8rem;
-}
-
-/* The claim list is long; scroll it inside its own box. */
-.scroll-box {
-  max-height: 70vh;
-  overflow-y: auto;
-  padding-right: 0.25rem;
-}
-
-.item-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.claim-id {
-  font-weight: 650;
-}
-
-.description {
-  margin: 0.35rem 0 0.5rem;
-  font-size: 0.9rem;
-}
-
-.muted {
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-.amount {
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Badges */
-.badge {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: var(--info-bg);
-  color: var(--info-text);
-}
-
-.badge.warn {
-  background: var(--warning-bg);
-  color: var(--warning-text);
-}
-
-.badge.blocked {
-  background: var(--blocked-bg);
-  color: var(--blocked-text);
-}
-
-.count {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0 0.5rem;
-}
-
-/* Controls */
-button,
-select,
-input {
-  font: inherit;
-  color: inherit;
-}
-
-button {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: 6px;
-  padding: 0.3rem 0.75rem;
-  cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-}
-
-button.danger {
-  color: var(--danger);
-  border-color: var(--danger);
-}
-
-select,
-input {
-  border: 1px solid var(--border);
-  background: var(--background);
-  border-radius: 6px;
-  padding: 0.3rem 0.5rem;
-}
-
-input {
-  flex: 1;
-  min-width: 0;
-}
-
-.row {
-  display: flex;
-  gap: 0.4rem;
-  margin-top: 0.4rem;
-}
-
-.link {
-  background: none;
-  border: none;
-  padding: 0;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.link:hover:not(:disabled) {
-  text-decoration: underline;
-}
-
-.error {
-  background: var(--blocked-bg);
-  color: var(--blocked-text);
-  border-radius: 8px;
-  padding: 0.6rem 0.8rem;
-  margin: 0 0 1.25rem;
-}
-
-/* Agent answer */
-.answer {
-  margin: 0 0 0.75rem;
-  padding: 0.6rem 0.8rem;
-  background: var(--background);
-  border-left: 3px solid var(--accent);
-  border-radius: 4px;
-}
-
-details summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-pre {
-  white-space: pre-wrap;
-  font-size: 0.78rem;
-  background: var(--background);
-  border-radius: 6px;
-  padding: 0.5rem;
-  margin: 0.3rem 0 0;
-}
-
-code {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 0.82rem;
+  .item {
+    @apply rounded-lg border border-zinc-200 p-3 dark:border-zinc-800;
+  }
+  .badge {
+    @apply inline-block rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-300;
+  }
+  .badge-warn {
+    @apply bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300;
+  }
+  .badge-blocked {
+    @apply bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300;
+  }
+  .btn {
+    @apply cursor-pointer rounded-md border border-zinc-300 bg-white px-3 py-1 text-sm hover:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900;
+  }
+  .btn-primary {
+    @apply border-blue-600 bg-blue-600 text-white hover:border-blue-700 hover:bg-blue-700 dark:border-blue-600 dark:bg-blue-600;
+  }
+  .btn-danger {
+    @apply border-red-500 text-red-600 hover:border-red-600 dark:border-red-500 dark:text-red-400;
+  }
+  .field {
+    @apply min-w-0 rounded-md border border-zinc-300 bg-zinc-50 px-2 py-1 text-sm dark:border-zinc-700 dark:bg-zinc-950;
+  }
 }
