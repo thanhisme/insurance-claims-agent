@@ -5,6 +5,7 @@ from claims_agent.gate.tool_guard import guard_tool
 from claims_agent.tools.auto_approve_claim import build_auto_approve_claim_tool
 from claims_agent.tools.flag_fraud import build_flag_fraud_tool
 from claims_agent.tools.get_adjustment_suggestion import build_get_adjustment_suggestion_tool
+from claims_agent.tools.get_customer_profile import build_get_customer_profile_tool
 from claims_agent.tools.read_tools import build_read_tools
 from claims_agent.tools.request_more_info import build_request_more_info_tool
 from claims_agent.tools.search_policy import build_search_policy_tool
@@ -33,7 +34,7 @@ def build_guarded_tools(repository, audit_log, approval_queue, identity, policy,
     """
     guard = SessionGuard(identity, repository, approval_queue)
     validity_checker = validity_checker or load_validity_checker()
-    tools = [*build_read_tools(repository, scanner, validity_checker), build_request_more_info_tool(audit_log, identity),
+    tools = [*build_read_tools(repository, scanner, validity_checker), build_get_customer_profile_tool(repository), build_request_more_info_tool(audit_log, identity),
              build_flag_fraud_tool(repository, repository, audit_log, identity, fraud_facts=repository),
              build_submit_for_approval_tool(repository, approval_queue, audit_log, identity, policy, habit_memory, scanner,
                                             validity_checker=validity_checker)]

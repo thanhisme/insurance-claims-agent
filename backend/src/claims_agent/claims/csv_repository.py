@@ -4,12 +4,15 @@ from datetime import date
 from pathlib import Path
 
 from claims_agent.claims.in_memory_fraud_flags import InMemoryFraudFlags
+from claims_agent.claims.customer_profile import CustomerProfile, PastClaim, RECENT_CLAIMS_SHOWN
 from claims_agent.claims.fraud_signals import FraudFacts, PAID_CLAIMS_WINDOW_DAYS
 from claims_agent.claims.payout import PayoutInputs, is_total_loss
 from claims_agent.claims.validity import ClaimFacts
 from claims_agent.gate.claim_directory import ClaimScope
 
 PAID_STATUS = "paid"  # only a paid claim counts toward F2
+REJECTED_STATUS = "rejected"
+FRAUD_REVIEW_STATUS = "fraud_review"
 WITHDRAWN_STATUS = "withdrawn"  # a withdrawn claim does not make a later one a duplicate
 SUBMITTED_STATUS = "submitted"  # claims in this status have not been handled yet
 HIDDEN_CLAIM_FIELDS = frozenset({"status", "fraud_flag", "assigned_adjuster_id"})  # internal state the agent does not need
@@ -45,7 +48,7 @@ class CsvClaimRepository:
     """Loads the tables once and answers lookups from memory.
 
     Args:
-        data_dir: folder holding claims.csv, policies.csv, vehicles.csv, policy_coverages.csv and claim_payments.csv (Path or str).
+        data_dir: folder holding claims.csv, policies.csv, vehicles.csv, policy_coverages.csv, claim_payments.csv and customers.csv (Path or str).
         fraud_flags: where flags added by the system are kept (FraudFlagStore); defaults to a store in memory.
     Raises:
         FileNotFoundError: if a table is missing.
@@ -57,6 +60,7 @@ class CsvClaimRepository:
         self._vehicles = {row["vehicle_id"]: row for row in _read_table(data_dir, "vehicles")}
         self._coverages = {(row["policy_id"], row["coverage_type"]): row for row in _read_table(data_dir, "policy_coverages")}
         self._payments = _read_table(data_dir, "claim_payments")
+        self._customers = {row["customer_id"]: row for row in _read_table(data_dir, "customers")}
         self._fraud_flags = fraud_flags if fraud_flags is not None else InMemoryFraudFlags()  # the CSV files are never edited
 
     def get_claim(self, claim_id):
@@ -130,3 +134,20 @@ class CsvClaimRepository:
                           policy_start=date.fromisoformat(policy["start_date"]), quote_amount=quote,
                           total_loss=is_total_loss(quote, int(self._vehicles[policy["vehicle_id"]]["market_value"])),
                           paid_claims_last_year=paid_before)
+
+    def get_customer_profile(self, claim_id):
+        """See ClaimRepository.get_customer_profile."""
+        customer_id = self._policies[self._claims[claim_id]["policy_id"]]["customer_id"]
+        customer = self._customers[customer_id]
+        policy_ids = {policy_id for policy_id, policy in self._policies.items() if policy["customer_id"] == customer_id}
+        others = sorted((c for c in self._claims.values() if c["policy_id"] in policy_ids and c["claim_id"] != claim_id),
+                        key=lambda c: (c["incident_date"], c["claim_id"]), reverse=True)
+        return CustomerProfile(
+            full_name=customer["full_name"], phone=customer["phone"], national_id=customer["national_id"], city=customer["city"],
+            customer_since=customer["customer_since"], total_claims=len(others),
+            paid_claims=sum(c["status"] == PAID_STATUS for c in others),
+            rejected_claims=sum(c["status"] == REJECTED_STATUS for c in others),
+            fraud_review_claims=sum(c["status"] == FRAUD_REVIEW_STATUS for c in others),
+            total_paid=sum(int(p["amount"]) for p in self._payments if p["policy_id"] in policy_ids),
+            recent_claims=tuple(PastClaim(c["claim_id"], c["incident_date"], c["incident_type"], c["status"])
+                                for c in others[:RECENT_CLAIMS_SHOWN]))
