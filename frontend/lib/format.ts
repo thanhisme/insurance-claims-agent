@@ -17,3 +17,16 @@ export function describeDecision(decision: Decision): string {
   if (payment?.status === "already_paid") return `${decision.claim_id} approved, it had already been paid`;
   return `${decision.claim_id} approved but NOT paid: ${payment?.message ?? "no payment was attempted"}`;
 }
+
+/** Format a share between 0 and 1 as a whole percentage; "–" when there is nothing to take a share of. */
+export function formatPercent(share: number | null): string {
+  return share === null ? "–" : `${Math.round(share * 100)}%`;
+}
+
+/** Format a waiting time in the largest unit that fits, for example 90 -> "1 min" and 200000 -> "2 days". */
+export function formatDuration(seconds: number): string {
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h`;
+  const days = Math.floor(seconds / 86400);
+  return days === 1 ? "1 day" : `${days} days`;
+}

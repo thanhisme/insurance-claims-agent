@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AccountPicker } from "@/components/AccountPicker";
 import { ClaimList } from "@/components/ClaimList";
+import { DashboardPanel } from "@/components/DashboardPanel";
 import { EventLog } from "@/components/EventLog";
 import { LiveRunPanel } from "@/components/LiveRunPanel";
 import { ProposalList } from "@/components/ProposalList";
@@ -14,6 +15,10 @@ import { followAgentRun } from "@/lib/runStream";
 import type { Account, AuditEvent, ClaimSummary, Decision, Proposal, RunEvent, RunResult } from "@/lib/types";
 
 const ACCOUNT_STORAGE_KEY = "claims-agent-account";
+const VIEWS = [
+  { id: "claims", label: "Claims" },
+  { id: "dashboard", label: "Dashboard" },
+] as const;
 
 /** Turn any thrown value into a short line for the error banner. */
 function describeError(error: unknown): string {
@@ -23,10 +28,11 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** The single page: pick an account, run the agent on a claim, then decide proposals. */
+/** The single page: pick an account, then work on claims or look at the dashboard. */
 export default function Home() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [accountId, setAccountId] = useState("");
+  const [view, setView] = useState<(typeof VIEWS)[number]["id"]>("claims");
   const [claims, setClaims] = useState<ClaimSummary[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [runResult, setRunResult] = useState<{ claimId: string; result: RunResult } | null>(null);
@@ -60,6 +66,8 @@ export default function Home() {
       }),
     [guarded],
   );
+
+  const showError = useCallback((caught: unknown) => setError(describeError(caught)), []);
 
   useEffect(() => {
     api
@@ -130,6 +138,18 @@ export default function Home() {
     <>
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 bg-white px-5 py-3 dark:border-zinc-800 dark:bg-zinc-900">
         <h1 className="text-lg font-semibold">Claims agent</h1>
+        <nav className="mr-auto flex gap-2">
+          {VIEWS.map((item) => (
+            <button
+              key={item.id}
+              className={`btn ${view === item.id ? "btn-primary" : ""}`}
+              aria-current={view === item.id ? "page" : undefined}
+              onClick={() => setView(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
         <AccountPicker accounts={accounts} value={accountId} onChange={chooseAccount} />
       </header>
       <main className="mx-auto max-w-6xl p-5">
@@ -142,7 +162,8 @@ export default function Home() {
           </p>
         )}
         {!accountId && <p className="py-16 text-center text-zinc-500">Choose an account at the top right to start.</p>}
-        {accountId && (
+        {accountId && view === "dashboard" && <DashboardPanel key={accountId} accountId={accountId} onError={showError} />}
+        {accountId && view === "claims" && (
           <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
             <ClaimList claims={claims} busyClaimId={busyClaimId} onRun={runAgent} onSelect={showEvents} />
             {/* On narrow screens the decisions come first, above the long claim list. */}
