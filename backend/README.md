@@ -21,7 +21,9 @@ CLAIMS_LLM_PROVIDER=gemini CLAIMS_LLM_MODEL=gemini-3.1-flash-lite GEMINI_API_KEY
 
 Keep the state in Supabase instead (survives restarts): add `CLAIMS_STORAGE=postgres` and `SUPABASE_DB_URL=<session pooler url>`. Tables are created on start in the schema `CLAIMS_DB_SCHEMA` (default `claims_app`). The conversation of each claim is saved there too (LangGraph checkpoint tables in the same schema); in memory it is lost on restart. Without `CLAIMS_STORAGE` nothing touches the database. The Postgres tests run only when `SUPABASE_DB_URL` is set; they use a temporary schema that is dropped afterwards.
 
-Then open http://localhost:8000/docs. Every call except `/health` and `/accounts` needs the header `X-Account-Id: A01` (or A02 to A05). `CLAIMS_CORS_ORIGINS` lists the browser origins allowed to call it (default `http://localhost:3000`).
+Sign-in is chosen by `CLAIMS_SIGN_IN`. `header` (default, local development only) believes the header `X-Account-Id: A01` (or A02 to A05). `supabase` needs `SUPABASE_URL` and takes `Authorization: Bearer <access token>`: the token is checked with the project's public signing keys, the account is the `account_id` in the user's `app_metadata` (only an admin can set it), the role comes from that account, and `/accounts` is hidden. Never put a server reachable from the internet in `header` mode.
+
+Then open http://localhost:8000/docs. Every call except `/health` needs a sign-in (in `header` mode `/accounts` also needs none). `CLAIMS_CORS_ORIGINS` lists the browser origins allowed to call it (default `http://localhost:3000`).
 
 Endpoints: `GET /claims`, `POST /claims/{id}/run-agent`, `POST /claims/{id}/messages` (send `text`, up to 2000 characters), `GET /claims/{id}/conversation`, `GET /claims/{id}/events`, `GET /proposals`, `POST /proposals/{id}/approve` (send `amount` to modify), `POST /proposals/{id}/reject`.
 
@@ -59,7 +61,7 @@ Layout (`src/claims_agent/`):
 - `tools/guarded_tools.py`: all tools wrapped by the gate for one signed-in caller.
 - `agent/tool_agent.py`, `agent/prompts.py`: the LangChain agent (model + tools) and its instructions. No loop limits yet.
 - `agent/claim_session.py`: one agent run on one claim. `accounts.py`: the people who can sign in (from the sample adjusters table).
-- `api/`: the FastAPI app. `app.py` builds it, `main.py` starts it on the sample data, `auth.py` reads the `X-Account-Id` header (a development stand-in for Supabase Auth), `routes_*.py` hold the endpoints, `converters.py` and `schemas.py` the response shapes.
+- `api/`: the FastAPI app. `app.py` builds it, `main.py` starts it on the sample data, `auth.py` finds the caller (`supabase_tokens.py` checks an access token, `sign_in_settings.py` chooses the mode), `routes_*.py` hold the endpoints, `converters.py` and `schemas.py` the response shapes.
 - `streaming/`: the live events of a run for `POST /claims/{id}/run-agent/stream` (server-sent events). `run_events.py` names the events, `event_callback.py` turns model and tool callbacks into events (only results that have passed the gate), `event_stream.py` runs the agent in a thread and writes the stream, with a keep-alive while it is silent. A closed browser tab does not stop the run.
 - `dashboard/`: the figures of `GET /dashboard`, computed from the stores with one read each, over the claims the caller may see. `claim_status.py` says where a claim stands now, `decision_figures.py` counts how claims were decided, `summary.py` gathers both with the queue and the guardrail flags, `visible_claims.py` lists the claims the caller may see with their status, `usage_figures.py` adds up AI use per day.
 - `copilot/`: the Q&A assistant behind `POST /copilot/ask`. `copilot_tools.py` has its only three tools (dashboard figures, one claim's summary, filtering the claim list), all read-only and behind the gate; `copilot_prompt.py` the instructions and the page the person is on; `ask_copilot.py` one question, with no memory between questions.

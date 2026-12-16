@@ -35,6 +35,7 @@ class AppState:
         run_limits: the caps of one agent run (RunLimits).
         usage_log: what each run used, for the dashboard (UsageLog).
         database: the Postgres pool to close on shutdown (Database), None when everything is in memory.
+        token_verifier: checks access tokens (SupabaseTokenVerifier); None trusts the account header, for development.
     """
 
     repository: object
@@ -55,3 +56,4 @@ class AppState:
     claim_locks: ClaimLocks = field(default_factory=ClaimLocks)
     database: object = None
     usage_log: object = field(default_factory=InMemoryUsageLog)
+    token_verifier: object = None
