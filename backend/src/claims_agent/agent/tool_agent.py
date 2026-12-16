@@ -1,7 +1,7 @@
 """A LangChain agent: a chat model that can call tools."""
 from langchain.agents import create_agent
 
-from claims_agent.prompts import SYSTEM_PROMPT
+from claims_agent.agent.prompts import SYSTEM_PROMPT
 
 
 def build_agent(model, tools, system_prompt=SYSTEM_PROMPT):

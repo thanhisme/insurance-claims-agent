@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from langchain_core.messages import AIMessage, ToolMessage
 
-from claims_agent.agent import ask_agent, build_agent
+from claims_agent.agent.tool_agent import ask_agent, build_agent
 from claims_agent.claims.approval_routing import required_approver
 from claims_agent.claims.audit_log import EventType
 from claims_agent.claims.csv_repository import CsvClaimRepository
