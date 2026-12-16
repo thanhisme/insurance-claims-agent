@@ -60,6 +60,7 @@ Layout (`src/claims_agent/`):
 - `agent/tool_agent.py`, `agent/prompts.py`: the LangChain agent (model + tools) and its instructions. No loop limits yet.
 - `agent/claim_session.py`: one agent run on one claim. `accounts.py`: the people who can sign in (from the sample adjusters table).
 - `api/`: the FastAPI app. `app.py` builds it, `main.py` starts it on the sample data, `auth.py` reads the `X-Account-Id` header (a development stand-in for Supabase Auth), `routes_*.py` hold the endpoints, `converters.py` and `schemas.py` the response shapes.
+- `streaming/`: the live events of a run for `POST /claims/{id}/run-agent/stream` (server-sent events). `run_events.py` names the events, `event_callback.py` turns model and tool callbacks into events (only results that have passed the gate), `event_stream.py` runs the agent in a thread and writes the stream, with a keep-alive while it is silent. A closed browser tab does not stop the run.
 - `gate/policy_gate.py`: rules G01 to G07 as one pure function.
 - `gate/outcomes.py`, `gate/limits.py`, `gate/tool_groups.py`: gate outcomes and rule ids, numeric limits, and tool groups.
 - `gate/claim_directory.py`: how the gate looks up a claim's assignment and fraud flag.
