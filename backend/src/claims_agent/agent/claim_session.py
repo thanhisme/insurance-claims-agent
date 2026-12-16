@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from langchain_core.messages import AIMessage, ToolMessage
 
 from claims_agent.agent.conversation import thread_id_for_claim
+from claims_agent.run_trace.recorder import RunRecorder
 from claims_agent.agent.tool_agent import ask_agent, build_agent
 from claims_agent.agent.prompts import HANDLE_CLAIM_REQUEST
 from claims_agent.tools.guarded_tools import build_guarded_tools
@@ -32,11 +33,13 @@ class ClaimRunResult:
         answer: the agent's final text (str).
         tool_calls: the tools it called, in order (list[ToolCallRecord]).
         stop_reason: the cap that ended the run (StopReason), None when the agent finished by itself.
+        trace: the steps, time, tokens and cost of the run (RunTrace), None when not recorded.
     """
 
     answer: str
     tool_calls: list
     stop_reason: object = None
+    trace: object = None
 
 
 def run_claim_agent(model, repository, audit_log, approval_queue, identity, claim_id, policy, clause_index=None, callbacks=(),
@@ -91,14 +94,15 @@ def ask_about_claim(model, repository, audit_log, approval_queue, identity, clai
         scanner: flags instructions and data requests in the customer's description (GuardrailScanner or None).
         rails: guardrail middleware for messages and answers (or None).
     Returns:
-        ClaimRunResult: the answer, the tool calls of this message only, and which cap ended the run if one did.
+        ClaimRunResult: the answer, the tool calls of this message only, which cap ended the run if one did, and its trace.
     """
     tools, _ = build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index, habit_memory,
                                   scanner)
     agent = build_agent(model, tools, limits=limits, checkpointer=checkpointer, rails=rails)
     thread_id = thread_id_for_claim(claim_id) if checkpointer is not None else None
-    reply = ask_agent(agent, question, callbacks, thread_id)
-    return ClaimRunResult(reply["answer"], _tool_call_records(reply["run_messages"]), reply["stop_reason"])
+    recorder = RunRecorder()
+    reply = ask_agent(agent, question, [*callbacks, recorder], thread_id)
+    return ClaimRunResult(reply["answer"], _tool_call_records(reply["run_messages"]), reply["stop_reason"], recorder.trace())
 
 
 def _tool_call_records(messages):

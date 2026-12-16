@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from claims_agent.api.access import can_see_claim, require_claim_access
 from claims_agent.api.auth import current_account, get_state
 from claims_agent.api.converters import proposal_out
-from claims_agent.api.schemas import ClaimSummaryOut, ConversationEntryOut, EventOut, MessageIn, RunResultOut, ToolCallOut
+from claims_agent.api.schemas import ClaimSummaryOut, ConversationEntryOut, EventOut, MessageIn, RunResultOut, ToolCallOut, TraceSummaryOut
 from claims_agent.agent.claim_session import ask_about_claim, run_claim_agent
 from claims_agent.agent.conversation import conversation_entries
 
@@ -59,8 +59,23 @@ def run_result_out(state, claim_id, result):
         RunResultOut: the answer, the tool calls of this run, the waiting proposal if any, and the stop reason.
     """
     return RunResultOut(answer=result.answer, proposal=proposal_out(state.approval_queue.pending_for(claim_id)),
-                        stop_reason=result.stop_reason,
+                        stop_reason=result.stop_reason, trace=trace_summary_out(result.trace),
                         tool_calls=[ToolCallOut(name=str(c.name), arguments=c.arguments, output=c.output) for c in result.tool_calls])
+
+
+def trace_summary_out(trace):
+    """Shape a run trace for the API.
+
+    Args:
+        trace: the recorded run (RunTrace) or None.
+    Returns:
+        TraceSummaryOut or None: totals of the run, None when nothing was recorded.
+    """
+    if trace is None:
+        return None
+    return TraceSummaryOut(model_calls=trace.model_calls, tool_calls=trace.tool_calls, blocked_calls=trace.blocked_calls,
+                           input_tokens=trace.input_tokens, output_tokens=trace.output_tokens, seconds=round(trace.seconds, 3),
+                           cost_usd=trace.cost_usd)
 
 
 @router.get("/claims/{claim_id}/events", response_model=list[EventOut])
