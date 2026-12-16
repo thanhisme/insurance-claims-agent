@@ -15,6 +15,7 @@ dependencies = [
     "psycopg[binary,pool]==3.3.10",
     "langgraph-checkpoint-postgres==3.3.0",
     "httpx==0.29.0",
+    "mem0ai==2.2.1",
 ]
 
 [dependency-groups]
