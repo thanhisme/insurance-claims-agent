@@ -1,20 +1,25 @@
 """A LangChain agent: a chat model that can call tools."""
 from langchain.agents import create_agent
 
+from claims_agent.agent.limit_middleware import RunLimitMiddleware, stop_reason_of
 from claims_agent.agent.prompts import SYSTEM_PROMPT
+from claims_agent.agent.run_limits import RunLimits
 
 
-def build_agent(model, tools, system_prompt=SYSTEM_PROMPT):
-    """Create an agent that answers by calling tools as needed.
+def build_agent(model, tools, system_prompt=SYSTEM_PROMPT, limits=None):
+    """Create an agent that answers by calling tools as needed, within the caps of one run.
 
     Args:
         model: the chat model (BaseChatModel), for example from build_chat_model.
         tools: the tools the agent may call (list[StructuredTool]).
         system_prompt: the instructions (str).
+        limits: the caps of one run (RunLimits or None). None means the defaults.
     Returns:
         the compiled LangChain agent; call `.invoke({"messages": [...]})` on it.
     """
-    return create_agent(model, tools, system_prompt=system_prompt)
+    limits = limits or RunLimits()
+    agent = create_agent(model, tools, system_prompt=system_prompt, middleware=[RunLimitMiddleware(limits)])
+    return agent.with_config({"recursion_limit": limits.graph_step_backstop})
 
 
 def message_text(message):
@@ -39,7 +44,9 @@ def ask_agent(agent, question, callbacks=()):
         question: the user's message (str, non-empty).
         callbacks: LangChain callbacks such as trace handlers (sequence).
     Returns:
-        dict: "answer" (str, the final text) and "messages" (list, the whole conversation including tool calls and results).
+        dict: "answer" (str, the final text), "messages" (list, the whole conversation including tool calls and results)
+            and "stop_reason" (StopReason, or None when the agent finished by itself).
     """
     result = agent.invoke({"messages": [("user", question)]}, config={"callbacks": list(callbacks)})
-    return {"answer": message_text(result["messages"][-1]), "messages": result["messages"]}
+    return {"answer": message_text(result["messages"][-1]), "messages": result["messages"],
+            "stop_reason": stop_reason_of(result["messages"])}

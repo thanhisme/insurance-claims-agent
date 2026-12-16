@@ -23,8 +23,9 @@ def run_agent(claim_id: str, account=Depends(current_account), state=Depends(get
     """Let the agent handle the claim for this person. May take several seconds because it calls the model."""
     require_claim_access(state, account, claim_id)
     result = run_claim_agent(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
-                             account.identity, claim_id, state.trace_callbacks())
+                             account.identity, claim_id, state.trace_callbacks(), state.run_limits)
     return RunResultOut(answer=result.answer, proposal=proposal_out(state.approval_queue.pending_for(claim_id)),
+                        stop_reason=result.stop_reason,
                         tool_calls=[ToolCallOut(name=str(c.name), arguments=c.arguments, output=c.output) for c in result.tool_calls])
 
 

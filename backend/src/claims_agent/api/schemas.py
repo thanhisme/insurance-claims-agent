@@ -49,6 +49,7 @@ class RunResultOut(BaseModel):
     answer: str
     tool_calls: list[ToolCallOut]
     proposal: Optional[ProposalOut]
+    stop_reason: Optional[str] = None  # the cap that ended the run, when one did
 
 
 class ApproveIn(BaseModel):

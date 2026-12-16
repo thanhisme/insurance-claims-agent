@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
 from claims_agent.accounts import load_accounts
+from claims_agent.agent.run_limits import RunLimits
 from claims_agent.api.app import create_app
 from claims_agent.api.auth import ACCOUNT_HEADER
 from claims_agent.api.state import AppState
@@ -152,3 +153,9 @@ def test_a_payment_the_gate_stops_leaves_the_decision_and_says_why(client):
     assert done["outcome"] == "approved" and done["payment"]["status"] == "blocked" and "G03" in done["payment"]["message"]
     events = client.get(f"/claims/{CLAIM}/events", headers=as_account(JUNIOR_OWNER)).json()
     assert [e["event_type"] for e in events] == ["submitted_for_approval", "human_decision"]
+
+
+def test_a_run_that_hits_a_cap_says_so_and_changes_nothing(client):
+    client.app.state.claims.run_limits = RunLimits(max_model_calls=1)
+    body = client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)).json()
+    assert body["stop_reason"] == "max_model_calls" and body["proposal"] is None

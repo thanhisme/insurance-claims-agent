@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 from claims_agent.accounts import load_accounts
+from claims_agent.agent.run_limits import load_run_limits
 from claims_agent.api.app import create_app
 from claims_agent.api.state import AppState
 from claims_agent.claims.payment_service import PaymentService
@@ -19,13 +20,14 @@ DEFAULT_DATA_DIR = Path(__file__).resolve().parents[4] / "data" / "csv"
 
 def create_default_app():
     """Build the app on the sample CSV claims, with the model chosen by the CLAIMS_LLM_* variables and the storage
-    chosen by CLAIMS_STORAGE (memory by default; postgres keeps state in Supabase).
+    chosen by CLAIMS_STORAGE (memory by default; postgres keeps state in Supabase) and the
+    run caps by the CLAIMS_RUN_* variables.
 
     Returns:
         FastAPI: ready to serve.
     Raises:
         FileNotFoundError: if the data folder lacks a table.
-        ValueError: if a CLAIMS_LLM_* or storage variable is invalid.
+        ValueError: if a CLAIMS_LLM_*, CLAIMS_RUN_* or storage variable is invalid.
     """
     data_dir = Path(os.environ.get(ENV_DATA_DIR, DEFAULT_DATA_DIR))
     stores = build_stores(load_storage_settings(), data_dir)
@@ -34,5 +36,5 @@ def create_default_app():
                      review_service=ReviewService(stores.approval_queue, stores.audit_log, stores.repository),
                      payment_service=PaymentService(stores.repository, stores.approval_queue, stores.payment_ledger, stores.audit_log),
                      accounts=load_accounts(data_dir), model_factory=lambda: build_chat_model(settings),
-                     trace_callbacks=build_trace_callbacks, database=stores.database)
+                     trace_callbacks=build_trace_callbacks, run_limits=load_run_limits(), database=stores.database)
     return create_app(state)

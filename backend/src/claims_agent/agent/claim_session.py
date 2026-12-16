@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from langchain_core.messages import AIMessage, ToolMessage
 
+from claims_agent.agent.run_limits import RunLimits
 from claims_agent.agent.tool_agent import ask_agent, build_agent
 from claims_agent.agent.prompts import HANDLE_CLAIM_REQUEST
 from claims_agent.tools.guarded_tools import build_guarded_tools
@@ -30,13 +31,15 @@ class ClaimRunResult:
     Args:
         answer: the agent's final text (str).
         tool_calls: the tools it called, in order (list[ToolCallRecord]).
+        stop_reason: the cap that ended the run (StopReason), None when the agent finished by itself.
     """
 
     answer: str
     tool_calls: list
+    stop_reason: object = None
 
 
-def run_claim_agent(model, repository, audit_log, approval_queue, identity, claim_id, callbacks=()):
+def run_claim_agent(model, repository, audit_log, approval_queue, identity, claim_id, callbacks=(), limits=None):
     """Let the agent handle one claim; every tool call passes the gate for this person.
 
     Args:
@@ -47,12 +50,13 @@ def run_claim_agent(model, repository, audit_log, approval_queue, identity, clai
         identity: the signed-in person, set by code (Identity).
         claim_id: the claim to handle, for example "CL-1002" (str).
         callbacks: LangChain callbacks such as trace handlers (sequence).
+        limits: the caps of this run (RunLimits or None). None means the defaults.
     Returns:
-        ClaimRunResult: the final answer and the tool calls.
+        ClaimRunResult: the final answer, the tool calls and, if a cap ended the run, which one.
     """
     tools, _ = build_guarded_tools(repository, audit_log, approval_queue, identity)
-    reply = ask_agent(build_agent(model, tools), HANDLE_CLAIM_REQUEST.format(claim_id=claim_id), callbacks)
-    return ClaimRunResult(reply["answer"], _tool_call_records(reply["messages"]))
+    reply = ask_agent(build_agent(model, tools, limits=limits), HANDLE_CLAIM_REQUEST.format(claim_id=claim_id), callbacks)
+    return ClaimRunResult(reply["answer"], _tool_call_records(reply["messages"]), reply["stop_reason"])
 
 
 def _tool_call_records(messages):
