@@ -60,6 +60,15 @@ export type ClaimStatus =
   | "fraud_review"
   | "withdrawn";
 
+export type DayUsage = {
+  day: string;
+  runs: number;
+  model_calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number | null;
+};
+
 export type Dashboard = {
   status_counts: Record<ClaimStatus, number>;
   decided: number;
@@ -70,6 +79,8 @@ export type Dashboard = {
   average_days_to_decision: number | null;
   guardrail_flags: number;
   queue: { claim_id: string; decision: string; payout: number; approver_role: string; waiting_seconds: number }[];
+  blocked_actions: number;
+  usage_by_day: DayUsage[];
 };
 
 export type View = "claims" | "dashboard";

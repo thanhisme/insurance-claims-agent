@@ -17,7 +17,7 @@ A small Next.js page to try the claims agent by hand. It talks to the backend AP
 3. Read the agent's answer, each tool call (blocked calls are marked) and the proposal it produced.
 4. If you are the assigned approver, approve, modify the amount, or reject with a reason. API errors are shown with their `code`.
 5. Click a claim id to read its history.
-6. Open "Dashboard" for the approval queue, claims by status and how claims were decided, over the claims the account may see.
+6. Open "Dashboard" for the approval queue, claims by status, how claims were decided, what the gate blocked and the AI use per day, over the claims the account may see.
 7. Press "Assistant" to ask about the queue, summarize the open claim or filter claims; a filtered list shows on the dashboard. It only reads, and it answers each question on its own.
 
 ## Layout
