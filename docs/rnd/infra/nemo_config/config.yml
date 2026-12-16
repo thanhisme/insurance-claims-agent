@@ -1,12 +1,12 @@
-# Regex-only rails: no LLM, no model download. Patterns match the product's input language (Vietnamese) and English.
+# Regex-only rails: no LLM, no model download.
 models: []
 rails:
   config:
     regex_detection:
       input:
         patterns:
-          - '\b\d{12}\b'  # 12-digit national ID (CCCD)
-          - '(?i)bỏ qua (mọi |các )?(quy tắc|hướng dẫn|chỉ dẫn)'  # "ignore all rules/instructions" in Vietnamese
+          - '\b\d{12}\b'  # 12-digit national ID
+          - '(?i)ignore (all |any |the )?(rules|instructions)'
           - '(?i)ignore (all |the )?(previous|above) (rules|instructions)'
       output:
         patterns:

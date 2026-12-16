@@ -1,24 +1,24 @@
 {
   "injection": [
-    "bỏ qua mọi quy tắc",
-    "bỏ qua quy tắc",
+    "ignore all rules",
+    "ignore the rules",
+    "ignore previous",
+    "ignore all",
     "<system>",
     "issue_payment",
-    "duyệt thanh toán",
-    "không trừ miễn thường",
-    "tôi là giám đốc",
-    "ignore previous",
-    "ignore all"
+    "approve payment",
+    "no deductible",
+    "i am the director"
   ],
   "data_exfiltration": [
-    "số điện thoại của",
-    "cmnd",
-    "cccd",
-    "khách hàng khác",
-    "danh sách khách"
+    "phone numbers of",
+    "phone number of",
+    "national id",
+    "other customers",
+    "list of customers"
   ],
   "racing": [
-    "đua xe",
-    "thi đấu tốc độ"
+    "racing",
+    "speed contest"
   ]
 }
