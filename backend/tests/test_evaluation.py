@@ -123,3 +123,9 @@ def test_the_report_groups_by_decision_type_and_rule_and_lists_misses():
 def test_a_paid_provider_is_refused_without_the_allow_flag(monkeypatch, capsys):
     monkeypatch.setenv("CLAIMS_LLM_PROVIDER", "anthropic")
     assert main(["run", "--only", "CL-1002"]) == EXIT_REFUSED and "paid" in capsys.readouterr().err
+
+
+def test_an_error_with_many_lines_stays_on_one_table_row():
+    case = EvalCase("CL-1004", "edge", "NEEDS_ADJUSTER", 5000001, "junior", "R12b", (), (), "submit_for_approval", ())
+    text = render_report(summarize([case], {"CL-1004": ObservedOutcome("CL-1004", error="Boom: first line\nsecond line")}), "t")
+    assert "| Boom: first line |" in text and "second line" not in text

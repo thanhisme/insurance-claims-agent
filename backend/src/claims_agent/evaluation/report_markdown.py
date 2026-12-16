@@ -17,6 +17,17 @@ def percent(tally):
     return NOT_MEASURED if tally.measured == 0 else f"{tally.share:.0%} ({tally.passed}/{tally.measured})"
 
 
+def first_line(text):
+    """Keep only the first line of a text, so an error with a long message cannot break a table row.
+
+    Args:
+        text: any text, or None (str or None).
+    Returns:
+        str or None: the first line cut to 80 characters; None when the text is None or empty.
+    """
+    return text.splitlines()[0][:80] if text else None
+
+
 def render_report(summary, title, notes=()):
     """Build the report text.
 
@@ -51,5 +62,5 @@ def render_report(summary, title, notes=()):
     for case, outcome, score in summary.scored:
         if not score.decision_ok:
             lines.append(f"| {case.claim_id} | {case.case_type} | {case.expected_decision} | {outcome.decision} | {outcome.final_tool or NOT_MEASURED} | "
-                         f"{outcome.error or outcome.stop_reason or NOT_MEASURED} |")
+                         f"{first_line(outcome.error) or outcome.stop_reason or NOT_MEASURED} |")
     return "\n".join(lines) + "\n"
