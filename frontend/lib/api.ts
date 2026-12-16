@@ -1,4 +1,4 @@
-import type { Account, AuditEvent, ClaimSummary, Decision, Proposal, RunResult } from "./types";
+import type { Account, AuditEvent, ClaimSummary, Decision, Proposal } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const ACCOUNT_HEADER = "X-Account-Id";
@@ -30,16 +30,38 @@ async function call<T>(path: string, accountId?: string, body?: unknown): Promis
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!response.ok) {
-    const detail = await response.json().catch(() => ({}));
-    throw new ApiError(response.status, detail.message ?? detail.detail ?? response.statusText, detail.code);
-  }
+  await throwIfRefused(response);
   return response.json() as Promise<T>;
+}
+
+/** Throw an ApiError carrying the server's message when the answer has an error status. */
+async function throwIfRefused(response: Response): Promise<void> {
+  if (response.ok) return;
+  const detail = await response.json().catch(() => ({}));
+  throw new ApiError(response.status, detail.message ?? detail.detail ?? response.statusText, detail.code);
+}
+
+/**
+ * Start an agent run whose steps arrive as server-sent events.
+ * EventSource cannot send the account header, so the stream is read from a fetch response.
+ * @param accountId - the signed-in account id.
+ * @param claimId - the claim the agent should handle.
+ * @param signal - stops reading; the run itself finishes on the server.
+ * @returns the open response whose body is the event stream.
+ * @throws ApiError when the server refuses the run.
+ */
+export async function openRunStream(accountId: string, claimId: string, signal: AbortSignal): Promise<Response> {
+  const response = await fetch(`${API_URL}/claims/${claimId}/run-agent/stream`, {
+    method: "POST",
+    headers: { [ACCOUNT_HEADER]: accountId },
+    signal,
+  });
+  await throwIfRefused(response);
+  return response;
 }
 
 export const listAccounts = () => call<Account[]>("/accounts");
 export const listClaims = (account: string) => call<ClaimSummary[]>("/claims", account);
-export const runAgent = (account: string, claimId: string) => call<RunResult>(`/claims/${claimId}/run-agent`, account, {});
 export const listProposals = (account: string) => call<Proposal[]>("/proposals", account);
 export const listEvents = (account: string, claimId: string) => call<AuditEvent[]>(`/claims/${claimId}/events`, account);
 export const approve = (account: string, claimId: string, amount?: number) =>

@@ -25,6 +25,16 @@ export type Proposal = {
 
 export type RunResult = { answer: string; tool_calls: ToolCall[]; proposal: Proposal | null };
 
+/** One server-sent event of an agent run (backend/src/claims_agent/streaming/run_events.py). */
+export type RunEvent =
+  | { type: "thinking"; data: { text: string } }
+  | { type: "tool_call"; data: { name: string; arguments: Record<string, unknown> } }
+  | { type: "tool_result" | "gate"; data: { name: string; output: string } }
+  | { type: "token"; data: { text: string } }
+  | { type: "awaiting_approval"; data: Proposal }
+  | { type: "done"; data: RunResult }
+  | { type: "error"; data: { message: string } };
+
 export type Payment = { status: string; amount: number; message: string };
 
 export type Decision = {

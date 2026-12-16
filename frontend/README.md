@@ -13,7 +13,7 @@ A small Next.js page to try the claims agent by hand. It talks to the backend AP
 ## What the page does
 
 1. Pick an account (a development stand-in for signing in; it is sent as the `X-Account-Id` header).
-2. See the claims that account may view and press "Run agent" on one.
+2. See the claims that account may view and press "Run agent" on one. Each step shows while the agent works.
 3. Read the agent's answer, each tool call (blocked calls are marked) and the proposal it produced.
 4. If you are the assigned approver, approve, modify the amount, or reject with a reason. API errors are shown with their `code`.
 5. Click a claim id to read its history.
@@ -21,7 +21,7 @@ A small Next.js page to try the claims agent by hand. It talks to the backend AP
 ## Layout
 
 - `app/page.tsx`: the page and its state.
-- `components/`: one component per panel (account picker, claim list, run result, proposals, history).
-- `lib/api.ts`: every API call and the `ApiError` type; `lib/types.ts`: response shapes; `lib/format.ts`: amount formatting.
+- `components/`: one component per panel (account picker, claim list, live run, run result, proposals, history).
+- `lib/api.ts`: every API call and the `ApiError` type; `lib/runStream.ts`: reads the live event stream of a run; `lib/types.ts`: response shapes; `lib/format.ts`: amount formatting.
 
 Checks: `npm run lint`, `npx tsc --noEmit`, `npm run build`.

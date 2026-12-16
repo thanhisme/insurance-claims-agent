@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AccountPicker } from "@/components/AccountPicker";
 import { ClaimList } from "@/components/ClaimList";
 import { EventLog } from "@/components/EventLog";
+import { LiveRunPanel } from "@/components/LiveRunPanel";
 import { ProposalList } from "@/components/ProposalList";
 import { RunResultPanel } from "@/components/RunResultPanel";
 import * as api from "@/lib/api";
 import { describeDecision } from "@/lib/format";
-import type { Account, AuditEvent, ClaimSummary, Decision, Proposal, RunResult } from "@/lib/types";
+import { followAgentRun } from "@/lib/runStream";
+import type { Account, AuditEvent, ClaimSummary, Decision, Proposal, RunEvent, RunResult } from "@/lib/types";
 
 const ACCOUNT_STORAGE_KEY = "claims-agent-account";
 
@@ -32,6 +34,8 @@ export default function Home() {
   const [busyClaimId, setBusyClaimId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [liveRun, setLiveRun] = useState<{ claimId: string; steps: RunEvent[] } | null>(null);
+  const runReader = useRef<AbortController | null>(null);
 
   /** Run an API action; clear the banner when it works, show the failure there when it does not. */
   const guarded = useCallback(async (action: () => Promise<void>) => {
@@ -78,6 +82,8 @@ export default function Home() {
   }, [accountId]);
 
   const chooseAccount = (id: string) => {
+    runReader.current?.abort();
+    setLiveRun(null);
     localStorage.setItem(ACCOUNT_STORAGE_KEY, id);
     setAccountId(id);
     setClaims([]);
@@ -92,11 +98,21 @@ export default function Home() {
 
   const runAgent = (claimId: string) =>
     guarded(async () => {
+      const reader = new AbortController();
+      runReader.current = reader;
       setBusyClaimId(claimId);
+      setRunResult(null);
+      setLiveRun({ claimId, steps: [] });
       try {
-        setRunResult({ claimId, result: await api.runAgent(accountId, claimId) });
+        const addStep = (step: RunEvent) => setLiveRun((run) => run && { ...run, steps: [...run.steps, step] });
+        const result = await followAgentRun(accountId, claimId, addStep, reader.signal);
+        // A finished run is shown by the result panel; a failed one keeps its steps on screen.
+        setLiveRun(null);
+        setRunResult({ claimId, result });
         await refresh(accountId);
         await showEvents(claimId);
+      } catch (caught) {
+        if (!reader.signal.aborted) throw caught;
       } finally {
         setBusyClaimId(null);
       }
@@ -131,6 +147,9 @@ export default function Home() {
             <ClaimList claims={claims} busyClaimId={busyClaimId} onRun={runAgent} onSelect={showEvents} />
             {/* On narrow screens the decisions come first, above the long claim list. */}
             <div className="order-first flex flex-col gap-5 md:order-none">
+              {liveRun && (
+                <LiveRunPanel claimId={liveRun.claimId} steps={liveRun.steps} running={busyClaimId !== null} />
+              )}
               <ProposalList
                 proposals={proposals}
                 onApprove={(claimId, amount) => decide(claimId, () => api.approve(accountId, claimId, amount))}
