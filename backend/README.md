@@ -19,6 +19,8 @@ CLAIMS_SIGN_IN=header CLAIMS_LLM_PROVIDER=gemini CLAIMS_LLM_MODEL=gemini-3.1-fla
   uv run uvicorn claims_agent.api.main:create_default_app --factory --port 8000
 ```
 
+Instead of typing the variables each time, copy `.env.example` to `.env`, fill it in and run `uv run --env-file .env uvicorn claims_agent.api.main:create_default_app --factory --port 8000`. The code itself reads only the environment, and a variable already set in the shell wins over the file. The Supabase secret key of `create_sign_ins` does not belong in this file.
+
 Keep the state in Supabase instead (survives restarts): add `CLAIMS_STORAGE=postgres` and `SUPABASE_DB_URL=<session pooler url>`. Tables are created on start in the schema `CLAIMS_DB_SCHEMA` (default `claims_app`). The conversation of each claim is saved there too (LangGraph checkpoint tables in the same schema); in memory it is lost on restart. Without `CLAIMS_STORAGE` nothing touches the database. The Postgres tests run only when `SUPABASE_DB_URL` is set; they use a temporary schema that is dropped afterwards.
 
 Sign-in is chosen by `CLAIMS_SIGN_IN`. `header` (local development only) believes the header `X-Account-Id: A01` (or A02 to A05). `supabase` (default, so a forgotten variable never leaves the API open) needs `SUPABASE_URL` and takes `Authorization: Bearer <access token>`: the token is checked with the project's public signing keys, the account is the `account_id` in the user's `app_metadata` (only an admin can set it), the role comes from that account, and `/accounts` is hidden. Never put a server reachable from the internet in `header` mode.
