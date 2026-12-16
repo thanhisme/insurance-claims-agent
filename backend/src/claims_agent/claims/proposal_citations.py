@@ -3,7 +3,7 @@ from claims_agent.decisions import ApprovalDecision
 from claims_agent.claims.policy_clauses import PAYOUT_FORMULA_CLAUSE
 
 
-def clauses_for_proposal(policy, decision, primary_rule, payout_result, model_refs):
+def clauses_for_proposal(policy, decision, primary_rule, payout_result, model_refs, other_rules=()):
     """Work out the clause ids to put on a proposal.
 
     The system adds the clauses of the rule that decided, of every payout rule that fired, and the payout formula when
@@ -16,6 +16,7 @@ def clauses_for_proposal(policy, decision, primary_rule, payout_result, model_re
         primary_rule: the rule the model says decided the outcome, for example "R12b" (str).
         payout_result: the computed payout of the claim (PayoutResult).
         model_refs: clause ids the model cited (iterable[str]).
+        other_rules: further rules that were violated, whose clauses are cited too (iterable[str]).
     Returns:
         tuple[str]: clause ids without repeats, in order of the clause table.
     Raises:
@@ -25,7 +26,7 @@ def clauses_for_proposal(policy, decision, primary_rule, payout_result, model_re
     if unknown:
         raise ValueError(f"Not policy clauses: {', '.join(unknown)}. Use search_policy to find the right clause ids.")
     refs = set(model_refs) | set(policy.refs_for_rule(primary_rule))
-    for rule in payout_result.rules_fired:
+    for rule in (*other_rules, *payout_result.rules_fired):
         refs |= set(policy.refs_for_rule(rule))
     if decision != ApprovalDecision.DENY:
         refs.add(PAYOUT_FORMULA_CLAUSE)

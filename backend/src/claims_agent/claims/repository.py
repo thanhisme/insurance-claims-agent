@@ -35,6 +35,17 @@ class ClaimRepository(Protocol):
             KeyError: if the claim, its policy or its coverage does not exist.
         """
 
+    def get_claim_facts(self, claim_id):
+        """Return the facts the validity rules read.
+
+        Args:
+            claim_id: for example "CL-1002" (str).
+        Returns:
+            ClaimFacts: dates, policy state, coverage, driver and vehicle facts, and whether an earlier claim covers the same incident.
+        Raises:
+            KeyError: if the claim or its policy does not exist.
+        """
+
 
 class ClaimWriter(Protocol):
     """Write access to the claim fields the agent's write tools change."""

@@ -5,7 +5,6 @@ from pydantic import BaseModel, Field
 from claims_agent.claims.approval_queue import ApprovalRequest
 from claims_agent.claims.approval_routing import required_approver
 from claims_agent.claims.audit_log import AuditEvent, EventType
-from claims_agent.claims.payout import calculate_payout as compute_payout
 from claims_agent.claims.proposal_citations import clauses_for_proposal
 from claims_agent.decisions import ApprovalDecision
 from claims_agent.memory.adjustment_suggestion import adjustment_suggestion, suggestion_sentence
@@ -13,9 +12,11 @@ from claims_agent.gate.limits import APPROVAL_LIMIT
 from claims_agent.roles import Role
 from claims_agent.tool_names import ToolName
 from claims_agent.tools.clock import now_iso
+from claims_agent.tools.proposal_basis import proposal_basis
 
 SUBMITTED_STATUS = "submitted"
 ALREADY_PENDING_STATUS = "already_pending"
+CLAIM_NOT_FOUND_MESSAGE = "No claim with this id exists. Check the id and try again."
 TOO_BIG_FOR_ADJUSTER_MESSAGE = "This payout needs a manager (total loss or above the senior limit). Submit it as NEEDS_MANAGER."
 
 
@@ -29,7 +30,8 @@ class SubmitForApprovalArguments(BaseModel):
     explanation: str = Field(min_length=1, description="short reason for the person who will decide")
 
 
-def build_submit_for_approval_tool(repository, queue, audit_log, identity, policy, habit_memory=None, scanner=None, clock=now_iso):
+def build_submit_for_approval_tool(repository, queue, audit_log, identity, policy, habit_memory=None, scanner=None, clock=now_iso,
+                                   validity_checker=None):
     """Create submit_for_approval: it queues a proposal and records an audit event.
 
     The payout is computed from the claim's data and the approver role is derived from it, so the model cannot
@@ -47,6 +49,9 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         scanner: finds instructions and data requests in the customer's description (GuardrailScanner or None). When it finds
             something, the proposal's explanation says so and an audit event is written; the decision is not changed.
         clock: returns the current time as an ISO string (callable); replaced in tests.
+        validity_checker: applies the rules that reject a claim (ValidityChecker or None). When given, a DENY must rest on a violated rule
+            or a payout of zero, a claim that a rule rejects cannot be sent as an approval, and the rule that rejects becomes the
+            proposal's main rule with the clauses of every violated rule.
     Returns:
         StructuredTool: the tool. It still has to be wrapped by guard_tool.
     """
@@ -68,11 +73,15 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         waiting = queue.pending_for(claim_id)
         if waiting:
             return _summary(waiting, ALREADY_PENDING_STATUS)
-        result = compute_payout(repository.get_payout_inputs(claim_id))
+        try:
+            basis = proposal_basis(repository, claim_id, decision, validity_checker)
+        except KeyError as error:
+            raise ToolException(CLAIM_NOT_FOUND_MESSAGE) from error
+        result, primary_rule = basis.payout_result, basis.primary_rule or primary_rule
         if decision == ApprovalDecision.NEEDS_ADJUSTER and (result.total_loss or result.payout > APPROVAL_LIMIT[Role.SENIOR]):
             raise ToolException(TOO_BIG_FOR_ADJUSTER_MESSAGE)
         try:
-            cited = clauses_for_proposal(policy, decision, primary_rule, result, clause_refs)
+            cited = clauses_for_proposal(policy, decision, primary_rule, result, clause_refs, basis.other_rules)
         except ValueError as error:
             raise ToolException(str(error)) from error
         payout = 0 if decision == ApprovalDecision.DENY else result.payout
