@@ -27,9 +27,12 @@ from claims_agent.storage.postgres_approval_queue import PostgresApprovalQueue
 from claims_agent.storage.postgres_audit_log import PostgresAuditLog
 from claims_agent.storage.postgres_fraud_flags import PostgresFraudFlags
 from claims_agent.storage.postgres_payment_ledger import PostgresPaymentLedger
+from claims_agent.run_trace.evidence import CitedClause, EvidenceRecord, RetrievedClause
+from claims_agent.run_trace.in_memory_evidence_log import InMemoryEvidenceLog
 from claims_agent.run_trace.in_memory_usage_log import InMemoryUsageLog
 from claims_agent.run_trace.usage import RunKind, RunUsage
 from claims_agent.storage.postgres_usage_log import PostgresUsageLog
+from claims_agent.storage.postgres_evidence_log import PostgresEvidenceLog
 
 BACKENDS = ["memory", "postgres"]
 TIME = "2026-12-16T10:00:00"
@@ -172,6 +175,23 @@ def test_the_latest_decision_of_every_claim_comes_in_one_read(queue):
 
 
 # payment ledger
+
+@pytest.fixture(params=BACKENDS)
+def evidence_log(request):
+    """An empty evidence log of each backend."""
+    return pick(request, InMemoryEvidenceLog, PostgresEvidenceLog)
+
+
+def test_evidence_comes_back_per_claim_in_order(evidence_log):
+    found = RetrievedClause("DK-2.1", "Period", "Cover is in force.", "period", 0.5)
+    first = EvidenceRecord("2026-12-16T09:00:00", "CL-1002", "A01", RunKind.CLAIM_RUN, (found,), (CitedClause("DK-6.1", "Formula", "Text."),))
+    other = EvidenceRecord("2026-12-16T09:01:00", "CL-1009", "A03", RunKind.CLAIM_RUN, (), (CitedClause("DK-6.1", "Formula", "Text."),))
+    second = EvidenceRecord("2026-12-16T09:02:00", "CL-1002", "A01", RunKind.CHAT, (found,), ())
+    for record in (first, other, second):
+        evidence_log.record(record)
+    assert evidence_log.for_claim("CL-1002") == [first, second]
+    assert evidence_log.for_claim("CL-9999") == []
+
 
 def test_usage_records_come_back_as_they_were_written(usage_log):
     priced = RunUsage(TIME, RunKind.CLAIM_RUN, "CL-1002", "A01", 3, 900, 80, 0.00013, 1)

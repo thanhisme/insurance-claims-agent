@@ -3,10 +3,11 @@ from fastapi import APIRouter, Depends
 
 from claims_agent.api.access import can_see_claim, require_claim_access
 from claims_agent.api.auth import current_account, get_state
-from claims_agent.api.converters import cited_clauses_out, proposal_out, retrieved_clauses_out
-from claims_agent.api.schemas import ClaimSummaryOut, ConversationEntryOut, EventOut, MessageIn, RunResultOut, ToolCallOut, TraceSummaryOut
+from claims_agent.api.converters import cited_clauses_out, evidence_record_out, proposal_out, retrieved_clauses_out
+from claims_agent.api.schemas import ClaimSummaryOut, ConversationEntryOut, EventOut, EvidenceRecordOut, MessageIn, RunResultOut, ToolCallOut, TraceSummaryOut
 from claims_agent.agent.claim_session import ask_about_claim, run_claim_agent
 from claims_agent.agent.conversation import conversation_entries
+from claims_agent.run_trace.evidence_recording import recording_evidence
 from claims_agent.run_trace.usage import RunKind
 from claims_agent.run_trace.usage_recording import recording_usage
 
@@ -40,11 +41,12 @@ def run_agent_on_claim(state, account, claim_id, extra_callbacks=()):
         ClaimRunResult: what the run produced.
     """
     with state.claim_locks.lock_for(claim_id), recording_usage(state.usage_log, RunKind.CLAIM_RUN, account.identity.user_id,
-                                                              claim_id) as usage:
+                                                              claim_id) as usage, recording_evidence(
+            state.evidence_log, state.policy, RunKind.CLAIM_RUN, account.identity.user_id, claim_id) as evidence:
         return run_claim_agent(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
                                account.identity, claim_id, state.policy, state.clause_index,
                                [*state.trace_callbacks(), usage, *extra_callbacks], state.run_limits, state.checkpointer,
-                               state.habit_memory, state.scanner, state.rails, state.payment_service.pay_approved)
+                               state.habit_memory, state.scanner, state.rails, state.payment_service.pay_approved, evidence)
 
 
 @router.post("/claims/{claim_id}/messages", response_model=RunResultOut)
@@ -52,12 +54,13 @@ def send_message(claim_id: str, body: MessageIn, account=Depends(current_account
     """Say something to the agent in the conversation of this claim, for example "what is missing in this claim?"."""
     require_claim_access(state, account, claim_id)
     with state.claim_locks.lock_for(claim_id), recording_usage(state.usage_log, RunKind.CHAT, account.identity.user_id,
-                                                              claim_id) as usage:
+                                                              claim_id) as usage, recording_evidence(
+            state.evidence_log, state.policy, RunKind.CHAT, account.identity.user_id, claim_id) as evidence:
         result = ask_about_claim(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
                                  account.identity, claim_id, body.text, state.policy, state.clause_index,
                                  [*state.trace_callbacks(), usage],
                                  state.run_limits, state.checkpointer, state.habit_memory, state.scanner, state.rails,
-                                 state.payment_service.pay_approved)
+                                 state.payment_service.pay_approved, evidence)
     return run_result_out(state, claim_id, result)
 
 
@@ -107,3 +110,10 @@ def claim_events(claim_id: str, account=Depends(current_account), state=Depends(
     require_claim_access(state, account, claim_id)
     return [EventOut(event_type=str(e.event_type), actor=e.actor, occurred_at=e.occurred_at, detail=e.detail)
             for e in state.audit_log.events_for(claim_id)]
+
+
+@router.get("/claims/{claim_id}/evidence", response_model=list[EvidenceRecordOut])
+def claim_evidence(claim_id: str, account=Depends(current_account), state=Depends(get_state)):
+    """Show which policy clauses each run on a claim retrieved and cited, oldest first."""
+    require_claim_access(state, account, claim_id)
+    return [evidence_record_out(record) for record in state.evidence_log.for_claim(claim_id)]

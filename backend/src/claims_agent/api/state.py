@@ -9,6 +9,7 @@ from claims_agent.agent.run_limits import RunLimits
 from claims_agent.claims.payment_service import PaymentService
 from claims_agent.claims.policy_clauses import PolicyClauses
 from claims_agent.claims.review_service import ReviewService
+from claims_agent.run_trace.in_memory_evidence_log import InMemoryEvidenceLog
 from claims_agent.run_trace.in_memory_usage_log import InMemoryUsageLog
 
 
@@ -34,6 +35,7 @@ class AppState:
         rails: guardrail middleware for messages and answers, None to skip it.
         run_limits: the caps of one agent run (RunLimits).
         usage_log: what each run used, for the dashboard (UsageLog).
+        evidence_log: the clauses each claim run relied on (EvidenceLog).
         database: the Postgres pool to close on shutdown (Database), None when everything is in memory.
         token_verifier: checks access tokens (SupabaseTokenVerifier); None trusts the account header, for development.
     """
@@ -57,3 +59,4 @@ class AppState:
     database: object = None
     usage_log: object = field(default_factory=InMemoryUsageLog)
     token_verifier: object = None
+    evidence_log: object = field(default_factory=InMemoryEvidenceLog)
