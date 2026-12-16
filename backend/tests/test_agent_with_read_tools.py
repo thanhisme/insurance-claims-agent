@@ -64,6 +64,6 @@ def test_unknown_claim_comes_back_as_a_message_not_a_crash():
     assert tool_results(result)[0].content == CLAIM_NOT_FOUND_MESSAGE and result["answer"] == "Not found."
 
 
-def test_the_model_sees_both_tools_by_name():
+def test_the_model_sees_the_read_tools_by_name():
     names = {tool.name for tool in build_read_tools(REPOSITORY)}
-    assert names == {ToolName.GET_CLAIM_DETAILS, ToolName.CALCULATE_PAYOUT}
+    assert names == {ToolName.GET_CLAIM_DETAILS, ToolName.CHECK_FRAUD_SIGNALS, ToolName.CALCULATE_PAYOUT}

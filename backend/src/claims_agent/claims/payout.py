@@ -76,6 +76,18 @@ def depreciation_pct(vehicle_age_years):
     return 0
 
 
+def is_total_loss(quote_amount, vehicle_value):
+    """Whether a repair quote makes the claim a total loss.
+
+    Args:
+        quote_amount: total repair quote in VND (int >= 0).
+        vehicle_value: market value of the vehicle in VND (int > 0).
+    Returns:
+        bool: True when the quote is above 70% of the value (exactly 70% is not a total loss).
+    """
+    return quote_amount * TOTAL_LOSS_DENOMINATOR > vehicle_value * TOTAL_LOSS_NUMERATOR
+
+
 def calculate_payout(inputs):
     """Apply total loss, depreciation, deductible and the two limits, in that order.
 
@@ -84,7 +96,7 @@ def calculate_payout(inputs):
     Returns:
         PayoutResult: the amount and the rules that shaped it.
     """
-    if inputs.quote_amount * TOTAL_LOSS_DENOMINATOR > inputs.vehicle_value * TOTAL_LOSS_NUMERATOR:
+    if is_total_loss(inputs.quote_amount, inputs.vehicle_value):
         return PayoutResult(inputs.vehicle_value - inputs.deductible, True, 0, (PayoutRule.R09_TOTAL_LOSS,))
     fired = []
     percent = depreciation_pct(inputs.vehicle_age_years)
