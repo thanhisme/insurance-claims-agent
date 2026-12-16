@@ -1,0 +1,29 @@
+"""How the agent's tools read claims; the database implements this in production, a CSV folder today."""
+from typing import Protocol
+
+
+class ClaimRepository(Protocol):
+    """Read-only access to claims."""
+
+    def get_claim(self, claim_id):
+        """Return the claim's details that the agent may see.
+
+        Args:
+            claim_id: for example "CL-1002" (str).
+        Returns:
+            dict[str, str]: dates, incident type, description, repair amounts, garage, and so on; internal fields
+            (status, fraud flag, assignment) are left out.
+        Raises:
+            KeyError: if the claim does not exist.
+        """
+
+    def get_payout_inputs(self, claim_id):
+        """Return the facts the payout formula needs.
+
+        Args:
+            claim_id: for example "CL-1002" (str).
+        Returns:
+            PayoutInputs: amounts, vehicle age, deductible and limits for the claim.
+        Raises:
+            KeyError: if the claim, its policy or its coverage does not exist.
+        """
