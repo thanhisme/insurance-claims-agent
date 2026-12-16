@@ -9,3 +9,6 @@ class Role(StrEnum):
     SENIOR = "senior"
     MANAGER = "manager"
     SYSTEM = "system"
+
+
+REVIEWER_RANK = {Role.JUNIOR: 1, Role.SENIOR: 2, Role.MANAGER: 3}  # a higher rank may decide anything a lower rank may

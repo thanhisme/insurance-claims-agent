@@ -6,6 +6,7 @@ class InMemoryApprovalQueue:
 
     def __init__(self):
         self._pending = {}
+        self._decisions = {}
 
     def pending_for(self, claim_id):
         """See ApprovalQueue.pending_for."""
@@ -18,9 +19,14 @@ class InMemoryApprovalQueue:
         self._pending[request.claim_id] = request
 
     def all_pending(self):
-        """Return every waiting proposal.
-
-        Returns:
-            list[ApprovalRequest]: in the order they were submitted.
-        """
+        """See ApprovalQueue.all_pending."""
         return list(self._pending.values())
+
+    def resolve(self, claim_id, decision):
+        """See ApprovalQueue.resolve."""
+        del self._pending[claim_id]  # KeyError when nothing is waiting
+        self._decisions[claim_id] = decision
+
+    def decision_for(self, claim_id):
+        """See ApprovalQueue.decision_for."""
+        return self._decisions.get(claim_id)
