@@ -45,8 +45,9 @@ def create_default_app():
     habit_memory = build_habit_memory(load_memory_settings(), data_dir, stores.database)
     state = AppState(repository=stores.repository, audit_log=stores.audit_log, approval_queue=stores.approval_queue,
                      review_service=ReviewService(stores.approval_queue, stores.audit_log, stores.repository),
-                     payment_service=PaymentService(stores.repository, stores.approval_queue, stores.payment_ledger, stores.audit_log),
+                     payment_service=PaymentService(stores.repository, stores.approval_queue, stores.payment_ledger, stores.audit_log,
+                                                    usage_log=stores.usage_log),
                      accounts=load_accounts(data_dir), model_factory=lambda: build_chat_model(settings),
                      trace_callbacks=build_trace_callbacks, policy=policy, clause_index=clause_index, habit_memory=habit_memory,
-                     scanner=load_scanner(), rails=build_nemo_middleware() if nemo_rails_enabled() else None, run_limits=load_run_limits(), checkpointer=stores.checkpointer, database=stores.database)
+                     scanner=load_scanner(), rails=build_nemo_middleware() if nemo_rails_enabled() else None, run_limits=load_run_limits(), checkpointer=stores.checkpointer, database=stores.database, usage_log=stores.usage_log)
     return create_app(state)

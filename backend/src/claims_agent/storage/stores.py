@@ -9,11 +9,13 @@ from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
 from claims_agent.claims.in_memory_fraud_flags import InMemoryFraudFlags
 from claims_agent.claims.in_memory_payment_ledger import InMemoryPaymentLedger
+from claims_agent.run_trace.in_memory_usage_log import InMemoryUsageLog
 from claims_agent.storage.database import Database
 from claims_agent.storage.postgres_approval_queue import PostgresApprovalQueue
 from claims_agent.storage.postgres_audit_log import PostgresAuditLog
 from claims_agent.storage.postgres_fraud_flags import PostgresFraudFlags
 from claims_agent.storage.postgres_payment_ledger import PostgresPaymentLedger
+from claims_agent.storage.postgres_usage_log import PostgresUsageLog
 from claims_agent.storage.settings import StorageBackend
 
 
@@ -27,6 +29,7 @@ class Stores:
         approval_queue: waiting proposals and decisions (ApprovalQueue).
         payment_ledger: payments (PaymentLedger).
         checkpointer: where each claim's conversation is kept (a LangGraph checkpoint saver).
+        usage_log: what each run used (UsageLog).
         database: the connection pool, None for the in-memory backend (Database or None).
     """
 
@@ -35,6 +38,7 @@ class Stores:
     approval_queue: object
     payment_ledger: object
     checkpointer: object
+    usage_log: object
     database: Optional[Database] = None
 
 
@@ -52,9 +56,9 @@ def build_stores(settings, data_dir):
     """
     if settings.backend == StorageBackend.MEMORY:
         return Stores(CsvClaimRepository(data_dir, InMemoryFraudFlags()), InMemoryAuditLog(), InMemoryApprovalQueue(),
-                      InMemoryPaymentLedger(), InMemorySaver())
+                      InMemoryPaymentLedger(), InMemorySaver(), InMemoryUsageLog())
     database = Database(settings.database_url, settings.schema)
     database.apply_schema()
     return Stores(CsvClaimRepository(data_dir, PostgresFraudFlags(database)), PostgresAuditLog(database),
                   PostgresApprovalQueue(database), PostgresPaymentLedger(database),
-                  database.checkpointer(), database)
+                  database.checkpointer(), PostgresUsageLog(database), database)

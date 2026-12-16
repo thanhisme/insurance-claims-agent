@@ -34,7 +34,7 @@ def tool_output(model):
 def test_it_has_no_tool_that_changes_anything(client):  # noqa: F811
     state = client.app.state.claims
     tools = build_copilot_tools(state.repository, state.approval_queue, state.audit_log, state.payment_service.ledger,
-                                state.review_service, state.accounts[MANAGER].identity, "2026-12-16T10:00:00", lambda shown: None)
+                                state.review_service, state.usage_log, state.accounts[MANAGER].identity, "2026-12-16T10:00:00", lambda shown: None)
     names = {tool.name for tool in tools}
     assert names == {ToolName.GET_DASHBOARD_FIGURES, ToolName.GET_CLAIM_SUMMARY, ToolName.FILTER_CLAIMS}
     assert not names & WRITE_TOOLS

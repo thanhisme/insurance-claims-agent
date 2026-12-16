@@ -14,4 +14,4 @@ router = APIRouter()
 def dashboard(account=Depends(current_account), state=Depends(get_state)):
     """Give the figures over the claims this person may see."""
     return dashboard_out(build_dashboard(state.repository, state.approval_queue, state.audit_log, state.payment_service.ledger,
-                                         state.review_service, account.identity, now_iso()))
+                                         state.review_service, state.usage_log, account.identity, now_iso()))

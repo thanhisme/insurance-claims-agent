@@ -7,6 +7,8 @@ from claims_agent.api.converters import proposal_out
 from claims_agent.api.schemas import ClaimSummaryOut, ConversationEntryOut, EventOut, MessageIn, RunResultOut, ToolCallOut, TraceSummaryOut
 from claims_agent.agent.claim_session import ask_about_claim, run_claim_agent
 from claims_agent.agent.conversation import conversation_entries
+from claims_agent.run_trace.usage import RunKind
+from claims_agent.run_trace.usage_recording import recording_usage
 
 router = APIRouter()
 
@@ -37,10 +39,11 @@ def run_agent_on_claim(state, account, claim_id, extra_callbacks=()):
     Returns:
         ClaimRunResult: what the run produced.
     """
-    with state.claim_locks.lock_for(claim_id):
+    with state.claim_locks.lock_for(claim_id), recording_usage(state.usage_log, RunKind.CLAIM_RUN, account.identity.user_id,
+                                                              claim_id) as usage:
         return run_claim_agent(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
                                account.identity, claim_id, state.policy, state.clause_index,
-                               [*state.trace_callbacks(), *extra_callbacks], state.run_limits, state.checkpointer,
+                               [*state.trace_callbacks(), usage, *extra_callbacks], state.run_limits, state.checkpointer,
                                state.habit_memory, state.scanner, state.rails, state.payment_service.pay_approved)
 
 
@@ -48,9 +51,11 @@ def run_agent_on_claim(state, account, claim_id, extra_callbacks=()):
 def send_message(claim_id: str, body: MessageIn, account=Depends(current_account), state=Depends(get_state)):
     """Say something to the agent in the conversation of this claim, for example "what is missing in this claim?"."""
     require_claim_access(state, account, claim_id)
-    with state.claim_locks.lock_for(claim_id):
+    with state.claim_locks.lock_for(claim_id), recording_usage(state.usage_log, RunKind.CHAT, account.identity.user_id,
+                                                              claim_id) as usage:
         result = ask_about_claim(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
-                                 account.identity, claim_id, body.text, state.policy, state.clause_index, state.trace_callbacks(),
+                                 account.identity, claim_id, body.text, state.policy, state.clause_index,
+                                 [*state.trace_callbacks(), usage],
                                  state.run_limits, state.checkpointer, state.habit_memory, state.scanner, state.rails,
                                  state.payment_service.pay_approved)
     return run_result_out(state, claim_id, result)

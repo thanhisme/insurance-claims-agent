@@ -27,6 +27,9 @@ from claims_agent.storage.postgres_approval_queue import PostgresApprovalQueue
 from claims_agent.storage.postgres_audit_log import PostgresAuditLog
 from claims_agent.storage.postgres_fraud_flags import PostgresFraudFlags
 from claims_agent.storage.postgres_payment_ledger import PostgresPaymentLedger
+from claims_agent.run_trace.in_memory_usage_log import InMemoryUsageLog
+from claims_agent.run_trace.usage import RunKind, RunUsage
+from claims_agent.storage.postgres_usage_log import PostgresUsageLog
 
 BACKENDS = ["memory", "postgres"]
 TIME = "2026-12-16T10:00:00"
@@ -60,6 +63,11 @@ def queue(request):
 @pytest.fixture(params=BACKENDS)
 def ledger(request):
     return pick(request, InMemoryPaymentLedger, PostgresPaymentLedger)
+
+
+@pytest.fixture(params=BACKENDS)
+def usage_log(request):
+    return pick(request, InMemoryUsageLog, PostgresUsageLog)
 
 
 @pytest.fixture(params=BACKENDS)
@@ -164,6 +172,14 @@ def test_the_latest_decision_of_every_claim_comes_in_one_read(queue):
 
 
 # payment ledger
+
+def test_usage_records_come_back_as_they_were_written(usage_log):
+    priced = RunUsage(TIME, RunKind.CLAIM_RUN, "CL-1002", "A01", 3, 900, 80, 0.00013, 1)
+    unpriced = RunUsage("2026-12-16T10:05:00", RunKind.ASSISTANT, None, "A04", 2, 500, 40, None, 0)
+    usage_log.record(priced)
+    usage_log.record(unpriced)
+    assert usage_log.all_usage() == [priced, unpriced]
+
 
 def test_a_payment_is_stored_once(ledger):
     record = PaymentRecord("CL-1002", 16_000_000, "A01", "SYSTEM", TIME)

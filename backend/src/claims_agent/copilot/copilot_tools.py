@@ -32,7 +32,8 @@ class ShownClaims:
     claim_ids: tuple
 
 
-def build_copilot_tools(repository, approval_queue, audit_log, payment_ledger, review_service, identity, now, on_show, scanner=None):
+def build_copilot_tools(repository, approval_queue, audit_log, payment_ledger, review_service, usage_log, identity, now,
+                        on_show, scanner=None):
     """Create the assistant's tools for one signed-in person; none of them changes data.
 
     Args:
@@ -41,6 +42,7 @@ def build_copilot_tools(repository, approval_queue, audit_log, payment_ledger, r
         audit_log: the audit trail (AuditLog).
         payment_ledger: issued payments (PaymentLedger).
         review_service: finds the proposals the person may decide (ReviewService).
+        usage_log: what earlier runs used (UsageLog).
         identity: the signed-in person, set by code (Identity).
         now: the current time as an ISO 8601 string (str).
         on_show: receives the list to put on the page (callable taking ShownClaims).
@@ -49,19 +51,20 @@ def build_copilot_tools(repository, approval_queue, audit_log, payment_ledger, r
         list[StructuredTool]: get_dashboard_figures, get_claim_summary and filter_claims, each behind the gate.
     """
     def get_dashboard_figures() -> dict:
-        """Read the figures on the dashboard: claims by status, how claims were decided, guardrail flags and the approval queue.
+        """Read the figures on the dashboard: claims by status, how claims were decided, guardrail flags, blocked actions, AI usage per day and the approval queue.
 
         Returns:
             counts and rates over the claims this person may see; queue_size and longest_waiting, the proposals this
             person may decide, the one waiting longest first.
         """
-        summary = build_dashboard(repository, approval_queue, audit_log, payment_ledger, review_service, identity, now)
+        summary = build_dashboard(repository, approval_queue, audit_log, payment_ledger, review_service, usage_log, identity, now)
         decisions = summary.decisions
         return {"claims_by_status": {str(status): count for status, count in summary.status_counts.items()},
                 "decided": decisions.total, "auto_approved": decisions.auto_approved,
                 "approved_by_person": decisions.approved_by_person, "rejected": decisions.rejected,
                 "modified_share": decisions.modified_share, "average_days_to_decision": summary.average_days_to_decision,
-                "guardrail_flags": summary.guardrail_flags, "queue_size": len(summary.queue),
+                "guardrail_flags": summary.guardrail_flags, "blocked_actions": summary.blocked_actions,
+                "ai_usage_by_day": [asdict(day) for day in summary.usage_by_day], "queue_size": len(summary.queue),
                 "longest_waiting": [{"claim_id": item.request.claim_id, "decision": str(item.request.decision),
                                      "payout_vnd": item.request.payout, "approver_role": str(item.request.approver_role),
                                      "waiting_for": _duration_text(item.waiting_seconds)}

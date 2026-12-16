@@ -135,6 +135,17 @@ class WaitingProposalOut(BaseModel):
     waiting_seconds: int
 
 
+class DayUsageOut(BaseModel):
+    """What the model was used for on one day."""
+
+    day: str
+    runs: int
+    model_calls: int
+    input_tokens: int
+    output_tokens: int
+    cost_usd: Optional[float]  # None when a run of the day used a model with no known price
+
+
 class DashboardOut(BaseModel):
     """The figures of the operations dashboard, over the claims the caller may see."""
 
@@ -147,6 +158,8 @@ class DashboardOut(BaseModel):
     average_days_to_decision: Optional[float]  # past decisions of the sample data only
     guardrail_flags: int
     queue: list[WaitingProposalOut]
+    blocked_actions: int
+    usage_by_day: list[DayUsageOut]
 
 
 class CopilotQuestionIn(BaseModel):
