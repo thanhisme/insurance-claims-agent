@@ -27,4 +27,4 @@ def test_a_non_number_is_refused():
 
 def test_the_graph_backstop_is_above_what_the_model_call_cap_needs():
     limits = RunLimits(max_model_calls=8)
-    assert limits.graph_step_backstop > 3 * 8
+    assert limits.graph_step_backstop() > 3 * 8 and limits.graph_step_backstop(2) > 5 * 8

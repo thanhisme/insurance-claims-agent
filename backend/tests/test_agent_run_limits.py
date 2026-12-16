@@ -93,3 +93,11 @@ def test_the_counters_restart_for_each_run_of_the_same_agent():
     agent = build_agent(model, build_read_tools(REPOSITORY), limits=RunLimits(max_tool_calls=1))
     assert ask_agent(agent, "first")["stop_reason"] is None
     assert ask_agent(agent, "second")["stop_reason"] is None
+
+
+def test_a_run_with_the_guardrail_middleware_reaches_the_model_call_cap_before_langgraphs_own_step_cap():
+    from claims_agent.guardrails.nemo_rails import build_nemo_middleware
+    model = ScriptedChatModel(replies=[payout_call(f"c{i}") for i in range(20)])
+    result = ask_agent(build_agent(model, build_read_tools(REPOSITORY), limits=RunLimits(max_tool_calls=50), rails=build_nemo_middleware()),
+                       "Handle claim CL-1002")
+    assert result["stop_reason"] == StopReason.MAX_MODEL_CALLS and len(model.calls) == 8
