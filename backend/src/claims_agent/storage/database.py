@@ -1,17 +1,20 @@
 """One connection pool to Postgres, scoped to this system's schema."""
 from pathlib import Path
 
+from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg import sql
+from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 POOL_MIN_SIZE = 1
 POOL_MAX_SIZE = 4  # the Supabase session pooler allows few connections on the free plan
 POOL_OPEN_TIMEOUT_SECONDS = 30
+CHECKPOINT_POOL_MAX_SIZE = 3
 
 
 class Database:
-    """A pool of connections whose search_path is the system's schema.
+    """Pools of connections whose search_path is the system's schema: one for the stores, one for conversation checkpoints.
 
     Args:
         url: connection string (str); never logged or put in an error message by this class.
@@ -22,6 +25,9 @@ class Database:
 
     def __init__(self, url, schema):
         self.schema = schema
+        self._url = url
+        self._checkpoint_pool = None
+        self._saver = None
         self._pool = ConnectionPool(url, min_size=POOL_MIN_SIZE, max_size=POOL_MAX_SIZE, configure=self._use_schema, open=False)
         self._pool.open(wait=True, timeout=POOL_OPEN_TIMEOUT_SECONDS)
 
@@ -38,6 +44,25 @@ class Database:
         """
         return self._pool.connection()
 
+    def checkpointer(self):
+        """The LangGraph checkpoint store in this schema, with its tables created if missing. Built once, then reused.
+
+        It has its own pool because PostgresSaver needs autocommit connections that return rows as dicts.
+
+        Returns:
+            PostgresSaver: pass it to `create_agent(..., checkpointer=...)`.
+        Raises:
+            psycopg_pool.PoolTimeout: if no connection can be opened within POOL_OPEN_TIMEOUT_SECONDS.
+        """
+        if self._checkpoint_pool is None:
+            self._checkpoint_pool = ConnectionPool(
+                self._url, min_size=1, max_size=CHECKPOINT_POOL_MAX_SIZE, configure=self._use_schema, open=False,
+                kwargs={"autocommit": True, "row_factory": dict_row})
+            self._checkpoint_pool.open(wait=True, timeout=POOL_OPEN_TIMEOUT_SECONDS)
+            self._saver = PostgresSaver(self._checkpoint_pool)
+            self._saver.setup()
+        return self._saver
+
     def apply_schema(self):
         """Create the schema and the tables if they are missing; safe to run on every start."""
         with self.connection() as connection:
@@ -52,3 +77,5 @@ class Database:
     def close(self):
         """Close every connection."""
         self._pool.close()
+        if self._checkpoint_pool is not None:
+            self._checkpoint_pool.close()

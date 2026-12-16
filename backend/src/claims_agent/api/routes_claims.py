@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends
 from claims_agent.api.access import can_see_claim, require_claim_access
 from claims_agent.api.auth import current_account, get_state
 from claims_agent.api.converters import proposal_out
-from claims_agent.api.schemas import ClaimSummaryOut, EventOut, RunResultOut, ToolCallOut
-from claims_agent.agent.claim_session import run_claim_agent
+from claims_agent.api.schemas import ClaimSummaryOut, ConversationEntryOut, EventOut, MessageIn, RunResultOut, ToolCallOut
+from claims_agent.agent.claim_session import ask_about_claim, run_claim_agent
+from claims_agent.agent.conversation import conversation_entries
 
 router = APIRouter()
 
@@ -22,8 +23,40 @@ def list_claims(account=Depends(current_account), state=Depends(get_state)):
 def run_agent(claim_id: str, account=Depends(current_account), state=Depends(get_state)):
     """Let the agent handle the claim for this person. May take several seconds because it calls the model."""
     require_claim_access(state, account, claim_id)
-    result = run_claim_agent(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
-                             account.identity, claim_id, state.trace_callbacks(), state.run_limits)
+    with state.claim_locks.lock_for(claim_id):
+        result = run_claim_agent(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
+                                 account.identity, claim_id, state.trace_callbacks(), state.run_limits, state.checkpointer)
+    return run_result_out(state, claim_id, result)
+
+
+@router.post("/claims/{claim_id}/messages", response_model=RunResultOut)
+def send_message(claim_id: str, body: MessageIn, account=Depends(current_account), state=Depends(get_state)):
+    """Say something to the agent in the conversation of this claim, for example "what is missing in this claim?"."""
+    require_claim_access(state, account, claim_id)
+    with state.claim_locks.lock_for(claim_id):
+        result = ask_about_claim(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
+                                 account.identity, claim_id, body.text, state.trace_callbacks(), state.run_limits,
+                                 state.checkpointer)
+    return run_result_out(state, claim_id, result)
+
+
+@router.get("/claims/{claim_id}/conversation", response_model=list[ConversationEntryOut])
+def claim_conversation(claim_id: str, account=Depends(current_account), state=Depends(get_state)):
+    """Show what was said so far in the conversation of a claim this person may see, so a reloaded page can continue."""
+    require_claim_access(state, account, claim_id)
+    return [ConversationEntryOut(speaker=str(e.speaker), text=e.text) for e in conversation_entries(state.checkpointer, claim_id)]
+
+
+def run_result_out(state, claim_id, result):
+    """Shape an agent run for the API.
+
+    Args:
+        state: the shared state (AppState).
+        claim_id: the claim the run was about (str).
+        result: what the run produced (ClaimRunResult).
+    Returns:
+        RunResultOut: the answer, the tool calls of this run, the waiting proposal if any, and the stop reason.
+    """
     return RunResultOut(answer=result.answer, proposal=proposal_out(state.approval_queue.pending_for(claim_id)),
                         stop_reason=result.stop_reason,
                         tool_calls=[ToolCallOut(name=str(c.name), arguments=c.arguments, output=c.output) for c in result.tool_calls])

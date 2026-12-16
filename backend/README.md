@@ -15,11 +15,11 @@ CLAIMS_LLM_PROVIDER=gemini CLAIMS_LLM_MODEL=gemini-3.1-flash-lite GEMINI_API_KEY
   uv run uvicorn claims_agent.api.main:create_default_app --factory --port 8000
 ```
 
-Keep the state in Supabase instead (survives restarts): add `CLAIMS_STORAGE=postgres` and `SUPABASE_DB_URL=<session pooler url>`. Tables are created on start in the schema `CLAIMS_DB_SCHEMA` (default `claims_app`). Without `CLAIMS_STORAGE` nothing touches the database. The Postgres tests run only when `SUPABASE_DB_URL` is set; they use a temporary schema that is dropped afterwards.
+Keep the state in Supabase instead (survives restarts): add `CLAIMS_STORAGE=postgres` and `SUPABASE_DB_URL=<session pooler url>`. Tables are created on start in the schema `CLAIMS_DB_SCHEMA` (default `claims_app`). The conversation of each claim is saved there too (LangGraph checkpoint tables in the same schema); in memory it is lost on restart. Without `CLAIMS_STORAGE` nothing touches the database. The Postgres tests run only when `SUPABASE_DB_URL` is set; they use a temporary schema that is dropped afterwards.
 
 Then open http://localhost:8000/docs. Every call except `/health` and `/accounts` needs the header `X-Account-Id: A01` (or A02 to A05). `CLAIMS_CORS_ORIGINS` lists the browser origins allowed to call it (default `http://localhost:3000`).
 
-Endpoints: `GET /claims`, `POST /claims/{id}/run-agent`, `GET /claims/{id}/events`, `GET /proposals`, `POST /proposals/{id}/approve` (send `amount` to modify), `POST /proposals/{id}/reject`.
+Endpoints: `GET /claims`, `POST /claims/{id}/run-agent`, `POST /claims/{id}/messages` (send `text`, up to 2000 characters), `GET /claims/{id}/conversation`, `GET /claims/{id}/events`, `GET /proposals`, `POST /proposals/{id}/approve` (send `amount` to modify), `POST /proposals/{id}/reject`.
 
 Layout (`src/claims_agent/`):
 - `config.py`: model settings from the environment, with the variable names and defaults as named constants.
@@ -29,6 +29,7 @@ Layout (`src/claims_agent/`):
 - `llm/scripted_model.py`: fake model that replays prepared replies, for tests.
 - `llm/structured_output.py`: asks the model for an answer that must fit a pydantic schema.
 - `schemas.py`: `ClaimDecision`, the shape of the agent's proposal.
+- `agent/conversation.py`: each claim is one conversation thread (`claim:<id>`); reads it back for the screen, closes tool calls a killed run left open, and keeps one lock per claim. `agent/message_text.py` reads the text of a message.
 - `agent/run_limits.py` and `agent/limit_middleware.py`: the caps of one run and the middleware that enforces them and names the cap that ended the run.
 - `storage/`: where state lives. `settings.py` reads the variables; `stores.py` builds either the in-memory stores or the Postgres ones (`postgres_*.py`, one per store; `database.py` is the connection pool; `schema.sql` the tables).
 - `observability.py`: Langfuse tracing, on only when its keys are set.

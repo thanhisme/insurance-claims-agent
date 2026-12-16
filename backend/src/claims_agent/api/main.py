@@ -36,5 +36,5 @@ def create_default_app():
                      review_service=ReviewService(stores.approval_queue, stores.audit_log, stores.repository),
                      payment_service=PaymentService(stores.repository, stores.approval_queue, stores.payment_ledger, stores.audit_log),
                      accounts=load_accounts(data_dir), model_factory=lambda: build_chat_model(settings),
-                     trace_callbacks=build_trace_callbacks, run_limits=load_run_limits(), database=stores.database)
+                     trace_callbacks=build_trace_callbacks, run_limits=load_run_limits(), checkpointer=stores.checkpointer, database=stores.database)
     return create_app(state)
