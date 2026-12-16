@@ -18,7 +18,9 @@ Layout (`src/claims_agent/`):
 - `observability.py`: Langfuse tracing, on only when its keys are set.
 - `claims/payout.py`: the payout formula (R03, R04, R08, R09) as a pure function; `claims/repository.py` is how tools read claims and `claims/csv_repository.py` reads the sample CSV tables.
 - `tools/read_tools.py`: the read tools `get_claim_details` and `calculate_payout`.
-- `tools/guarded_tools.py`: the read tools wrapped by the gate for one signed-in caller.
+- `claims/audit_log.py`, `claims/in_memory_audit_log.py`: the audit trail (event types, event, where to write) and a list-backed version for development.
+- `tools/write_tools.py`: write tools. Only `request_more_info` so far: it records an `info_requested` event, changes no claim data and sends nothing to the customer yet.
+- `tools/guarded_tools.py`: all tools wrapped by the gate for one signed-in caller.
 - `agent.py`, `prompts.py`: the LangChain agent (model + tools) and its instructions. No loop limits yet.
 - `gate/policy_gate.py`: rules G01 to G07 as one pure function.
 - `gate/outcomes.py`, `gate/limits.py`, `gate/tool_groups.py`: gate outcomes and rule ids, numeric limits, and tool groups.
