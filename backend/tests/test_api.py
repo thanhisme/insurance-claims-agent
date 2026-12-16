@@ -1,0 +1,137 @@
+"""The HTTP API, driven through FastAPI's test client with a scripted fake model."""
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
+
+from claims_agent.accounts import load_accounts
+from claims_agent.api.app import create_app
+from claims_agent.api.auth import ACCOUNT_HEADER
+from claims_agent.api.state import AppState
+from claims_agent.claims.csv_repository import CsvClaimRepository
+from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
+from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
+from claims_agent.claims.review_service import ReviewService
+from claims_agent.llm.scripted_model import ScriptedChatModel, tool_call_reply
+from claims_agent.tool_names import ToolName
+
+DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "csv"
+CLAIM = "CL-1002"  # assigned to A01, payout 16,000,000
+JUNIOR_OWNER, OTHER_JUNIOR, SENIOR, MANAGER = "A01", "A04", "A02", "A03"
+
+
+def agent_replies():
+    """The replies of a model that computes the payout, submits a proposal and answers.
+
+    Returns:
+        list[AIMessage]: prepared model replies for one run on CL-1002.
+    """
+    return [
+        tool_call_reply(ToolName.CALCULATE_PAYOUT, {"claim_id": CLAIM}),
+        tool_call_reply(ToolName.SUBMIT_FOR_APPROVAL, {"claim_id": CLAIM, "decision": "NEEDS_ADJUSTER", "primary_rule": "R12b",
+                                                       "explanation": "Hợp lệ.", "clause_refs": ["DK-1.1"]}),
+        AIMessage(content="Đã gửi đề xuất."),
+    ]
+
+
+@pytest.fixture
+def client():
+    """A test client over a fresh in-memory app.
+
+    Returns:
+        TestClient: calls need the X-Account-Id header.
+    """
+    repository, log, queue = CsvClaimRepository(DATA_DIR), InMemoryAuditLog(), InMemoryApprovalQueue()
+    state = AppState(repository=repository, audit_log=log, approval_queue=queue,
+                     review_service=ReviewService(queue, log, repository), accounts=load_accounts(DATA_DIR),
+                     model_factory=lambda: ScriptedChatModel(replies=agent_replies()), trace_callbacks=lambda: [])
+    return TestClient(create_app(state))
+
+
+def as_account(account_id):
+    """Header that signs a request in as an account.
+
+    Args:
+        account_id: for example "A01" (str).
+    Returns:
+        dict[str, str]: the header.
+    """
+    return {ACCOUNT_HEADER: account_id}
+
+
+def test_health_and_account_list_need_no_sign_in(client):
+    assert client.get("/health").json() == {"status": "ok"}
+    accounts = {a["user_id"]: a["role"] for a in client.get("/accounts").json()}
+    assert accounts[JUNIOR_OWNER] == "junior" and accounts[MANAGER] == "manager"
+
+
+def test_everything_else_needs_a_known_account(client):
+    assert client.get("/claims").status_code == 401
+    assert client.get("/claims", headers=as_account("A99")).status_code == 401
+
+
+def test_each_person_sees_only_the_claims_they_may(client):
+    owner = {c["claim_id"] for c in client.get("/claims", headers=as_account(JUNIOR_OWNER)).json()}
+    other = {c["claim_id"] for c in client.get("/claims", headers=as_account(OTHER_JUNIOR)).json()}
+    manager = {c["claim_id"] for c in client.get("/claims", headers=as_account(MANAGER)).json()}
+    assert CLAIM in owner and CLAIM not in other and CLAIM in manager and "CL-1001" in other and other < manager
+
+
+def test_running_the_agent_on_a_claim_of_someone_else_is_forbidden(client):
+    assert client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(OTHER_JUNIOR)).status_code == 403
+    assert client.post("/claims/CL-9999/run-agent", headers=as_account(MANAGER)).status_code == 404
+
+
+def test_running_the_agent_creates_a_proposal(client):
+    body = client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)).json()
+    assert [c["name"] for c in body["tool_calls"]] == [ToolName.CALCULATE_PAYOUT, ToolName.SUBMIT_FOR_APPROVAL]
+    assert body["proposal"]["payout"] == 16_000_000 and body["proposal"]["approver_role"] == "junior"
+    assert body["answer"] == "Đã gửi đề xuất."
+
+
+def test_reviewers_see_only_proposals_they_may_decide(client):
+    client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
+    assert [p["claim_id"] for p in client.get("/proposals", headers=as_account(JUNIOR_OWNER)).json()] == [CLAIM]
+    assert client.get("/proposals", headers=as_account(OTHER_JUNIOR)).json() == []
+    assert [p["claim_id"] for p in client.get("/proposals", headers=as_account(MANAGER)).json()] == [CLAIM]
+
+
+def test_approve_records_the_decision_and_a_second_press_is_a_conflict(client):
+    client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
+    first = client.post(f"/proposals/{CLAIM}/approve", headers=as_account(JUNIOR_OWNER))
+    assert first.status_code == 200 and first.json()["approved_amount"] == 16_000_000 and first.json()["modified"] is False
+    second = client.post(f"/proposals/{CLAIM}/approve", headers=as_account(JUNIOR_OWNER))
+    assert second.status_code == 409 and second.json()["code"] == "no_pending_proposal"
+    assert client.get("/proposals", headers=as_account(JUNIOR_OWNER)).json() == []
+
+
+def test_modify_within_the_limit_and_over_it(client):
+    client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
+    over = client.post(f"/proposals/{CLAIM}/approve", json={"amount": 20_000_001}, headers=as_account(JUNIOR_OWNER))
+    assert over.status_code == 422 and over.json()["code"] == "over_limit"
+    done = client.post(f"/proposals/{CLAIM}/approve", json={"amount": 15_000_000}, headers=as_account(JUNIOR_OWNER)).json()
+    assert done["approved_amount"] == 15_000_000 and done["proposed_amount"] == 16_000_000 and done["modified"] is True
+
+
+def test_reject_needs_a_reason(client):
+    client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
+    blank = client.post(f"/proposals/{CLAIM}/reject", json={"reason": " "}, headers=as_account(JUNIOR_OWNER))
+    assert blank.status_code == 422 and blank.json()["code"] == "reason_required"
+    assert client.post(f"/proposals/{CLAIM}/reject", headers=as_account(JUNIOR_OWNER)).status_code == 422
+    done = client.post(f"/proposals/{CLAIM}/reject", json={"reason": "Báo giá cao"}, headers=as_account(JUNIOR_OWNER)).json()
+    assert done["outcome"] == "rejected" and done["approved_amount"] == 0
+
+
+def test_another_junior_cannot_decide(client):
+    client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
+    refused = client.post(f"/proposals/{CLAIM}/approve", headers=as_account(OTHER_JUNIOR))
+    assert refused.status_code == 403 and refused.json()["code"] == "not_permitted"
+
+
+def test_audit_trail_lists_what_happened_in_order(client):
+    client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
+    client.post(f"/proposals/{CLAIM}/approve", headers=as_account(JUNIOR_OWNER))
+    events = client.get(f"/claims/{CLAIM}/events", headers=as_account(JUNIOR_OWNER)).json()
+    assert [e["event_type"] for e in events] == ["submitted_for_approval", "human_decision"]
+    assert client.get(f"/claims/{CLAIM}/events", headers=as_account(OTHER_JUNIOR)).status_code == 403
