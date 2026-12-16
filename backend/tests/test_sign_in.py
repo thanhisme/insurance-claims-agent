@@ -107,9 +107,9 @@ def test_without_sign_in_the_header_still_works(client):  # noqa: F811
 
 
 def test_sign_in_settings():
-    assert load_sign_in_settings({}).mode == SignInMode.HEADER
+    assert load_sign_in_settings({"CLAIMS_SIGN_IN": "header"}).mode == SignInMode.HEADER
     assert load_sign_in_settings({"CLAIMS_SIGN_IN": "supabase", "SUPABASE_URL": PROJECT}).supabase_url == PROJECT
-    for environ in ({"CLAIMS_SIGN_IN": "supabase"}, {"CLAIMS_SIGN_IN": "supabase", "SUPABASE_URL": "http://x"},
+    for environ in ({}, {"CLAIMS_SIGN_IN": "supabase"}, {"CLAIMS_SIGN_IN": "supabase", "SUPABASE_URL": "http://x"},
                     {"CLAIMS_SIGN_IN": "none"}):
         with pytest.raises(ValueError):
             load_sign_in_settings(environ)

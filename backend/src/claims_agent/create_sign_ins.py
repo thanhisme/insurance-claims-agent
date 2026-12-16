@@ -1,0 +1,163 @@
+"""Creates the Supabase sign-ins of the staff and links each to its account.
+
+An administrator runs it on their own machine: `uv run python -m claims_agent.create_sign_ins`.
+It needs SUPABASE_URL and SUPABASE_SECRET_KEY, and asks for each password so none is written anywhere.
+"""
+import argparse
+import getpass
+import os
+from pathlib import Path
+
+import httpx
+
+from claims_agent.accounts import load_accounts
+from claims_agent.api.sign_in_settings import ENV_SUPABASE_URL
+from claims_agent.api.supabase_tokens import ACCOUNT_CLAIM, AUTH_PATH
+
+ENV_SECRET_KEY = "SUPABASE_SECRET_KEY"
+SECRET_KEY_PREFIX = "sb_secret_"
+USERS_PATH = "/admin/users"
+DEFAULT_EMAIL_DOMAIN = "claims.example.com"
+MIN_PASSWORD_LENGTH = 12  # the app will be on the internet
+USERS_PER_PAGE = 200
+DATA_DIR = Path(__file__).resolve().parents[3] / "data" / "csv"
+
+
+class SetupError(Exception):
+    """A sign-in could not be created or updated."""
+
+
+def admin_client(supabase_url, secret_key, transport=None):
+    """Make an HTTP client for the Supabase admin API.
+
+    Args:
+        supabase_url: the project address, https (str).
+        secret_key: an "sb_secret_..." key; it can do anything in the project, so it is never printed (str).
+        transport: replaces the network in tests (httpx transport).
+    Returns:
+        httpx.Client: with the key in the `apikey` header only, as Supabase asks for these keys.
+    Raises:
+        ValueError: if the address is not https or the key is not a secret key.
+    """
+    if not supabase_url.startswith("https://"):
+        raise ValueError(f"{ENV_SUPABASE_URL} must be the https address of the project")
+    if not secret_key.startswith(SECRET_KEY_PREFIX):
+        raise ValueError(f"{ENV_SECRET_KEY} must be a secret key starting with {SECRET_KEY_PREFIX}")
+    return httpx.Client(base_url=supabase_url.rstrip("/") + AUTH_PATH, headers={"apikey": secret_key},
+                        transport=transport, timeout=30)
+
+
+def save_sign_in(client, email, password, account_id):
+    """Create one sign-in, or give an existing one this password and account.
+
+    Args:
+        client: from admin_client (httpx.Client).
+        email: the sign-in name (str).
+        password: at least MIN_PASSWORD_LENGTH characters (str).
+        account_id: the account to link, for example "A01" (str).
+    Returns:
+        str: "created" or "updated".
+    Raises:
+        SetupError: if Supabase refuses.
+    """
+    body = {"email": email, "password": password, "email_confirm": True, "app_metadata": {ACCOUNT_CLAIM: account_id}}
+    created = client.post(USERS_PATH, json=body)
+    if created.is_success:
+        return "created"
+    user_id = _find_user_id(client, email) if created.status_code == httpx.codes.UNPROCESSABLE_ENTITY else None
+    if user_id is None:
+        raise SetupError(_refusal(created))
+    updated = client.put(f"{USERS_PATH}/{user_id}", json=body)
+    if not updated.is_success:
+        raise SetupError(_refusal(updated))
+    return "updated"
+
+
+def _find_user_id(client, email):
+    """Look for a user by email.
+
+    Args:
+        client: the admin client.
+        email: the address to find (str).
+    Returns:
+        str | None: the user's id.
+    Raises:
+        SetupError: if the list cannot be read.
+    """
+    page = 1
+    while True:
+        response = client.get(USERS_PATH, params={"page": page, "per_page": USERS_PER_PAGE})
+        if not response.is_success:
+            raise SetupError(_refusal(response))
+        users = response.json().get("users", [])
+        if not users:
+            return None
+        for user in users:
+            if user.get("email", "").lower() == email.lower():
+                return user["id"]
+        page += 1
+
+
+def _refusal(response):
+    """Describe a refused request without showing what was sent.
+
+    Args:
+        response: the answer (httpx.Response).
+    Returns:
+        str: the status and Supabase's message.
+    """
+    try:
+        body = response.json()
+        message = body.get("msg") or body.get("message") or body.get("error_code") or ""
+    except ValueError:
+        message = ""
+    return f"Supabase answered {response.status_code} {message}".strip()
+
+
+def create_sign_ins(client, accounts, ask_password, email_domain=DEFAULT_EMAIL_DOMAIN, say=print):
+    """Ask a password for each account and save its sign-in; an empty password skips the account.
+
+    Args:
+        client: from admin_client (httpx.Client).
+        accounts: the accounts to link (iterable of Account).
+        ask_password: takes a prompt and returns the typed password (callable).
+        email_domain: each email is the account id in lower case at this domain (str).
+        say: shows one line of progress (callable).
+    Returns:
+        None
+    Raises:
+        SetupError: if Supabase refuses; accounts already saved stay saved.
+    """
+    for account in accounts:
+        email = f"{account.user_id.lower()}@{email_domain}"
+        prompt = f"Password for {email} ({account.full_name}, {account.role}), Enter to skip: "
+        password = ask_password(prompt)
+        while password and len(password) < MIN_PASSWORD_LENGTH:
+            say(f"Use at least {MIN_PASSWORD_LENGTH} characters.")
+            password = ask_password(prompt)
+        if not password:
+            say(f"{email}: skipped")
+            continue
+        say(f"{email}: {save_sign_in(client, email, password, account.user_id)}")
+
+
+def main():
+    """Read the settings and create the sign-ins.
+
+    Returns:
+        None
+    Raises:
+        SystemExit: if a setting is wrong or Supabase refuses.
+    """
+    parser = argparse.ArgumentParser(description="Create the staff sign-ins in Supabase.")
+    parser.add_argument("--email-domain", default=DEFAULT_EMAIL_DOMAIN, help="domain of the sign-in emails")
+    options = parser.parse_args()
+    try:
+        with admin_client(os.environ.get(ENV_SUPABASE_URL, ""), os.environ.get(ENV_SECRET_KEY, "")) as client:
+            create_sign_ins(client, load_accounts(DATA_DIR).values(), getpass.getpass, options.email_domain)
+    except (ValueError, SetupError, httpx.HTTPError) as error:
+        raise SystemExit(str(error)) from None
+
+
+if __name__ == "__main__":
+    main()

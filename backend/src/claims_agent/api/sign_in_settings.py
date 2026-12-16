@@ -25,14 +25,15 @@ class SignInSettings:
         ValueError: if the mode is unknown, or SUPABASE has no https address.
     """
 
-    mode: str = SignInMode.HEADER
+    mode: str = SignInMode.SUPABASE
     supabase_url: str = ""
 
     def __post_init__(self):
         """Reject settings that would leave sign-in broken at the first request."""
         object.__setattr__(self, "mode", SignInMode(self.mode))
         if self.mode == SignInMode.SUPABASE and not self.supabase_url.startswith("https://"):
-            raise ValueError(f"{ENV_SUPABASE_URL} must be an https address when {ENV_SIGN_IN}={SignInMode.SUPABASE}")
+            raise ValueError(f"{ENV_SUPABASE_URL} must be an https address; for local development without sign-in "
+                             f"set {ENV_SIGN_IN}={SignInMode.HEADER}")
 
 
 def load_sign_in_settings(environ=None):
@@ -41,9 +42,9 @@ def load_sign_in_settings(environ=None):
     Args:
         environ: a mapping to read from (dict[str, str]); defaults to os.environ. Replaced in tests.
     Returns:
-        SignInSettings: HEADER unless CLAIMS_SIGN_IN says otherwise.
+        SignInSettings: SUPABASE unless CLAIMS_SIGN_IN says otherwise, so a forgotten variable never leaves the API open.
     Raises:
         ValueError: if a value is invalid (see SignInSettings).
     """
     environ = os.environ if environ is None else environ
-    return SignInSettings(mode=environ.get(ENV_SIGN_IN, SignInMode.HEADER), supabase_url=environ.get(ENV_SUPABASE_URL, ""))
+    return SignInSettings(mode=environ.get(ENV_SIGN_IN, SignInMode.SUPABASE), supabase_url=environ.get(ENV_SUPABASE_URL, ""))

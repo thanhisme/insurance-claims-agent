@@ -4,7 +4,7 @@ A small Next.js page to try the claims agent by hand. It talks to the backend AP
 
 ## Run it
 
-1. Start the backend on port 8000 (needs your own `GEMINI_API_KEY` in the shell for real agent runs).
+1. Start the backend on port 8000 with `CLAIMS_SIGN_IN=header` (needs your own `GEMINI_API_KEY` in the shell for real agent runs).
 2. `cd frontend && npm install && npm run dev`.
 3. Open http://localhost:3000.
 

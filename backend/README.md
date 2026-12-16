@@ -15,13 +15,15 @@ Python 3.12 backend of the claims agent. Run commands from this folder.
 Run the API (state lives in memory unless you choose Supabase below; free Gemini is used when you set the two model variables):
 
 ```
-CLAIMS_LLM_PROVIDER=gemini CLAIMS_LLM_MODEL=gemini-3.1-flash-lite GEMINI_API_KEY=... \
+CLAIMS_SIGN_IN=header CLAIMS_LLM_PROVIDER=gemini CLAIMS_LLM_MODEL=gemini-3.1-flash-lite GEMINI_API_KEY=... \
   uv run uvicorn claims_agent.api.main:create_default_app --factory --port 8000
 ```
 
 Keep the state in Supabase instead (survives restarts): add `CLAIMS_STORAGE=postgres` and `SUPABASE_DB_URL=<session pooler url>`. Tables are created on start in the schema `CLAIMS_DB_SCHEMA` (default `claims_app`). The conversation of each claim is saved there too (LangGraph checkpoint tables in the same schema); in memory it is lost on restart. Without `CLAIMS_STORAGE` nothing touches the database. The Postgres tests run only when `SUPABASE_DB_URL` is set; they use a temporary schema that is dropped afterwards.
 
-Sign-in is chosen by `CLAIMS_SIGN_IN`. `header` (default, local development only) believes the header `X-Account-Id: A01` (or A02 to A05). `supabase` needs `SUPABASE_URL` and takes `Authorization: Bearer <access token>`: the token is checked with the project's public signing keys, the account is the `account_id` in the user's `app_metadata` (only an admin can set it), the role comes from that account, and `/accounts` is hidden. Never put a server reachable from the internet in `header` mode.
+Sign-in is chosen by `CLAIMS_SIGN_IN`. `header` (local development only) believes the header `X-Account-Id: A01` (or A02 to A05). `supabase` (default, so a forgotten variable never leaves the API open) needs `SUPABASE_URL` and takes `Authorization: Bearer <access token>`: the token is checked with the project's public signing keys, the account is the `account_id` in the user's `app_metadata` (only an admin can set it), the role comes from that account, and `/accounts` is hidden. Never put a server reachable from the internet in `header` mode.
+
+Create the sign-ins once: `SUPABASE_URL=https://<project>.supabase.co SUPABASE_SECRET_KEY=... uv run python -m claims_agent.create_sign_ins` asks for a password per account (Enter skips), makes `a01@claims.example.com` and so on (`--email-domain` changes the domain) and links each to its account; running it again resets a password. The secret key can do anything in the project: keep it on your machine, never on the server or in the page.
 
 Then open http://localhost:8000/docs. Every call except `/health` needs a sign-in (in `header` mode `/accounts` also needs none). `CLAIMS_CORS_ORIGINS` lists the browser origins allowed to call it (default `http://localhost:3000`).
 
@@ -60,7 +62,7 @@ Layout (`src/claims_agent/`):
 - `claims/payment_service.py`: the system's step after an approval. It reads the stored decision, runs `issue_payment` as the `SYSTEM` identity through the gate (fraud flag G03, role G01, limits G02/G07), and returns a `PaymentResult`. The API calls it when a person approves.
 - `tools/guarded_tools.py`: all tools wrapped by the gate for one signed-in caller.
 - `agent/tool_agent.py`, `agent/prompts.py`: the LangChain agent (model + tools) and its instructions. No loop limits yet.
-- `agent/claim_session.py`: one agent run on one claim. `accounts.py`: the people who can sign in (from the sample adjusters table).
+- `agent/claim_session.py`: one agent run on one claim. `accounts.py`: the people who can sign in (from the sample adjusters table). `create_sign_ins.py`: the administrator's script that makes their Supabase sign-ins.
 - `api/`: the FastAPI app. `app.py` builds it, `main.py` starts it on the sample data, `auth.py` finds the caller (`supabase_tokens.py` checks an access token, `sign_in_settings.py` chooses the mode), `routes_*.py` hold the endpoints, `converters.py` and `schemas.py` the response shapes.
 - `streaming/`: the live events of a run for `POST /claims/{id}/run-agent/stream` (server-sent events). `run_events.py` names the events, `event_callback.py` turns model and tool callbacks into events (only results that have passed the gate), `event_stream.py` runs the agent in a thread and writes the stream, with a keep-alive while it is silent. A closed browser tab does not stop the run.
 - `dashboard/`: the figures of `GET /dashboard`, computed from the stores with one read each, over the claims the caller may see. `claim_status.py` says where a claim stands now, `decision_figures.py` counts how claims were decided, `summary.py` gathers both with the queue and the guardrail flags, `visible_claims.py` lists the claims the caller may see with their status, `usage_figures.py` adds up AI use per day.
