@@ -1,3 +1,4 @@
+import { supabase } from "./supabase";
 import type { Account, AuditEvent, ClaimSummary, CopilotReply, Dashboard, Decision, Proposal, View } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -15,6 +16,17 @@ export class ApiError extends Error {
 }
 
 /**
+ * The headers that say who is calling: the Supabase access token when sign-in is on, else the chosen account id.
+ * @param accountId - the account in use; only sent in development.
+ */
+async function identityHeaders(accountId?: string): Promise<Record<string, string>> {
+  if (!supabase) return accountId ? { [ACCOUNT_HEADER]: accountId } : {};
+  // getSession renews an expired token before returning it.
+  const { data } = await supabase.auth.getSession();
+  return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
+}
+
+/**
  * Call the API as one account and return the parsed JSON.
  * @param path - the endpoint, for example "/claims".
  * @param accountId - the signed-in account id; omit for endpoints that need no sign-in.
@@ -23,8 +35,7 @@ export class ApiError extends Error {
  * @throws ApiError when the server answers with an error status.
  */
 async function call<T>(path: string, accountId?: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (accountId) headers[ACCOUNT_HEADER] = accountId;
+  const headers = await identityHeaders(accountId);
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const response = await fetch(`${API_URL}${path}`, {
     method: body === undefined ? "GET" : "POST",
@@ -55,7 +66,7 @@ async function throwIfRefused(response: Response): Promise<void> {
 export async function openRunStream(accountId: string, claimId: string, signal: AbortSignal): Promise<Response> {
   const response = await fetch(`${API_URL}/claims/${claimId}/run-agent/stream`, {
     method: "POST",
-    headers: { [ACCOUNT_HEADER]: accountId },
+    headers: await identityHeaders(accountId),
     signal,
   });
   await throwIfRefused(response);
@@ -63,6 +74,7 @@ export async function openRunStream(accountId: string, claimId: string, signal: 
 }
 
 export const listAccounts = () => call<Account[]>("/accounts");
+export const getSignedInAccount = () => call<Account>("/me");
 export const listClaims = (account: string) => call<ClaimSummary[]>("/claims", account);
 export const getDashboard = (account: string) => call<Dashboard>("/dashboard", account);
 export const listProposals = (account: string) => call<Proposal[]>("/proposals", account);

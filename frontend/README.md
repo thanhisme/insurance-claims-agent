@@ -10,9 +10,13 @@ A small Next.js page to try the claims agent by hand. It talks to the backend AP
 
 `NEXT_PUBLIC_API_URL` changes the API address (default `http://localhost:8000`).
 
+## Sign-in
+
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`) and start the backend with `CLAIMS_SIGN_IN=supabase` and `SUPABASE_URL`. The page then asks for email and password and sends the access token with every call. There is no sign-up: an administrator creates the accounts. With both variables empty, the page shows the development account picker. The values are read when the app is built, so change them before `npm run build` (or in the Vercel project settings before deploying).
+
 ## What the page does
 
-1. Pick an account (a development stand-in for signing in; it is sent as the `X-Account-Id` header).
+1. Sign in, or in development pick an account (sent as the `X-Account-Id` header).
 2. See the claims that account may view and press "Run agent" on one. Each step shows while the agent works.
 3. Read the agent's answer, each tool call (blocked calls are marked) and the proposal it produced.
 4. If you are the assigned approver, approve, modify the amount, or reject with a reason. API errors are shown with their `code`.
@@ -22,8 +26,9 @@ A small Next.js page to try the claims agent by hand. It talks to the backend AP
 
 ## Layout
 
-- `app/page.tsx`: the page and its state.
-- `components/`: one component per panel (account picker, claim list, live run, run result, proposals, history, dashboard, assistant, the assistant's claim list).
-- `lib/api.ts`: every API call and the `ApiError` type; `lib/runStream.ts`: reads the live event stream of a run; `lib/types.ts`: response shapes; `lib/format.ts`: amount formatting.
+- `app/page.tsx`: chooses between sign-in and the development picker (`components/SignedInApp.tsx`, `components/PickerApp.tsx`).
+- `components/Workspace.tsx`: the page of one account and its state; it is rebuilt when the account changes.
+- `components/`: one component per panel (sign-in form, account picker, claim list, live run, run result, proposals, history, dashboard, assistant, the assistant's claim list).
+- `lib/api.ts`: every API call and the `ApiError` type; `lib/runStream.ts`: reads the live event stream of a run; `lib/supabase.ts`: the sign-in client; `lib/useSignedInUser.ts`: follows the session; `lib/types.ts`: response shapes; `lib/format.ts`: amount formatting.
 
 Checks: `npm run lint`, `npx tsc --noEmit`, `npm run build`.
