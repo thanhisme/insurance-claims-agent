@@ -16,6 +16,9 @@ Layout (`src/claims_agent/`):
 - `llm/structured_output.py`: asks the model for an answer that must fit a pydantic schema.
 - `schemas.py`: `ClaimDecision`, the shape of the agent's proposal.
 - `observability.py`: Langfuse tracing, on only when its keys are set.
+- `claims/payout.py`: the payout formula (R03, R04, R08, R09) as a pure function; `claims/repository.py` is how tools read claims and `claims/csv_repository.py` reads the sample CSV tables.
+- `tools/read_tools.py`: the read tools `get_claim_details` and `calculate_payout`.
+- `agent.py`, `prompts.py`: the LangChain agent (model + tools) and its instructions. Not yet wrapped by the gate and without loop limits.
 - `gate/policy_gate.py`: rules G01 to G07 as one pure function.
 - `gate/outcomes.py`, `gate/limits.py`, `gate/tool_groups.py`: gate outcomes and rule ids, numeric limits, and tool groups.
 - `gate/claim_directory.py`: how the gate looks up a claim's assignment and fraud flag.
