@@ -2,13 +2,14 @@
 from claims_agent.gate.session_guard import SessionGuard
 from claims_agent.gate.tool_guard import guard_tool
 from claims_agent.tools.flag_fraud import build_flag_fraud_tool
+from claims_agent.tools.get_adjustment_suggestion import build_get_adjustment_suggestion_tool
 from claims_agent.tools.read_tools import build_read_tools
 from claims_agent.tools.request_more_info import build_request_more_info_tool
 from claims_agent.tools.search_policy import build_search_policy_tool
 from claims_agent.tools.submit_for_approval import build_submit_for_approval_tool
 
 
-def build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index=None):
+def build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index=None, habit_memory=None):
     """Create the tools so that each call passes the gate first.
 
     Args:
@@ -18,13 +19,16 @@ def build_guarded_tools(repository, audit_log, approval_queue, identity, policy,
         identity: the signed-in caller, set by code (Identity).
         policy: the clauses and rule links (PolicyClauses).
         clause_index: vector search over the clauses (ClauseIndex or None). None means the agent gets no search_policy tool.
+        habit_memory: reviewer habits (HabitMemory or None). None means no get_adjustment_suggestion tool and no suggestion line.
     Returns:
         tuple[list[StructuredTool], SessionGuard]: the guarded tools and the guard that holds this session's state.
     """
     guard = SessionGuard(identity, repository, approval_queue)
     tools = [*build_read_tools(repository), build_request_more_info_tool(audit_log, identity),
              build_flag_fraud_tool(repository, repository, audit_log, identity),
-             build_submit_for_approval_tool(repository, approval_queue, audit_log, identity, policy)]
+             build_submit_for_approval_tool(repository, approval_queue, audit_log, identity, policy, habit_memory)]
+    if habit_memory is not None:
+        tools.append(build_get_adjustment_suggestion_tool(habit_memory, repository))
     if clause_index is not None:
         tools.append(build_search_policy_tool(clause_index))
     return [guard_tool(tool, guard) for tool in tools], guard

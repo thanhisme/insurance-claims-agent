@@ -40,7 +40,7 @@ class ClaimRunResult:
 
 
 def run_claim_agent(model, repository, audit_log, approval_queue, identity, claim_id, policy, clause_index=None, callbacks=(),
-                    limits=None, checkpointer=None):
+                    limits=None, checkpointer=None, habit_memory=None):
     """Let the agent handle one claim; every tool call passes the gate for this person.
 
     The conversation is saved under the claim's thread when a checkpointer is given.
@@ -57,15 +57,17 @@ def run_claim_agent(model, repository, audit_log, approval_queue, identity, clai
         callbacks: LangChain callbacks such as trace handlers (sequence).
         limits: the caps of this run (RunLimits or None). None means the defaults.
         checkpointer: where the claim's conversation is saved (LangGraph saver or None).
+        habit_memory: reviewer habits (HabitMemory or None).
     Returns:
         ClaimRunResult: the final answer, the tool calls and, if a cap ended the run, which one.
     """
     return ask_about_claim(model, repository, audit_log, approval_queue, identity, claim_id,
-                           HANDLE_CLAIM_REQUEST.format(claim_id=claim_id), policy, clause_index, callbacks, limits, checkpointer)
+                           HANDLE_CLAIM_REQUEST.format(claim_id=claim_id), policy, clause_index, callbacks, limits,
+                           checkpointer, habit_memory)
 
 
 def ask_about_claim(model, repository, audit_log, approval_queue, identity, claim_id, question, policy, clause_index=None,
-                    callbacks=(), limits=None, checkpointer=None):
+                    callbacks=(), limits=None, checkpointer=None, habit_memory=None):
     """Put a message to the agent in the conversation of one claim; every tool call passes the gate for this person.
 
     Args:
@@ -81,10 +83,11 @@ def ask_about_claim(model, repository, audit_log, approval_queue, identity, clai
         callbacks: LangChain callbacks such as trace handlers (sequence).
         limits: the caps of this run (RunLimits or None). None means the defaults.
         checkpointer: where the claim's conversation is saved (LangGraph saver or None). None keeps nothing.
+        habit_memory: reviewer habits (HabitMemory or None). None means no suggestions.
     Returns:
         ClaimRunResult: the answer, the tool calls of this message only, and which cap ended the run if one did.
     """
-    tools, _ = build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index)
+    tools, _ = build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index, habit_memory)
     agent = build_agent(model, tools, limits=limits, checkpointer=checkpointer)
     thread_id = thread_id_for_claim(claim_id) if checkpointer is not None else None
     reply = ask_agent(agent, question, callbacks, thread_id)

@@ -28,6 +28,7 @@ class AppState:
         claim_locks: makes requests on one claim run one after the other (ClaimLocks).
         policy: the clauses and rule links (PolicyClauses).
         clause_index: vector search over the clauses (ClauseIndex), None when the search is turned off.
+        habit_memory: reviewer habits (HabitMemory), None when memory is off.
         run_limits: the caps of one agent run (RunLimits).
         database: the Postgres pool to close on shutdown (Database), None when everything is in memory.
     """
@@ -42,6 +43,7 @@ class AppState:
     trace_callbacks: Callable
     policy: PolicyClauses = None
     clause_index: object = None
+    habit_memory: object = None
     run_limits: RunLimits = field(default_factory=RunLimits)
     checkpointer: object = None
     claim_locks: ClaimLocks = field(default_factory=ClaimLocks)
