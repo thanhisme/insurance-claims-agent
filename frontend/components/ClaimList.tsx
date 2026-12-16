@@ -16,7 +16,7 @@ export function ClaimList({
   return (
     <section>
       <h2>Claims ({claims.length})</h2>
-      <ul className="list">
+      <ul className="list scroll-box">
         {claims.map((claim) => (
           <li key={claim.claim_id}>
             <button className="link" onClick={() => onSelect(claim.claim_id)}>

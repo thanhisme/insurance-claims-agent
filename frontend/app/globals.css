@@ -40,6 +40,17 @@ main {
   .columns {
     grid-template-columns: 1fr;
   }
+
+  /* Decisions and results come first so they are not buried under a long claim list. */
+  .columns > :nth-child(2) {
+    order: -1;
+  }
+}
+
+/* The claim list is long; scroll it inside its own box. */
+.scroll-box {
+  max-height: 70vh;
+  overflow-y: auto;
 }
 
 section {
