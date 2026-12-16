@@ -9,7 +9,7 @@ from claims_agent.claims.review_service import ReviewService
 
 @dataclass
 class AppState:
-    """The stores and services behind the API. Today all of it lives in memory, so a restart clears it.
+    """The stores and services behind the API. In memory they are lost on restart; on Postgres they survive it.
 
     Args:
         repository: claim source (ClaimRepository, ClaimDirectory and ClaimWriter).
@@ -20,6 +20,7 @@ class AppState:
         accounts: people who can sign in, by id (dict[str, Account]).
         model_factory: returns a chat model for one agent run (callable); replaced in tests by a fake.
         trace_callbacks: returns LangChain callbacks for one run (callable).
+        database: the Postgres pool to close on shutdown (Database), None when everything is in memory.
     """
 
     repository: object
@@ -30,3 +31,4 @@ class AppState:
     accounts: dict[str, Account]
     model_factory: Callable
     trace_callbacks: Callable
+    database: object = None

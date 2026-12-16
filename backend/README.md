@@ -7,12 +7,14 @@ Python 3.12 backend of the claims agent. Run commands from this folder.
 3. Choose the model with environment variables: `CLAIMS_LLM_PROVIDER` (`anthropic`, `gemini`, `fake`), `CLAIMS_LLM_MODEL`, `CLAIMS_LLM_TIMEOUT_SECONDS`, `CLAIMS_LLM_MAX_RETRIES`, `CLAIMS_LLM_MAX_OUTPUT_TOKENS`.
 4. Keys come only from the environment: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, and `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` for traces.
 
-Run the API (data lives in memory; free Gemini is used when you set the two model variables):
+Run the API (state lives in memory unless you choose Supabase below; free Gemini is used when you set the two model variables):
 
 ```
 CLAIMS_LLM_PROVIDER=gemini CLAIMS_LLM_MODEL=gemini-3.1-flash-lite GEMINI_API_KEY=... \
   uv run uvicorn claims_agent.api.main:create_default_app --factory --port 8000
 ```
+
+Keep the state in Supabase instead (survives restarts): add `CLAIMS_STORAGE=postgres` and `SUPABASE_DB_URL=<session pooler url>`. Tables are created on start in the schema `CLAIMS_DB_SCHEMA` (default `claims_app`). Without `CLAIMS_STORAGE` nothing touches the database. The Postgres tests run only when `SUPABASE_DB_URL` is set; they use a temporary schema that is dropped afterwards.
 
 Then open http://localhost:8000/docs. Every call except `/health` and `/accounts` needs the header `X-Account-Id: A01` (or A02 to A05). `CLAIMS_CORS_ORIGINS` lists the browser origins allowed to call it (default `http://localhost:3000`).
 
@@ -26,6 +28,7 @@ Layout (`src/claims_agent/`):
 - `llm/scripted_model.py`: fake model that replays prepared replies, for tests.
 - `llm/structured_output.py`: asks the model for an answer that must fit a pydantic schema.
 - `schemas.py`: `ClaimDecision`, the shape of the agent's proposal.
+- `storage/`: where state lives. `settings.py` reads the variables; `stores.py` builds either the in-memory stores or the Postgres ones (`postgres_*.py`, one per store; `database.py` is the connection pool; `schema.sql` the tables).
 - `observability.py`: Langfuse tracing, on only when its keys are set.
 - `claims/payout.py`: the payout formula (R03, R04, R08, R09) as a pure function; `claims/repository.py` is how tools read claims and `claims/csv_repository.py` reads the sample CSV tables.
 - `tools/read_tools.py`: the read tools `get_claim_details` and `calculate_payout`.

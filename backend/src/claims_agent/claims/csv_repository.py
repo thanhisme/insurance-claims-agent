@@ -3,6 +3,7 @@ import csv
 from datetime import date
 from pathlib import Path
 
+from claims_agent.claims.in_memory_fraud_flags import InMemoryFraudFlags
 from claims_agent.claims.payout import PayoutInputs
 from claims_agent.gate.claim_directory import ClaimScope
 
@@ -30,17 +31,18 @@ class CsvClaimRepository:
 
     Args:
         data_dir: folder holding claims.csv, policies.csv, vehicles.csv, policy_coverages.csv and claim_payments.csv (Path or str).
+        fraud_flags: where flags added by the system are kept (FraudFlagStore); defaults to a store in memory.
     Raises:
         FileNotFoundError: if a table is missing.
     """
 
-    def __init__(self, data_dir):
+    def __init__(self, data_dir, fraud_flags=None):
         self._claims = {row["claim_id"]: row for row in _read_table(data_dir, "claims")}
         self._policies = {row["policy_id"]: row for row in _read_table(data_dir, "policies")}
         self._vehicles = {row["vehicle_id"]: row for row in _read_table(data_dir, "vehicles")}
         self._coverages = {(row["policy_id"], row["coverage_type"]): row for row in _read_table(data_dir, "policy_coverages")}
         self._payments = _read_table(data_dir, "claim_payments")
-        self._newly_flagged = set()  # kept in memory only: the CSV files are never edited
+        self._fraud_flags = fraud_flags if fraud_flags is not None else InMemoryFraudFlags()  # the CSV files are never edited
 
     def get_claim(self, claim_id):
         """See ClaimRepository.get_claim."""
@@ -54,14 +56,14 @@ class CsvClaimRepository:
     def get_scope(self, claim_id):
         """See ClaimDirectory.get_scope: who the claim is assigned to and whether it is flagged as fraud."""
         claim = self._claims[claim_id]
-        flagged = claim["fraud_flag"] == "1" or claim_id in self._newly_flagged
+        flagged = claim["fraud_flag"] == "1" or self._fraud_flags.is_flagged(claim_id)
         return ClaimScope(assigned_to=claim["assigned_adjuster_id"] or None, fraud_flag=flagged)
 
     def set_fraud_flag(self, claim_id):
         """See ClaimWriter.set_fraud_flag."""
         if claim_id not in self._claims:
             raise KeyError(claim_id)
-        self._newly_flagged.add(claim_id)
+        self._fraud_flags.flag(claim_id)
 
     def get_payout_inputs(self, claim_id):
         """See ClaimRepository.get_payout_inputs."""

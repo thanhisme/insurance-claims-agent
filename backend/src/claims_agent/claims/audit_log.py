@@ -45,3 +45,12 @@ class AuditLog(Protocol):
         Args:
             event: the event to store (AuditEvent).
         """
+
+    def events_for(self, claim_id):
+        """Return the events of one claim.
+
+        Args:
+            claim_id: for example "CL-1005" (str).
+        Returns:
+            list[AuditEvent]: in the order they were recorded; empty when there are none.
+        """

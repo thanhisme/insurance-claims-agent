@@ -1,5 +1,6 @@
 """Builds the FastAPI application."""
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,7 +30,14 @@ def create_app(state):
     Returns:
         FastAPI: the application; the state is kept in `app.state.claims`.
     """
-    app = FastAPI(title="Claims agent API")
+    @asynccontextmanager
+    async def lifespan(app):
+        """Close the database connections when the server stops."""
+        yield
+        if state.database is not None:
+            state.database.close()
+
+    app = FastAPI(title="Claims agent API", lifespan=lifespan)
     app.state.claims = state
     origins = [o.strip() for o in os.environ.get(ENV_CORS_ORIGINS, DEFAULT_CORS_ORIGINS).split(",") if o.strip()]
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"])
