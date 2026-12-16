@@ -16,6 +16,7 @@ dependencies = [
     "langgraph-checkpoint-postgres==3.3.0",
     "httpx==0.29.0",
     "mem0ai==2.2.1",
+    "nemoguardrails==0.25.0",
 ]
 
 [dependency-groups]
