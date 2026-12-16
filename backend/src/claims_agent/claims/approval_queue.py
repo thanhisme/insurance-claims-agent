@@ -50,3 +50,29 @@ class ApprovalQueue(Protocol):
         Raises:
             ValueError: if a proposal is already waiting on that claim.
         """
+
+    def all_pending(self):
+        """Return every waiting proposal.
+
+        Returns:
+            list[ApprovalRequest]: in the order they were submitted.
+        """
+
+    def resolve(self, claim_id, decision):
+        """Take the waiting proposal off the queue and keep the person's decision.
+
+        Args:
+            claim_id: for example "CL-1002" (str).
+            decision: what the person decided (ReviewDecision).
+        Raises:
+            KeyError: if nothing is waiting on that claim.
+        """
+
+    def decision_for(self, claim_id):
+        """Return the person's decision on a claim.
+
+        Args:
+            claim_id: for example "CL-1002" (str).
+        Returns:
+            ReviewDecision or None: None when no decision was made.
+        """
