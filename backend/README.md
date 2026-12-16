@@ -5,7 +5,8 @@ Python 3.12 backend of the claims agent. Run commands from this folder.
 1. Install: `uv sync --python 3.12`
 2. Test (no network, no cost): `uv run pytest`
 3. Choose the model with environment variables: `CLAIMS_LLM_PROVIDER` (`anthropic`, `gemini`, `fake`), `CLAIMS_LLM_MODEL`, `CLAIMS_LLM_TIMEOUT_SECONDS`, `CLAIMS_LLM_MAX_RETRIES`, `CLAIMS_LLM_MAX_OUTPUT_TOKENS`.
-4. Keys come only from the environment: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, and `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` for traces.
+4. Cap one agent run with `CLAIMS_RUN_MAX_MODEL_CALLS` (default 8), `CLAIMS_RUN_MAX_TOOL_CALLS` (10), `CLAIMS_RUN_MAX_SECONDS` (90) and `CLAIMS_RUN_MAX_TOTAL_TOKENS` (40000, a stand-in for cost). A run that reaches a cap stops; `POST /claims/{id}/run-agent` then answers with `stop_reason` (`max_model_calls`, `max_tool_calls`, `max_seconds` or `max_total_tokens`) and no new proposal. A tool call past the cap is refused before its body runs. The time cap is checked before each model call, so a run can overshoot it by one model call.
+5. Keys come only from the environment: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, and `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` for traces.
 
 Run the API (state lives in memory unless you choose Supabase below; free Gemini is used when you set the two model variables):
 
@@ -28,6 +29,7 @@ Layout (`src/claims_agent/`):
 - `llm/scripted_model.py`: fake model that replays prepared replies, for tests.
 - `llm/structured_output.py`: asks the model for an answer that must fit a pydantic schema.
 - `schemas.py`: `ClaimDecision`, the shape of the agent's proposal.
+- `agent/run_limits.py` and `agent/limit_middleware.py`: the caps of one run and the middleware that enforces them and names the cap that ended the run.
 - `storage/`: where state lives. `settings.py` reads the variables; `stores.py` builds either the in-memory stores or the Postgres ones (`postgres_*.py`, one per store; `database.py` is the connection pool; `schema.sql` the tables).
 - `observability.py`: Langfuse tracing, on only when its keys are set.
 - `claims/payout.py`: the payout formula (R03, R04, R08, R09) as a pure function; `claims/repository.py` is how tools read claims and `claims/csv_repository.py` reads the sample CSV tables.
