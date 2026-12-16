@@ -10,6 +10,7 @@ from claims_agent.agent.conversation import (INTERRUPTED_TOOL_TEXT, ClaimLocks, 
                                              conversation_entries, saved_messages, unanswered_tool_calls)
 from claims_agent.agent.run_limits import RunLimits
 from claims_agent.claims.csv_repository import CsvClaimRepository
+from claims_agent.claims.policy_clauses import PolicyClauses
 from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
 from claims_agent.llm.scripted_model import ScriptedChatModel
@@ -17,6 +18,7 @@ from claims_agent.tool_names import ToolName
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "csv"
 IDENTITY = load_accounts(DATA_DIR)["A01"].identity
+POLICY = PolicyClauses(DATA_DIR)
 
 
 def payout_call(call_id, claim_id="CL-1002"):
@@ -44,7 +46,7 @@ def talk(model, saver, claim_id, text, limits=None):
         ClaimRunResult: what the run produced.
     """
     return ask_about_claim(model, CsvClaimRepository(DATA_DIR), InMemoryAuditLog(), InMemoryApprovalQueue(), IDENTITY, claim_id,
-                           text, limits=limits, checkpointer=saver)
+                           text, POLICY, limits=limits, checkpointer=saver)
 
 
 def test_a_second_message_continues_the_same_conversation():
@@ -83,7 +85,7 @@ def test_the_run_caps_count_each_run_not_the_whole_conversation():
 def test_the_conversation_lists_what_a_person_reads_and_nothing_else():
     saver = InMemorySaver()
     model = ScriptedChatModel(replies=[payout_call("c1"), AIMessage(content="The payout is 16,000,000 VND.")])
-    run_claim_agent(model, CsvClaimRepository(DATA_DIR), InMemoryAuditLog(), InMemoryApprovalQueue(), IDENTITY, "CL-1002", checkpointer=saver)
+    run_claim_agent(model, CsvClaimRepository(DATA_DIR), InMemoryAuditLog(), InMemoryApprovalQueue(), IDENTITY, "CL-1002", POLICY, checkpointer=saver)
     entries = conversation_entries(saver, "CL-1002")
     assert [e.speaker for e in entries] == [Speaker.USER, Speaker.AGENT]
     assert entries[1].text == "The payout is 16,000,000 VND."

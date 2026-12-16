@@ -12,6 +12,7 @@ from claims_agent.api.app import create_app
 from claims_agent.api.auth import ACCOUNT_HEADER
 from claims_agent.api.state import AppState
 from claims_agent.claims.csv_repository import CsvClaimRepository
+from claims_agent.claims.policy_clauses import PolicyClauses
 from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
 from claims_agent.claims.in_memory_payment_ledger import InMemoryPaymentLedger
@@ -50,7 +51,7 @@ def client():
     state = AppState(repository=repository, audit_log=log, approval_queue=queue,
                      review_service=ReviewService(queue, log, repository),
                      payment_service=PaymentService(repository, queue, InMemoryPaymentLedger(), log),
-                     accounts=load_accounts(DATA_DIR),
+                     accounts=load_accounts(DATA_DIR), policy=PolicyClauses(DATA_DIR),
                      model_factory=lambda: ScriptedChatModel(replies=agent_replies()), trace_callbacks=lambda: [],
                      checkpointer=InMemorySaver())
     return TestClient(create_app(state))

@@ -8,6 +8,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from claims_agent.agent.tool_agent import ask_agent, build_agent
 from claims_agent.claims.audit_log import EventType
 from claims_agent.claims.csv_repository import CsvClaimRepository
+from claims_agent.claims.policy_clauses import PolicyClauses
 from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
 from claims_agent.gate.outcomes import Rule
@@ -19,7 +20,9 @@ from claims_agent.tool_names import ToolName
 from claims_agent.tools.guarded_tools import build_guarded_tools
 from claims_agent.tools.request_more_info import REQUESTED_STATUS, RequestableField
 
-REPOSITORY = CsvClaimRepository(Path(__file__).resolve().parents[2] / "data" / "csv")
+DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "csv"
+REPOSITORY = CsvClaimRepository(DATA_DIR)
+POLICY = PolicyClauses(DATA_DIR)
 THEFT_CLAIM_WITHOUT_REPORT = "CL-1053"  # unassigned, so any adjuster may act on it
 OWN_CLAIM = "CL-1002"  # assigned to A01
 POLICE_REPORT = {"claim_id": THEFT_CLAIM_WITHOUT_REPORT, "fields": [RequestableField.POLICE_REPORT_NUMBER]}
@@ -34,7 +37,7 @@ def make_session(identity=None):
         tuple: (tools by name, audit log, guard).
     """
     log = InMemoryAuditLog()
-    tools, guard = build_guarded_tools(REPOSITORY, log, InMemoryApprovalQueue(), identity or Identity("A01", Role.JUNIOR))
+    tools, guard = build_guarded_tools(REPOSITORY, log, InMemoryApprovalQueue(), identity or Identity("A01", Role.JUNIOR), POLICY)
     return {tool.name: tool for tool in tools}, log, guard
 
 

@@ -11,6 +11,7 @@ from claims_agent.agent.claim_session import ask_about_claim
 from claims_agent.agent.conversation import ConversationEntry, Speaker, conversation_entries
 from claims_agent.claims.approval_queue import ApprovalRequest
 from claims_agent.claims.csv_repository import CsvClaimRepository
+from claims_agent.claims.policy_clauses import PolicyClauses
 from claims_agent.claims.audit_log import AuditEvent, EventType
 from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
@@ -199,6 +200,7 @@ def test_a_claim_conversation_survives_a_new_connection_pool(clean_database):
     data_dir = Path(__file__).resolve().parents[2] / "data" / "csv"
     ask_about_claim(ScriptedChatModel(replies=[AIMessage(content="Noted.")]), CsvClaimRepository(data_dir), InMemoryAuditLog(),
                     InMemoryApprovalQueue(), load_accounts(data_dir)["A01"].identity, "CL-1002", "Remember this",
+                    PolicyClauses(data_dir),
                     checkpointer=clean_database.checkpointer())
     reopened = Database(os.environ[ENV_DATABASE_URL], clean_database.schema)
     try:
