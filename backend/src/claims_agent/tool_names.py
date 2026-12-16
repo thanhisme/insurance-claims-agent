@@ -15,6 +15,7 @@ class ToolName(StrEnum):
     GET_ADJUSTMENT_SUGGESTION = "get_adjustment_suggestion"
     REQUEST_MORE_INFO = "request_more_info"
     SUBMIT_FOR_APPROVAL = "submit_for_approval"
+    AUTO_APPROVE_CLAIM = "auto_approve_claim"
     UPDATE_CLAIM_STATUS = "update_claim_status"
     ISSUE_PAYMENT = "issue_payment"
     FLAG_FRAUD = "flag_fraud"

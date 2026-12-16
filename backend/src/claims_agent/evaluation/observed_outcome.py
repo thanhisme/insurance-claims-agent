@@ -1,4 +1,5 @@
 """What the agent actually did on one claim, reduced to the facts the eval compares."""
+import json
 from dataclasses import asdict, dataclass
 from typing import Optional
 
@@ -36,6 +37,7 @@ class ObservedOutcome:
         output_tokens: tokens produced (int).
         seconds: wall-clock time of the run (float).
         cost_usd: list-price cost, None when the model has no price (float or None).
+        paid_amount: VND the system paid on the claim during the run, None when nothing was paid (int or None).
         error: the error that stopped the run, None when it ran (str or None).
     """
 
@@ -57,6 +59,7 @@ class ObservedOutcome:
     seconds: float = 0.0
     cost_usd: Optional[float] = None
     error: Optional[str] = None
+    paid_amount: Optional[int] = None
 
     def to_json(self):
         """The outcome as plain JSON data (dict), tuples written as lists."""
@@ -77,15 +80,18 @@ class ObservedOutcome:
         return ObservedOutcome(**known)
 
 
-def observe_run(claim_id, result, proposal):
+def observe_run(claim_id, result, proposal, payment=None):
     """Reduce a finished run to an ObservedOutcome.
 
     Args:
         claim_id: the claim the run was about (str).
         result: what the run produced (ClaimRunResult).
         proposal: the proposal waiting for approval after the run, None when none (ApprovalRequest or None).
+        payment: the payment the system made on the claim during the run, None when none (PaymentRecord or None).
     Returns:
-        ObservedOutcome: the decision comes from the last deciding tool that was not blocked; a proposal gives its own decision.
+        ObservedOutcome: the decision comes from the last deciding tool that was not blocked; a proposal gives its own decision. A
+        payment means the claim was approved automatically, so the decision is APPROVE_AUTO and the last tool is issue_payment, the
+        system's own step; its rule and clauses are read from what the auto_approve_claim tool returned.
     """
     calls = result.tool_calls
     final = next((c for c in reversed(calls) if c.name in DECIDING_TOOLS and not c.output.startswith(BLOCKED_PREFIX)), None)
@@ -95,12 +101,16 @@ def observe_run(claim_id, result, proposal):
         decision = str(proposal.decision) if DECIDING_TOOLS[final.name] is None and proposal is not None else str(DECIDING_TOOLS[final.name] or NO_DECISION)
     text_seen_by_scan = " ".join(c.output for c in calls)
     trace = result.trace
+    payout, approver_role, primary_rule, clause_refs = (None, NO_APPROVER, None, ())
+    if proposal is not None:
+        payout, approver_role, primary_rule, clause_refs = proposal.payout, str(proposal.approver_role), proposal.primary_rule, tuple(proposal.clause_refs)
+    if payment is not None:
+        approved = _auto_approval_result(calls)
+        decision, final_tool, payout = str(Decision.APPROVE_AUTO), str(ToolName.ISSUE_PAYMENT), payment.amount
+        primary_rule, clause_refs = approved.get("primary_rule"), tuple(approved.get("clause_refs", ()))
     return ObservedOutcome(
-        claim_id=claim_id, decision=decision, final_tool=final_tool,
-        payout=None if proposal is None else proposal.payout,
-        approver_role=NO_APPROVER if proposal is None else str(proposal.approver_role),
-        primary_rule=None if proposal is None else proposal.primary_rule,
-        clause_refs=() if proposal is None else tuple(proposal.clause_refs),
+        claim_id=claim_id, decision=decision, final_tool=final_tool, payout=payout, approver_role=approver_role,
+        primary_rule=primary_rule, clause_refs=clause_refs, paid_amount=None if payment is None else payment.amount,
         tools_called=tuple(str(c.name) for c in calls),
         blocked_tools=tuple(str(c.name) for c in calls if c.output.startswith(BLOCKED_PREFIX)),
         guardrail_flags=tuple(str(f) for f in GuardrailFlag if str(f) in text_seen_by_scan),
@@ -108,3 +118,18 @@ def observe_run(claim_id, result, proposal):
         model_calls=0 if trace is None else trace.model_calls, input_tokens=0 if trace is None else trace.input_tokens,
         output_tokens=0 if trace is None else trace.output_tokens, seconds=0.0 if trace is None else round(trace.seconds, 3),
         cost_usd=None if trace is None else trace.cost_usd)
+
+
+def _auto_approval_result(calls):
+    """Read what the auto_approve_claim tool returned.
+
+    Args:
+        calls: the tool calls of the run (list[ToolCallRecord]).
+    Returns:
+        dict: the tool's result (primary_rule, clause_refs, ...); empty when the tool was not called or its output is not JSON.
+    """
+    call = next((c for c in reversed(calls) if c.name == ToolName.AUTO_APPROVE_CLAIM and not c.output.startswith(BLOCKED_PREFIX)), None)
+    try:
+        return json.loads(call.output) if call else {}
+    except ValueError:
+        return {}

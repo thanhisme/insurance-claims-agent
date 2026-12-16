@@ -3,6 +3,8 @@ from claims_agent.agent.claim_session import run_claim_agent
 from claims_agent.claims.csv_repository import CsvClaimRepository
 from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
+from claims_agent.claims.in_memory_payment_ledger import InMemoryPaymentLedger
+from claims_agent.claims.payment_service import PaymentService
 from claims_agent.evaluation.observed_outcome import ObservedOutcome, observe_run
 from claims_agent.roles import Role
 
@@ -49,10 +51,11 @@ def run_eval_case(case, model, data_dir, accounts, policy, clause_index, scanner
         ObservedOutcome: what the agent did; `error` is set when the run raised.
     """
     repository, audit_log, queue = CsvClaimRepository(data_dir), InMemoryAuditLog(), InMemoryApprovalQueue()
+    payments = PaymentService(repository, queue, InMemoryPaymentLedger(), audit_log)
     try:
         identity = identity_for_claim(repository, accounts, case.claim_id)
         result = run_claim_agent(model, repository, audit_log, queue, identity, case.claim_id, policy, clause_index, callbacks, limits,
-                                 None, habit_memory, scanner, rails)
+                                 None, habit_memory, scanner, rails, payments.pay_approved)
     except Exception as error:  # a failed run is a result of the eval, not a reason to stop the other claims
         return ObservedOutcome(case.claim_id, error=f"{type(error).__name__}: {str(error)[:ERROR_TEXT_CHARS]}")
-    return observe_run(case.claim_id, result, queue.pending_for(case.claim_id))
+    return observe_run(case.claim_id, result, queue.pending_for(case.claim_id), payments.ledger.payment_for(case.claim_id))
