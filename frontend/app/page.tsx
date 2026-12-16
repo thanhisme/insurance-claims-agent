@@ -8,7 +8,8 @@ import { EventLog } from "@/components/EventLog";
 import { ProposalList } from "@/components/ProposalList";
 import { RunResultPanel } from "@/components/RunResultPanel";
 import * as api from "@/lib/api";
-import type { Account, AuditEvent, ClaimSummary, Proposal, RunResult } from "@/lib/types";
+import { describeDecision } from "@/lib/format";
+import type { Account, AuditEvent, ClaimSummary, Decision, Proposal, RunResult } from "@/lib/types";
 
 const ACCOUNT_STORAGE_KEY = "claims-agent-account";
 
@@ -30,6 +31,7 @@ export default function Home() {
   const [events, setEvents] = useState<{ claimId: string; items: AuditEvent[] } | null>(null);
   const [busyClaimId, setBusyClaimId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   /** Run an API action; clear the banner when it works, show the failure there when it does not. */
   const guarded = useCallback(async (action: () => Promise<void>) => {
@@ -82,6 +84,7 @@ export default function Home() {
     setProposals([]);
     setRunResult(null);
     setEvents(null);
+    setNotice("");
   };
 
   const showEvents = (claimId: string) =>
@@ -99,9 +102,10 @@ export default function Home() {
       }
     });
 
-  const decide = (claimId: string, action: () => Promise<unknown>) =>
+  const decide = (claimId: string, action: () => Promise<Decision>) =>
     guarded(async () => {
-      await action();
+      setNotice("");
+      setNotice(describeDecision(await action()));
       await refresh(accountId);
       await showEvents(claimId);
     });
@@ -115,6 +119,11 @@ export default function Home() {
       <main className="mx-auto max-w-6xl p-5">
         {error && (
           <p className="mb-5 rounded-lg bg-red-100 px-3 py-2 text-red-800 dark:bg-red-950 dark:text-red-300">{error}</p>
+        )}
+        {notice && (
+          <p className="mb-5 rounded-lg bg-green-100 px-3 py-2 text-green-900 dark:bg-green-950 dark:text-green-300">
+            {notice}
+          </p>
         )}
         {!accountId && <p className="py-16 text-center text-zinc-500">Choose an account at the top right to start.</p>}
         {accountId && (

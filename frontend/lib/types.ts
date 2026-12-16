@@ -25,6 +25,8 @@ export type Proposal = {
 
 export type RunResult = { answer: string; tool_calls: ToolCall[]; proposal: Proposal | null };
 
+export type Payment = { status: string; amount: number; message: string };
+
 export type Decision = {
   claim_id: string;
   outcome: string;
@@ -34,6 +36,7 @@ export type Decision = {
   modified: boolean;
   reason: string;
   decided_at: string;
+  payment: Payment | null;
 };
 
 export type AuditEvent = { event_type: string; actor: string; occurred_at: string; detail: string };
