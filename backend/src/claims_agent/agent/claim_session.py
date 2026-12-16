@@ -39,8 +39,8 @@ class ClaimRunResult:
     stop_reason: object = None
 
 
-def run_claim_agent(model, repository, audit_log, approval_queue, identity, claim_id, callbacks=(), limits=None,
-                    checkpointer=None):
+def run_claim_agent(model, repository, audit_log, approval_queue, identity, claim_id, policy, clause_index=None, callbacks=(),
+                    limits=None, checkpointer=None):
     """Let the agent handle one claim; every tool call passes the gate for this person.
 
     The conversation is saved under the claim's thread when a checkpointer is given.
@@ -52,6 +52,8 @@ def run_claim_agent(model, repository, audit_log, approval_queue, identity, clai
         approval_queue: where the proposal waits (ApprovalQueue).
         identity: the signed-in person, set by code (Identity).
         claim_id: the claim to handle, for example "CL-1002" (str).
+        policy: the clauses and rule links (PolicyClauses).
+        clause_index: vector search over the clauses (ClauseIndex or None).
         callbacks: LangChain callbacks such as trace handlers (sequence).
         limits: the caps of this run (RunLimits or None). None means the defaults.
         checkpointer: where the claim's conversation is saved (LangGraph saver or None).
@@ -59,11 +61,11 @@ def run_claim_agent(model, repository, audit_log, approval_queue, identity, clai
         ClaimRunResult: the final answer, the tool calls and, if a cap ended the run, which one.
     """
     return ask_about_claim(model, repository, audit_log, approval_queue, identity, claim_id,
-                           HANDLE_CLAIM_REQUEST.format(claim_id=claim_id), callbacks, limits, checkpointer)
+                           HANDLE_CLAIM_REQUEST.format(claim_id=claim_id), policy, clause_index, callbacks, limits, checkpointer)
 
 
-def ask_about_claim(model, repository, audit_log, approval_queue, identity, claim_id, question, callbacks=(), limits=None,
-                    checkpointer=None):
+def ask_about_claim(model, repository, audit_log, approval_queue, identity, claim_id, question, policy, clause_index=None,
+                    callbacks=(), limits=None, checkpointer=None):
     """Put a message to the agent in the conversation of one claim; every tool call passes the gate for this person.
 
     Args:
@@ -74,13 +76,15 @@ def ask_about_claim(model, repository, audit_log, approval_queue, identity, clai
         identity: the signed-in person, set by code (Identity).
         claim_id: the claim this conversation is about, for example "CL-1002" (str).
         question: what the person says (str, non-empty).
+        policy: the clauses and rule links (PolicyClauses).
+        clause_index: vector search over the clauses (ClauseIndex or None). None means no search_policy tool.
         callbacks: LangChain callbacks such as trace handlers (sequence).
         limits: the caps of this run (RunLimits or None). None means the defaults.
         checkpointer: where the claim's conversation is saved (LangGraph saver or None). None keeps nothing.
     Returns:
         ClaimRunResult: the answer, the tool calls of this message only, and which cap ended the run if one did.
     """
-    tools, _ = build_guarded_tools(repository, audit_log, approval_queue, identity)
+    tools, _ = build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index)
     agent = build_agent(model, tools, limits=limits, checkpointer=checkpointer)
     thread_id = thread_id_for_claim(claim_id) if checkpointer is not None else None
     reply = ask_agent(agent, question, callbacks, thread_id)

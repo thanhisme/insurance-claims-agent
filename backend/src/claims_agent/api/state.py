@@ -7,6 +7,7 @@ from claims_agent.accounts import Account
 from claims_agent.agent.conversation import ClaimLocks
 from claims_agent.agent.run_limits import RunLimits
 from claims_agent.claims.payment_service import PaymentService
+from claims_agent.claims.policy_clauses import PolicyClauses
 from claims_agent.claims.review_service import ReviewService
 
 
@@ -25,6 +26,8 @@ class AppState:
         trace_callbacks: returns LangChain callbacks for one run (callable).
         checkpointer: where each claim's conversation is saved (LangGraph saver); None keeps nothing between messages.
         claim_locks: makes requests on one claim run one after the other (ClaimLocks).
+        policy: the clauses and rule links (PolicyClauses).
+        clause_index: vector search over the clauses (ClauseIndex), None when the search is turned off.
         run_limits: the caps of one agent run (RunLimits).
         database: the Postgres pool to close on shutdown (Database), None when everything is in memory.
     """
@@ -37,6 +40,8 @@ class AppState:
     accounts: dict[str, Account]
     model_factory: Callable
     trace_callbacks: Callable
+    policy: PolicyClauses = None
+    clause_index: object = None
     run_limits: RunLimits = field(default_factory=RunLimits)
     checkpointer: object = None
     claim_locks: ClaimLocks = field(default_factory=ClaimLocks)
