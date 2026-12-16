@@ -1,0 +1,68 @@
+"""One run of the agent on one claim, for one signed-in person."""
+from dataclasses import dataclass
+
+from langchain_core.messages import AIMessage, ToolMessage
+
+from claims_agent.agent import ask_agent, build_agent
+from claims_agent.prompts import HANDLE_CLAIM_REQUEST
+from claims_agent.tools.guarded_tools import build_guarded_tools
+
+
+@dataclass(frozen=True)
+class ToolCallRecord:
+    """A tool call the agent made, for showing what it did.
+
+    Args:
+        name: the tool's name (str).
+        arguments: what the model passed (dict).
+        output: what the tool gave back, possibly a BLOCKED text (str).
+    """
+
+    name: str
+    arguments: dict
+    output: str
+
+
+@dataclass(frozen=True)
+class ClaimRunResult:
+    """What one agent run produced.
+
+    Args:
+        answer: the agent's final text (str).
+        tool_calls: the tools it called, in order (list[ToolCallRecord]).
+    """
+
+    answer: str
+    tool_calls: list
+
+
+def run_claim_agent(model, repository, audit_log, approval_queue, identity, claim_id, callbacks=()):
+    """Let the agent handle one claim; every tool call passes the gate for this person.
+
+    Args:
+        model: the chat model (BaseChatModel).
+        repository: claim source (ClaimRepository that is also a ClaimDirectory and ClaimWriter).
+        audit_log: where write tools record events (AuditLog).
+        approval_queue: where the proposal waits (ApprovalQueue).
+        identity: the signed-in person, set by code (Identity).
+        claim_id: the claim to handle, for example "CL-1002" (str).
+        callbacks: LangChain callbacks such as trace handlers (sequence).
+    Returns:
+        ClaimRunResult: the final answer and the tool calls.
+    """
+    tools, _ = build_guarded_tools(repository, audit_log, approval_queue, identity)
+    reply = ask_agent(build_agent(model, tools), HANDLE_CLAIM_REQUEST.format(claim_id=claim_id), callbacks)
+    return ClaimRunResult(reply["answer"], _tool_call_records(reply["messages"]))
+
+
+def _tool_call_records(messages):
+    """Pair each tool call with its result.
+
+    Args:
+        messages: the whole conversation (list[BaseMessage]).
+    Returns:
+        list[ToolCallRecord]: one per tool call, in order.
+    """
+    outputs = {m.tool_call_id: str(m.content) for m in messages if isinstance(m, ToolMessage)}
+    return [ToolCallRecord(call["name"], call["args"], outputs.get(call["id"], ""))
+            for m in messages if isinstance(m, AIMessage) for call in m.tool_calls]
