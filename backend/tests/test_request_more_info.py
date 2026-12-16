@@ -8,6 +8,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from claims_agent.agent import ask_agent, build_agent
 from claims_agent.claims.audit_log import EventType
 from claims_agent.claims.csv_repository import CsvClaimRepository
+from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
 from claims_agent.gate.outcomes import Rule
 from claims_agent.gate.tool_guard import BLOCKED_PREFIX
@@ -16,7 +17,7 @@ from claims_agent.llm.scripted_model import ScriptedChatModel, tool_call_reply
 from claims_agent.roles import Role
 from claims_agent.tool_names import ToolName
 from claims_agent.tools.guarded_tools import build_guarded_tools
-from claims_agent.tools.write_tools import REQUESTED_STATUS, RequestableField
+from claims_agent.tools.request_more_info import REQUESTED_STATUS, RequestableField
 
 REPOSITORY = CsvClaimRepository(Path(__file__).resolve().parents[2] / "data" / "csv")
 THEFT_CLAIM_WITHOUT_REPORT = "CL-1053"  # unassigned, so any adjuster may act on it
@@ -33,7 +34,7 @@ def make_session(identity=None):
         tuple: (tools by name, audit log, guard).
     """
     log = InMemoryAuditLog()
-    tools, guard = build_guarded_tools(REPOSITORY, log, identity or Identity("A01", Role.JUNIOR))
+    tools, guard = build_guarded_tools(REPOSITORY, log, InMemoryApprovalQueue(), identity or Identity("A01", Role.JUNIOR))
     return {tool.name: tool for tool in tools}, log, guard
 
 

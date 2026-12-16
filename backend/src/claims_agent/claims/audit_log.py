@@ -14,6 +14,7 @@ class EventType(StrEnum):
     FRAUD_FLAGGED = "fraud_flagged"
     WITHDRAWN = "withdrawn"
     INFO_REQUESTED = "info_requested"
+    SUBMITTED_FOR_APPROVAL = "submitted_for_approval"
 
 
 @dataclass(frozen=True)
