@@ -17,3 +17,6 @@ node_modules/
 .next/
 *.tsbuildinfo
 next-env.d.ts
+
+# Clause vectors made at first start (see CLAIMS_EMBEDDING_CACHE)
+data/cache/

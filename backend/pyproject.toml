@@ -14,11 +14,11 @@ dependencies = [
     "uvicorn==0.57.0",
     "psycopg[binary,pool]==3.3.10",
     "langgraph-checkpoint-postgres==3.3.0",
+    "httpx==0.29.0",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx==0.29.0",
     "pytest>=8",
 ]
 

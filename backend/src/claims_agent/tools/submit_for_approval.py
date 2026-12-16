@@ -6,6 +6,7 @@ from claims_agent.claims.approval_queue import ApprovalRequest
 from claims_agent.claims.approval_routing import required_approver
 from claims_agent.claims.audit_log import AuditEvent, EventType
 from claims_agent.claims.payout import calculate_payout as compute_payout
+from claims_agent.claims.proposal_citations import clauses_for_proposal
 from claims_agent.decisions import ApprovalDecision
 from claims_agent.gate.limits import APPROVAL_LIMIT
 from claims_agent.roles import Role
@@ -23,21 +24,23 @@ class SubmitForApprovalArguments(BaseModel):
     claim_id: str = Field(description='claim id, for example "CL-1002"')
     decision: ApprovalDecision = Field(description="NEEDS_ADJUSTER, NEEDS_MANAGER or DENY (a proposal to reject the claim)")
     primary_rule: str = Field(min_length=1, description='the rule that decided the outcome, for example "R12b"')
-    clause_refs: list[str] = Field(default_factory=list, description='policy clauses cited, for example ["DK-1.1"]')
+    clause_refs: list[str] = Field(default_factory=list, description='extra policy clauses that support the decision, found with search_policy, for example ["DK-1.1"]')
     explanation: str = Field(min_length=1, description="short reason for the person who will decide")
 
 
-def build_submit_for_approval_tool(repository, queue, audit_log, identity, clock=now_iso):
+def build_submit_for_approval_tool(repository, queue, audit_log, identity, policy, clock=now_iso):
     """Create submit_for_approval: it queues a proposal and records an audit event.
 
     The payout is computed from the claim's data and the approver role is derived from it, so the model cannot
-    put its own amount or approver on a proposal. Nothing is paid and nothing is sent to the customer.
+    put its own amount or approver on a proposal. The cited clauses are completed by code and checked against the policy.
+    Nothing is paid and nothing is sent to the customer.
 
     Args:
         repository: source of the claim's payout inputs (ClaimRepository).
         queue: where the proposal waits (ApprovalQueue).
         audit_log: where the event is written (AuditLog).
         identity: who is acting, set by code (Identity); becomes the proposal's submitter.
+        policy: the clauses and rule links, used to complete and check the cited clauses (PolicyClauses).
         clock: returns the current time as an ISO string (callable); replaced in tests.
     Returns:
         StructuredTool: the tool. It still has to be wrapped by guard_tool.
@@ -51,7 +54,8 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, clock
             decision: NEEDS_ADJUSTER, NEEDS_MANAGER or DENY (a proposal to reject the claim).
             primary_rule: the rule that decided the outcome, for example "R12b".
             explanation: short reason for the person who will decide.
-            clause_refs: policy clauses cited, for example ["DK-1.1"].
+            clause_refs: policy clauses that support your reasoning beyond the obvious ones, for example ["DK-1.1"]; the system
+                adds the clauses of the rules that fired and refuses an id that is not a clause.
         Returns:
             claim_id, status "submitted" (or "already_pending" when a proposal is already waiting), decision, payout
             and approver_role. The payout and approver are set by the system, not by you.
@@ -62,9 +66,13 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, clock
         result = compute_payout(repository.get_payout_inputs(claim_id))
         if decision == ApprovalDecision.NEEDS_ADJUSTER and (result.total_loss or result.payout > APPROVAL_LIMIT[Role.SENIOR]):
             raise ToolException(TOO_BIG_FOR_ADJUSTER_MESSAGE)
+        try:
+            cited = clauses_for_proposal(policy, decision, primary_rule, result, clause_refs)
+        except ValueError as error:
+            raise ToolException(str(error)) from error
         payout = 0 if decision == ApprovalDecision.DENY else result.payout
         request = ApprovalRequest(claim_id, str(decision), payout, str(required_approver(decision, payout)), primary_rule,
-                                  tuple(clause_refs), explanation, identity.user_id, clock())
+                                  cited, explanation, identity.user_id, clock())
         queue.submit(request)
         audit_log.record(AuditEvent(claim_id, EventType.SUBMITTED_FOR_APPROVAL, identity.user_id, request.submitted_at,
                                     f"{request.decision} {request.payout}, approver {request.approver_role}: {primary_rule}"))

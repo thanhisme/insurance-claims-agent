@@ -10,6 +10,7 @@ from claims_agent.agent.tool_agent import ask_agent, build_agent
 from claims_agent.claims.approval_routing import required_approver
 from claims_agent.claims.audit_log import EventType
 from claims_agent.claims.csv_repository import CsvClaimRepository
+from claims_agent.claims.policy_clauses import PolicyClauses
 from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
 from claims_agent.decisions import ApprovalDecision, ApproverRole
@@ -36,7 +37,7 @@ def make_session(identity):
         tuple: (tools by name, audit log, approval queue, guard).
     """
     log, queue = InMemoryAuditLog(), InMemoryApprovalQueue()
-    tools, guard = build_guarded_tools(CsvClaimRepository(DATA_DIR), log, queue, identity)
+    tools, guard = build_guarded_tools(CsvClaimRepository(DATA_DIR), log, queue, identity, PolicyClauses(DATA_DIR))
     return {tool.name: tool for tool in tools}, log, queue, guard
 
 
@@ -59,7 +60,7 @@ def test_proposal_is_queued_with_the_computed_amount_and_derived_approver():
     result = tools[ToolName.SUBMIT_FOR_APPROVAL].invoke(proposal(MID_CLAIM))
     waiting = queue.pending_for(MID_CLAIM)
     assert result["status"] == SUBMITTED_STATUS and result["payout"] == 16_000_000 and result["approver_role"] == ApproverRole.JUNIOR
-    assert (waiting.payout, waiting.submitted_by, waiting.clause_refs) == (16_000_000, "A01", ("DK-1.1",))
+    assert (waiting.payout, waiting.submitted_by, waiting.clause_refs) == (16_000_000, "A01", ("DK-1.1", "DK-6.1", "DK-7.2", "DK-7.3"))
     assert [e.event_type for e in log.events_for(MID_CLAIM)] == [EventType.SUBMITTED_FOR_APPROVAL]
 
 
@@ -153,3 +154,10 @@ def test_agent_submits_after_calculating_the_payout():
     result = ask_agent(build_agent(model, list(tools.values())), "Handle claim CL-1002")
     last_tool_output = json.loads([m for m in result["messages"] if isinstance(m, ToolMessage)][-1].content)
     assert last_tool_output["status"] == SUBMITTED_STATUS and queue.pending_for(MID_CLAIM).payout == 16_000_000
+
+
+def test_a_clause_that_does_not_exist_is_refused_and_nothing_is_queued():
+    tools, log, queue, _ = make_session(Identity("A01", Role.JUNIOR))
+    result = tools[ToolName.SUBMIT_FOR_APPROVAL].invoke(proposal(MID_CLAIM, clause_refs=["DK-1.1", "DK-99.9"]))
+    assert "DK-99.9" in result and "search_policy" in result
+    assert queue.pending_for(MID_CLAIM) is None and log.events_for(MID_CLAIM) == []
