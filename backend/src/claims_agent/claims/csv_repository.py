@@ -1,9 +1,10 @@
-"""ClaimRepository backed by the sample CSV tables, for development and tests."""
+"""ClaimRepository and ClaimDirectory backed by the sample CSV tables, for development and tests."""
 import csv
 from datetime import date
 from pathlib import Path
 
 from claims_agent.claims.payout import PayoutInputs
+from claims_agent.gate.claim_directory import ClaimScope
 
 HIDDEN_CLAIM_FIELDS = frozenset({"status", "fraud_flag", "assigned_adjuster_id"})  # internal state the agent does not need
 
@@ -43,6 +44,11 @@ class CsvClaimRepository:
         """See ClaimRepository.get_claim."""
         claim = self._claims[claim_id]
         return {key: value for key, value in claim.items() if key not in HIDDEN_CLAIM_FIELDS}
+
+    def get_scope(self, claim_id):
+        """See ClaimDirectory.get_scope: who the claim is assigned to and whether it is flagged as fraud."""
+        claim = self._claims[claim_id]
+        return ClaimScope(assigned_to=claim["assigned_adjuster_id"] or None, fraud_flag=claim["fraud_flag"] == "1")
 
     def get_payout_inputs(self, claim_id):
         """See ClaimRepository.get_payout_inputs."""
