@@ -34,6 +34,8 @@ Layout (`src/claims_agent/`):
 - `claims/approval_queue.py`, `claims/in_memory_approval_queue.py`, `claims/approval_routing.py`: proposals waiting for a person (and their decisions), a list-backed version, and the rule that derives the approver role.
 - `claims/review_service.py`, `claims/review_decision.py`, `claims/review_errors.py`: the reviewer side. A person approves, rejects (with a reason) or modifies the amount of a waiting proposal; role, assignment and approval limit are checked, and each decision is recorded as a `human_decision` event. This is code for the interface, not a tool of the model.
 - `claims/fraud_signals.py`: the fraud signal codes F1 to F4.
+- `tools/issue_payment.py`, `claims/payment_ledger.py`, `claims/in_memory_payment_ledger.py`, `claims/payment_result.py`: paying a claim. The tool pays only the amount a person approved, exactly as approved, and the ledger allows one payment per claim (a second attempt returns `already_paid`). The model is never given this tool.
+- `claims/payment_service.py`: the system's step after an approval. It reads the stored decision, runs `issue_payment` as the `SYSTEM` identity through the gate (fraud flag G03, role G01, limits G02/G07), and returns a `PaymentResult`. The API calls it when a person approves.
 - `tools/guarded_tools.py`: all tools wrapped by the gate for one signed-in caller.
 - `agent/tool_agent.py`, `agent/prompts.py`: the LangChain agent (model + tools) and its instructions. No loop limits yet.
 - `agent/claim_session.py`: one agent run on one claim. `accounts.py`: the people who can sign in (from the sample adjusters table).
