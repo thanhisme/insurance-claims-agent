@@ -7,6 +7,17 @@ Python 3.12 backend of the claims agent. Run commands from this folder.
 3. Choose the model with environment variables: `CLAIMS_LLM_PROVIDER` (`anthropic`, `gemini`, `fake`), `CLAIMS_LLM_MODEL`, `CLAIMS_LLM_TIMEOUT_SECONDS`, `CLAIMS_LLM_MAX_RETRIES`, `CLAIMS_LLM_MAX_OUTPUT_TOKENS`.
 4. Keys come only from the environment: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, and `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` for traces.
 
+Run the API (data lives in memory; free Gemini is used when you set the two model variables):
+
+```
+CLAIMS_LLM_PROVIDER=gemini CLAIMS_LLM_MODEL=gemini-3.1-flash-lite GEMINI_API_KEY=... \
+  uv run uvicorn claims_agent.api.main:create_default_app --factory --port 8000
+```
+
+Then open http://localhost:8000/docs. Every call except `/health` and `/accounts` needs the header `X-Account-Id: A01` (or A02 to A05). `CLAIMS_CORS_ORIGINS` lists the browser origins allowed to call it (default `http://localhost:3000`).
+
+Endpoints: `GET /claims`, `POST /claims/{id}/run-agent`, `GET /claims/{id}/events`, `GET /proposals`, `POST /proposals/{id}/approve` (send `amount` to modify), `POST /proposals/{id}/reject`.
+
 Layout (`src/claims_agent/`):
 - `config.py`: model settings from the environment, with the variable names and defaults as named constants.
 - `roles.py`, `tool_names.py`, `decisions.py`: enums for roles, tool names, decisions and approver roles, so no code compares against a bare string.
@@ -25,6 +36,8 @@ Layout (`src/claims_agent/`):
 - `claims/fraud_signals.py`: the fraud signal codes F1 to F4.
 - `tools/guarded_tools.py`: all tools wrapped by the gate for one signed-in caller.
 - `agent.py`, `prompts.py`: the LangChain agent (model + tools) and its instructions. No loop limits yet.
+- `accounts.py`, `claim_session.py`: the people who can sign in (from the sample adjusters table) and one agent run on one claim.
+- `api/`: the FastAPI app. `app.py` builds it, `main.py` starts it on the sample data, `auth.py` reads the `X-Account-Id` header (a development stand-in for Supabase Auth), `routes_*.py` hold the endpoints, `converters.py` and `schemas.py` the response shapes.
 - `gate/policy_gate.py`: rules G01 to G07 as one pure function.
 - `gate/outcomes.py`, `gate/limits.py`, `gate/tool_groups.py`: gate outcomes and rule ids, numeric limits, and tool groups.
 - `gate/claim_directory.py`: how the gate looks up a claim's assignment and fraud flag.
