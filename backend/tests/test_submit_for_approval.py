@@ -25,6 +25,7 @@ from claims_agent.tools.submit_for_approval import ALREADY_PENDING_STATUS, SUBMI
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "csv"
 MID_CLAIM = "CL-1002"  # payout 16,000,000, assigned to A01
+REJECTED_CLAIM = "CL-1064"  # incident after the policy ended (R01b), assigned to A01
 BIG_CLAIM = "CL-1006"  # payout 50,000,001, above the senior limit
 
 
@@ -72,8 +73,8 @@ def test_the_model_cannot_set_the_amount_or_the_approver():
 
 def test_a_rejection_proposal_carries_no_payout():
     tools, _, queue, _ = make_session(Identity("A01", Role.JUNIOR))
-    tools[ToolName.SUBMIT_FOR_APPROVAL].invoke(proposal(MID_CLAIM, ApprovalDecision.DENY, primary_rule="R05"))
-    assert queue.pending_for(MID_CLAIM).payout == 0
+    tools[ToolName.SUBMIT_FOR_APPROVAL].invoke(proposal(REJECTED_CLAIM, ApprovalDecision.DENY, primary_rule="R05"))
+    assert queue.pending_for(REJECTED_CLAIM).payout == 0
 
 
 def test_big_payout_cannot_go_to_an_adjuster():

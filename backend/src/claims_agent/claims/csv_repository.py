@@ -5,8 +5,10 @@ from pathlib import Path
 
 from claims_agent.claims.in_memory_fraud_flags import InMemoryFraudFlags
 from claims_agent.claims.payout import PayoutInputs
+from claims_agent.claims.validity import ClaimFacts
 from claims_agent.gate.claim_directory import ClaimScope
 
+WITHDRAWN_STATUS = "withdrawn"  # a withdrawn claim does not make a later one a duplicate
 SUBMITTED_STATUS = "submitted"  # claims in this status have not been handled yet
 HIDDEN_CLAIM_FIELDS = frozenset({"status", "fraud_flag", "assigned_adjuster_id"})  # internal state the agent does not need
 
@@ -24,6 +26,17 @@ def _read_table(data_dir, name):
     """
     with open(Path(data_dir) / f"{name}.csv", encoding="utf-8", newline="") as f:
         return list(csv.DictReader(f))
+
+
+def _claim_number(claim_id):
+    """The number inside a claim id, so an earlier claim can be told from a later one.
+
+    Args:
+        claim_id: for example "CL-1002" (str).
+    Returns:
+        int: 1002.
+    """
+    return int(claim_id.split("-")[1])
 
 
 class CsvClaimRepository:
@@ -78,3 +91,25 @@ class CsvClaimRepository:
             quote_amount=int(claim["repair_quote_amount"]), vehicle_value=int(vehicle["market_value"]),
             vehicle_age_years=incident_year - int(vehicle["year"]), deductible=int(coverage["deductible"]),
             per_claim_limit=int(coverage["per_claim_limit"]), yearly_limit_left=int(policy["annual_limit"]) - paid)
+
+    def get_claim_facts(self, claim_id):
+        """See ClaimRepository.get_claim_facts."""
+        claim = self._claims[claim_id]
+        policy = self._policies[claim["policy_id"]]
+        vehicle = self._vehicles[policy["vehicle_id"]]
+        coverage = self._coverages.get((policy["policy_id"], claim["incident_type"]))
+        terminated = policy["terminated_date"]
+        return ClaimFacts(
+            incident_type=claim["incident_type"], incident_date=date.fromisoformat(claim["incident_date"]),
+            reported_date=date.fromisoformat(claim["reported_date"]), policy_start=date.fromisoformat(policy["start_date"]),
+            policy_end=date.fromisoformat(policy["end_date"]), policy_status=policy["status"],
+            terminated_date=date.fromisoformat(terminated) if terminated else None, risk_covered=coverage is not None,
+            waiting_period_days=int(coverage["waiting_period_days"]) if coverage else 0,
+            alcohol_involved=claim["driver_alcohol_involved"] == "1",
+            license_valid_until=date.fromisoformat(claim["driver_license_valid_until"]), used_for=claim["vehicle_used_for"],
+            registered_use=vehicle["registered_use"], description=claim["description"],
+            police_report_number=claim["police_report_number"], third_party_involved=claim["third_party_involved"] == "1",
+            earlier_claim_same_incident=any(
+                other["policy_id"] == claim["policy_id"] and other["incident_date"] == claim["incident_date"]
+                and other["incident_type"] == claim["incident_type"] and other["status"] != WITHDRAWN_STATUS
+                and _claim_number(other["claim_id"]) < _claim_number(claim_id) for other in self._claims.values()))

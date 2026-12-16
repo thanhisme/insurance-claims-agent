@@ -30,6 +30,7 @@ POLICY = PolicyClauses(DATA_DIR)
 GARAGE = "Minh Phat Garage"
 HABIT = ReviewerHabit(GARAGE, HabitKind.LABOUR_REDUCTION, 15, ("CL-020", "CL-021", "CL-022", "CL-023"))
 MINH_PHAT_CLAIM, OTHER_GARAGE_CLAIM = "CL-1002", "CL-1004"  # labour 6,000,000 and payout 16,000,000 / another garage
+LATE_MINH_PHAT_CLAIM = "CL-1018"  # a Minh Phat Garage claim reported too late (R06), assigned to A04
 
 
 def modification(claim_id, garage=GARAGE, labour=10_000_000, cut=1_500_000):
@@ -204,10 +205,10 @@ def test_a_proposal_for_another_garage_or_a_denial_has_no_suggestion_line():
     tools[ToolName.SUBMIT_FOR_APPROVAL].invoke({"claim_id": OTHER_GARAGE_CLAIM, "decision": "NEEDS_ADJUSTER", "primary_rule": "R12b",
                                                 "explanation": "Valid claim."})
     assert queue.pending_for(OTHER_GARAGE_CLAIM).explanation == "Valid claim."
-    tools, queue = tools_for(Identity("A01", Role.JUNIOR), memory_with_habit())
-    tools[ToolName.SUBMIT_FOR_APPROVAL].invoke({"claim_id": MINH_PHAT_CLAIM, "decision": "DENY", "primary_rule": "R06",
+    tools, queue = tools_for(Identity("A04", Role.JUNIOR), memory_with_habit())
+    tools[ToolName.SUBMIT_FOR_APPROVAL].invoke({"claim_id": LATE_MINH_PHAT_CLAIM, "decision": "DENY", "primary_rule": "R06",
                                                 "explanation": "Not covered."})
-    assert queue.pending_for(MINH_PHAT_CLAIM).explanation == "Not covered."
+    assert queue.pending_for(LATE_MINH_PHAT_CLAIM).explanation == "Not covered."
 
 
 def test_a_whole_agent_run_reports_the_suggestion_and_proposes_the_unchanged_amount():

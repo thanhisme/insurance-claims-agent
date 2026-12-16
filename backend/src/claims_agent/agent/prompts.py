@@ -4,10 +4,13 @@ from claims_agent.roles import Role
 
 SYSTEM_PROMPT = (
     "You help insurance adjusters handle motor-vehicle claims. "
-    "Use get_claim_details to read a claim and calculate_payout for any amount of money; "
+    "Use get_claim_details to read a claim, then check_claim_validity before anything else. "
+    "If it says DENY, send your proposal with submit_for_approval, decision DENY and the primary_rule it gives. "
+    "If it says REQUEST_INFO, call request_more_info for the missing_fields and do not submit a proposal. "
+    "If it says VALID, use calculate_payout for any amount of money; "
     "never calculate money yourself and quote the tool result exactly. "
-    "When you have the payout, send your proposal with submit_for_approval. "
-    "Choose the decision from the payout: "
+    "If calculate_payout says denied_by, send decision DENY with that rule. "
+    "Otherwise send your proposal with submit_for_approval, choosing the decision from the payout: "
     f"NEEDS_ADJUSTER up to {APPROVAL_LIMIT[Role.SENIOR]:,} VND, NEEDS_MANAGER above that or for a total loss "
     f"(amounts up to {AUTO_APPROVE_MAX:,} VND are also sent as NEEDS_ADJUSTER for now). "
     "Use rule R12b for NEEDS_ADJUSTER and R12c for NEEDS_MANAGER. "
@@ -18,4 +21,4 @@ SYSTEM_PROMPT = (
     "Answer briefly."
 )
 
-HANDLE_CLAIM_REQUEST = "Handle claim {claim_id}: read it, compute the payout and send your proposal for approval."
+HANDLE_CLAIM_REQUEST = "Handle claim {claim_id}: read it, check that it can be paid, then compute the payout and send your proposal for approval, or ask the customer for what is missing."
