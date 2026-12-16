@@ -3,7 +3,7 @@ from enum import StrEnum
 
 
 class ToolName(StrEnum):
-    """Every tool the agent can call (docs/business-requirements.md lists what each one does)."""
+    """Every tool the claim agent or the Q&A assistant can call (docs/business-requirements.md lists the agent's)."""
 
     SEARCH_POLICY = "search_policy"
     SEARCH_PAST_CLAIMS = "search_past_claims"
@@ -19,3 +19,6 @@ class ToolName(StrEnum):
     UPDATE_CLAIM_STATUS = "update_claim_status"
     ISSUE_PAYMENT = "issue_payment"
     FLAG_FRAUD = "flag_fraud"
+    GET_DASHBOARD_FIGURES = "get_dashboard_figures"  # these three only read, for the Q&A assistant
+    GET_CLAIM_SUMMARY = "get_claim_summary"
+    FILTER_CLAIMS = "filter_claims"
