@@ -20,7 +20,8 @@ Layout (`src/claims_agent/`):
 - `tools/read_tools.py`: the read tools `get_claim_details` and `calculate_payout`.
 - `claims/audit_log.py`, `claims/in_memory_audit_log.py`: the audit trail (event types, event, where to write) and a list-backed version for development.
 - `tools/request_more_info.py`, `tools/flag_fraud.py`, `tools/submit_for_approval.py`: one write tool per file. `request_more_info` records an `info_requested` event (nothing is sent to the customer yet); `flag_fraud` sets the fraud flag and records an event, and is safe to repeat; `submit_for_approval` queues a proposal whose amount and approver are computed by code. `tools/clock.py` is the time source.
-- `claims/approval_queue.py`, `claims/in_memory_approval_queue.py`, `claims/approval_routing.py`: proposals waiting for a person, a list-backed version, and the rule that derives the approver role.
+- `claims/approval_queue.py`, `claims/in_memory_approval_queue.py`, `claims/approval_routing.py`: proposals waiting for a person (and their decisions), a list-backed version, and the rule that derives the approver role.
+- `claims/review_service.py`, `claims/review_decision.py`, `claims/review_errors.py`: the reviewer side. A person approves, rejects (with a reason) or modifies the amount of a waiting proposal; role, assignment and approval limit are checked, and each decision is recorded as a `human_decision` event. This is code for the interface, not a tool of the model.
 - `claims/fraud_signals.py`: the fraud signal codes F1 to F4.
 - `tools/guarded_tools.py`: all tools wrapped by the gate for one signed-in caller.
 - `agent.py`, `prompts.py`: the LangChain agent (model + tools) and its instructions. No loop limits yet.
