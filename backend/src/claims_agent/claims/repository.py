@@ -57,6 +57,17 @@ class ClaimRepository(Protocol):
             KeyError: if the claim or its policy does not exist.
         """
 
+    def get_customer_profile(self, claim_id):
+        """Return the customer behind a claim with the history of their other claims.
+
+        Args:
+            claim_id: for example "CL-1002" (str).
+        Returns:
+            CustomerProfile: with phone and national ID unmasked; the caller must mask them before showing.
+        Raises:
+            KeyError: if the claim, its policy or the customer does not exist.
+        """
+
 
 class ClaimWriter(Protocol):
     """Write access to the claim fields the agent's write tools change."""
