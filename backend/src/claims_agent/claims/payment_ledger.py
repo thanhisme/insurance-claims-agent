@@ -48,3 +48,10 @@ class PaymentLedger(Protocol):
         Returns:
             PaymentRecord or None: None when the claim has not been paid.
         """
+
+    def all_payments(self):
+        """Return every payment order.
+
+        Returns:
+            list[PaymentRecord]: in claim id order.
+        """

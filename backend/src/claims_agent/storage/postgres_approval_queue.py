@@ -13,6 +13,8 @@ INSERT_DECISION = ("INSERT INTO review_decisions (claim_id, outcome, reviewer_id
                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s::timestamp)")
 SELECT_LATEST_DECISION = ("SELECT claim_id, outcome, reviewer_id, reviewer_role, approved_amount, proposed_amount, reason, decided_at "
                           "FROM review_decisions WHERE claim_id = %s ORDER BY decision_id DESC LIMIT 1")
+SELECT_ALL_LATEST_DECISIONS = ("SELECT DISTINCT ON (claim_id) claim_id, outcome, reviewer_id, reviewer_role, approved_amount, proposed_amount, "
+                               "reason, decided_at FROM review_decisions ORDER BY claim_id, decision_id DESC")
 
 
 class PostgresApprovalQueue:
@@ -60,10 +62,25 @@ class PostgresApprovalQueue:
         """See ApprovalQueue.decision_for."""
         with self._database.connection() as connection:
             row = connection.execute(SELECT_LATEST_DECISION, (claim_id,)).fetchone()
-        if row is None:
-            return None
-        claim, outcome, reviewer, role, approved, proposed, reason, when = row
-        return ReviewDecision(claim, ReviewOutcome(outcome), reviewer, role, approved, proposed, reason, when.isoformat())
+        return None if row is None else _to_decision(row)
+
+    def latest_decisions(self):
+        """See ApprovalQueue.latest_decisions."""
+        with self._database.connection() as connection:
+            rows = connection.execute(SELECT_ALL_LATEST_DECISIONS).fetchall()
+        return {row[0]: _to_decision(row) for row in rows}
+
+
+def _to_decision(row):
+    """Turn a review_decisions row into a ReviewDecision.
+
+    Args:
+        row: claim_id, outcome, reviewer_id, reviewer_role, approved_amount, proposed_amount, reason, decided_at (tuple).
+    Returns:
+        ReviewDecision: with the time as an ISO string.
+    """
+    claim, outcome, reviewer, role, approved, proposed, reason, when = row
+    return ReviewDecision(claim, ReviewOutcome(outcome), reviewer, role, approved, proposed, reason, when.isoformat())
 
 
 def _to_request(row):

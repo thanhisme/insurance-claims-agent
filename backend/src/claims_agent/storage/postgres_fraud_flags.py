@@ -2,6 +2,7 @@
 
 INSERT_FLAG = "INSERT INTO fraud_flags (claim_id) VALUES (%s) ON CONFLICT (claim_id) DO NOTHING"
 SELECT_FLAG = "SELECT 1 FROM fraud_flags WHERE claim_id = %s"
+SELECT_ALL_FLAGS = "SELECT claim_id FROM fraud_flags"
 
 
 class PostgresFraudFlags:
@@ -23,3 +24,8 @@ class PostgresFraudFlags:
         """See FraudFlagStore.is_flagged."""
         with self._database.connection() as connection:
             return connection.execute(SELECT_FLAG, (claim_id,)).fetchone() is not None
+
+    def flagged_ids(self):
+        """See FraudFlagStore.flagged_ids."""
+        with self._database.connection() as connection:
+            return {row[0] for row in connection.execute(SELECT_ALL_FLAGS).fetchall()}

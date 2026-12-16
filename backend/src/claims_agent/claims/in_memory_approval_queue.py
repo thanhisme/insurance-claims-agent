@@ -30,3 +30,7 @@ class InMemoryApprovalQueue:
     def decision_for(self, claim_id):
         """See ApprovalQueue.decision_for."""
         return self._decisions.get(claim_id)
+
+    def latest_decisions(self):
+        """See ApprovalQueue.latest_decisions."""
+        return dict(self._decisions)

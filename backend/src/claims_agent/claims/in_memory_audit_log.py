@@ -20,3 +20,7 @@ class InMemoryAuditLog:
             list[AuditEvent]: in the order they were recorded; empty when there are none.
         """
         return [event for event in self.events if event.claim_id == claim_id]
+
+    def events_of_type(self, event_type):
+        """See AuditLog.events_of_type."""
+        return [event for event in self.events if event.event_type == event_type]

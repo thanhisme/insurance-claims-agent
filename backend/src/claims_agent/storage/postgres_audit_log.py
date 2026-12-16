@@ -3,6 +3,7 @@ from claims_agent.claims.audit_log import AuditEvent, EventType
 
 INSERT_EVENT = "INSERT INTO audit_events (claim_id, event_type, actor, occurred_at, detail) VALUES (%s, %s, %s, %s::timestamp, %s)"
 SELECT_EVENTS = "SELECT claim_id, event_type, actor, occurred_at, detail FROM audit_events WHERE claim_id = %s ORDER BY event_id"
+SELECT_EVENTS_OF_TYPE = "SELECT claim_id, event_type, actor, occurred_at, detail FROM audit_events WHERE event_type = %s ORDER BY event_id"
 
 
 class PostgresAuditLog:
@@ -24,4 +25,22 @@ class PostgresAuditLog:
         """See AuditLog.events_for."""
         with self._database.connection() as connection:
             rows = connection.execute(SELECT_EVENTS, (claim_id,)).fetchall()
-        return [AuditEvent(claim, EventType(kind), actor, when.isoformat(), detail) for claim, kind, actor, when, detail in rows]
+        return [_to_event(row) for row in rows]
+
+    def events_of_type(self, event_type):
+        """See AuditLog.events_of_type."""
+        with self._database.connection() as connection:
+            rows = connection.execute(SELECT_EVENTS_OF_TYPE, (str(event_type),)).fetchall()
+        return [_to_event(row) for row in rows]
+
+
+def _to_event(row):
+    """Turn an audit_events row into an AuditEvent.
+
+    Args:
+        row: claim_id, event_type, actor, occurred_at, detail (tuple).
+    Returns:
+        AuditEvent: with the time as an ISO string.
+    """
+    claim, kind, actor, when, detail = row
+    return AuditEvent(claim, EventType(kind), actor, when.isoformat(), detail)

@@ -4,11 +4,8 @@ from claims_agent.claims.review_decision import ReviewDecision, ReviewOutcome
 from claims_agent.claims.review_errors import ReviewError, ReviewErrorCode
 from claims_agent.decisions import ApprovalDecision
 from claims_agent.gate.limits import APPROVAL_LIMIT
-from claims_agent.gate.models import GateRequest
-from claims_agent.gate.outcomes import Outcome
-from claims_agent.gate.policy_gate import check_tool_call
+from claims_agent.gate.view_rule import may_view_claim
 from claims_agent.roles import REVIEWER_RANK
-from claims_agent.tool_names import ToolName
 from claims_agent.tools.clock import now_iso
 
 
@@ -103,10 +100,7 @@ class ReviewService:
 
     def _may_see(self, reviewer, claim_id):
         """Apply the assignment rule G04 to a person looking at a claim."""
-        scope = self.directory.get_scope(claim_id)
-        request = GateRequest(role=reviewer.role, tool=ToolName.GET_CLAIM_DETAILS, user_id=reviewer.user_id,
-                              assigned_to=scope.assigned_to)
-        return check_tool_call(request).outcome != Outcome.DENY
+        return may_view_claim(reviewer, self.directory.get_scope(claim_id).assigned_to)
 
     @staticmethod
     def _role_is_enough(reviewer, approver_role):
