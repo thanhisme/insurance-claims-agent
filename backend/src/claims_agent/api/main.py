@@ -11,6 +11,8 @@ from claims_agent.claims.policy_clauses import PolicyClauses
 from claims_agent.claims.review_service import ReviewService
 from claims_agent.config import load_llm_settings
 from claims_agent.llm.factory import build_chat_model
+from claims_agent.guardrails.description_scan import load_scanner
+from claims_agent.guardrails.nemo_rails import build_nemo_middleware, nemo_rails_enabled
 from claims_agent.memory.build_habit_memory import build_habit_memory
 from claims_agent.memory.settings import load_memory_settings
 from claims_agent.observability import build_trace_callbacks
@@ -26,7 +28,7 @@ DEFAULT_DATA_DIR = Path(__file__).resolve().parents[4] / "data" / "csv"
 def create_default_app():
     """Build the app on the sample CSV claims, with the model chosen by the CLAIMS_LLM_* variables and the storage
     chosen by CLAIMS_STORAGE (memory by default; postgres keeps state in Supabase), the
-    run caps by the CLAIMS_RUN_* variables the clause search by the CLAIMS_EMBEDDING_* variables and the reviewer-habit memory by CLAIMS_MEMORY.
+    run caps by the CLAIMS_RUN_* variables the clause search by the CLAIMS_EMBEDDING_* variables the reviewer-habit memory by CLAIMS_MEMORY and the NeMo rails by CLAIMS_NEMO_RAILS.
 
     Returns:
         FastAPI: ready to serve.
@@ -45,5 +47,6 @@ def create_default_app():
                      review_service=ReviewService(stores.approval_queue, stores.audit_log, stores.repository),
                      payment_service=PaymentService(stores.repository, stores.approval_queue, stores.payment_ledger, stores.audit_log),
                      accounts=load_accounts(data_dir), model_factory=lambda: build_chat_model(settings),
-                     trace_callbacks=build_trace_callbacks, policy=policy, clause_index=clause_index, habit_memory=habit_memory, run_limits=load_run_limits(), checkpointer=stores.checkpointer, database=stores.database)
+                     trace_callbacks=build_trace_callbacks, policy=policy, clause_index=clause_index, habit_memory=habit_memory,
+                     scanner=load_scanner(), rails=build_nemo_middleware() if nemo_rails_enabled() else None, run_limits=load_run_limits(), checkpointer=stores.checkpointer, database=stores.database)
     return create_app(state)

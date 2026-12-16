@@ -29,6 +29,8 @@ class AppState:
         policy: the clauses and rule links (PolicyClauses).
         clause_index: vector search over the clauses (ClauseIndex), None when the search is turned off.
         habit_memory: reviewer habits (HabitMemory), None when memory is off.
+        scanner: flags instructions and data requests in customer text (GuardrailScanner), None to skip it.
+        rails: guardrail middleware for messages and answers, None to skip it.
         run_limits: the caps of one agent run (RunLimits).
         database: the Postgres pool to close on shutdown (Database), None when everything is in memory.
     """
@@ -44,6 +46,8 @@ class AppState:
     policy: PolicyClauses = None
     clause_index: object = None
     habit_memory: object = None
+    scanner: object = None
+    rails: object = None
     run_limits: RunLimits = field(default_factory=RunLimits)
     checkpointer: object = None
     claim_locks: ClaimLocks = field(default_factory=ClaimLocks)

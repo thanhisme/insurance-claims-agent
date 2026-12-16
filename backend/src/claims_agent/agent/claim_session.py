@@ -40,7 +40,8 @@ class ClaimRunResult:
 
 
 def run_claim_agent(model, repository, audit_log, approval_queue, identity, claim_id, policy, clause_index=None, callbacks=(),
-                    limits=None, checkpointer=None, habit_memory=None):
+                    limits=None, checkpointer=None, habit_memory=None,
+                    scanner=None, rails=None):
     """Let the agent handle one claim; every tool call passes the gate for this person.
 
     The conversation is saved under the claim's thread when a checkpointer is given.
@@ -58,16 +59,19 @@ def run_claim_agent(model, repository, audit_log, approval_queue, identity, clai
         limits: the caps of this run (RunLimits or None). None means the defaults.
         checkpointer: where the claim's conversation is saved (LangGraph saver or None).
         habit_memory: reviewer habits (HabitMemory or None).
+        scanner: flags instructions and data requests in the customer's description (GuardrailScanner or None).
+        rails: guardrail middleware for messages and answers (or None).
     Returns:
         ClaimRunResult: the final answer, the tool calls and, if a cap ended the run, which one.
     """
     return ask_about_claim(model, repository, audit_log, approval_queue, identity, claim_id,
                            HANDLE_CLAIM_REQUEST.format(claim_id=claim_id), policy, clause_index, callbacks, limits,
-                           checkpointer, habit_memory)
+                           checkpointer, habit_memory, scanner, rails)
 
 
 def ask_about_claim(model, repository, audit_log, approval_queue, identity, claim_id, question, policy, clause_index=None,
-                    callbacks=(), limits=None, checkpointer=None, habit_memory=None):
+                    callbacks=(), limits=None, checkpointer=None, habit_memory=None,
+                    scanner=None, rails=None):
     """Put a message to the agent in the conversation of one claim; every tool call passes the gate for this person.
 
     Args:
@@ -84,11 +88,14 @@ def ask_about_claim(model, repository, audit_log, approval_queue, identity, clai
         limits: the caps of this run (RunLimits or None). None means the defaults.
         checkpointer: where the claim's conversation is saved (LangGraph saver or None). None keeps nothing.
         habit_memory: reviewer habits (HabitMemory or None). None means no suggestions.
+        scanner: flags instructions and data requests in the customer's description (GuardrailScanner or None).
+        rails: guardrail middleware for messages and answers (or None).
     Returns:
         ClaimRunResult: the answer, the tool calls of this message only, and which cap ended the run if one did.
     """
-    tools, _ = build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index, habit_memory)
-    agent = build_agent(model, tools, limits=limits, checkpointer=checkpointer)
+    tools, _ = build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index, habit_memory,
+                                  scanner)
+    agent = build_agent(model, tools, limits=limits, checkpointer=checkpointer, rails=rails)
     thread_id = thread_id_for_claim(claim_id) if checkpointer is not None else None
     reply = ask_agent(agent, question, callbacks, thread_id)
     return ClaimRunResult(reply["answer"], _tool_call_records(reply["run_messages"]), reply["stop_reason"])
