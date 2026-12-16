@@ -50,3 +50,24 @@ export type Decision = {
 };
 
 export type AuditEvent = { event_type: string; actor: string; occurred_at: string; detail: string };
+
+export type ClaimStatus =
+  | "submitted"
+  | "waiting_approval"
+  | "approved_unpaid"
+  | "paid"
+  | "rejected"
+  | "fraud_review"
+  | "withdrawn";
+
+export type Dashboard = {
+  status_counts: Record<ClaimStatus, number>;
+  decided: number;
+  auto_approved: number;
+  approved_by_person: number;
+  rejected: number;
+  modified_share: number | null;
+  average_days_to_decision: number | null;
+  guardrail_flags: number;
+  queue: { claim_id: string; decision: string; payout: number; approver_role: string; waiting_seconds: number }[];
+};

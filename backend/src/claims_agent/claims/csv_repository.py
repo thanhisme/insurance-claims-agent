@@ -3,6 +3,7 @@ import csv
 from datetime import date
 from pathlib import Path
 
+from claims_agent.claims.claim_overview import ClaimOverview, PastDecision
 from claims_agent.claims.in_memory_fraud_flags import InMemoryFraudFlags
 from claims_agent.claims.customer_profile import CustomerProfile, PastClaim, RECENT_CLAIMS_SHOWN
 from claims_agent.claims.fraud_signals import FraudFacts, PAID_CLAIMS_WINDOW_DAYS
@@ -48,7 +49,7 @@ class CsvClaimRepository:
     """Loads the tables once and answers lookups from memory.
 
     Args:
-        data_dir: folder holding claims.csv, policies.csv, vehicles.csv, policy_coverages.csv, claim_payments.csv and customers.csv (Path or str).
+        data_dir: folder holding claims.csv, policies.csv, vehicles.csv, policy_coverages.csv, claim_payments.csv, claim_decisions.csv and customers.csv (Path or str).
         fraud_flags: where flags added by the system are kept (FraudFlagStore); defaults to a store in memory.
     Raises:
         FileNotFoundError: if a table is missing.
@@ -60,6 +61,7 @@ class CsvClaimRepository:
         self._vehicles = {row["vehicle_id"]: row for row in _read_table(data_dir, "vehicles")}
         self._coverages = {(row["policy_id"], row["coverage_type"]): row for row in _read_table(data_dir, "policy_coverages")}
         self._payments = _read_table(data_dir, "claim_payments")
+        self._decisions = _read_table(data_dir, "claim_decisions")
         self._customers = {row["customer_id"]: row for row in _read_table(data_dir, "customers")}
         self._fraud_flags = fraud_flags if fraud_flags is not None else InMemoryFraudFlags()  # the CSV files are never edited
 
@@ -71,6 +73,18 @@ class CsvClaimRepository:
     def list_submitted_claims(self):
         """See ClaimRepository.list_submitted_claims."""
         return [self.get_claim(claim_id) for claim_id, row in sorted(self._claims.items()) if row["status"] == SUBMITTED_STATUS]
+
+    def claim_overviews(self):
+        """See ClaimRepository.claim_overviews."""
+        added = self._fraud_flags.flagged_ids()
+        return [ClaimOverview(claim_id, row["status"], row["fraud_flag"] == "1" or claim_id in added,
+                              row["assigned_adjuster_id"] or None, date.fromisoformat(row["reported_date"]))
+                for claim_id, row in sorted(self._claims.items())]
+
+    def past_decisions(self):
+        """See ClaimRepository.past_decisions."""
+        return [PastDecision(row["claim_id"], row["decided_by"], row["decision"], date.fromisoformat(row["decided_at"][:10]))
+                for row in self._decisions]
 
     def get_scope(self, claim_id):
         """See ClaimDirectory.get_scope: who the claim is assigned to and whether it is flagged as fraud."""

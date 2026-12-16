@@ -1,5 +1,5 @@
 """Convert domain objects to the API's response shapes."""
-from claims_agent.api.schemas import DecisionOut, PaymentOut, ProposalOut
+from claims_agent.api.schemas import DashboardOut, DecisionOut, PaymentOut, ProposalOut, WaitingProposalOut
 
 
 def proposal_out(request):
@@ -32,3 +32,23 @@ def decision_out(decision, payment=None):
                        approved_amount=decision.approved_amount, proposed_amount=decision.proposed_amount,
                        modified=decision.modified, reason=decision.reason, decided_at=decision.decided_at,
                        payment=payment_out)
+
+
+def dashboard_out(summary):
+    """Convert the dashboard figures to their API shape.
+
+    Args:
+        summary: the figures (DashboardSummary).
+    Returns:
+        DashboardOut.
+    """
+    queue = [WaitingProposalOut(claim_id=item.request.claim_id, decision=item.request.decision, payout=item.request.payout,
+                                approver_role=item.request.approver_role, waiting_seconds=item.waiting_seconds)
+             for item in summary.queue]
+    decisions = summary.decisions
+    return DashboardOut(status_counts={str(status): count for status, count in summary.status_counts.items()},
+                        decided=decisions.total, auto_approved=decisions.auto_approved,
+                        approved_by_person=decisions.approved_by_person, rejected=decisions.rejected,
+                        modified_share=decisions.modified_share,
+                        average_days_to_decision=summary.average_days_to_decision,
+                        guardrail_flags=summary.guardrail_flags, queue=queue)

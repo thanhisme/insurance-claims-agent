@@ -76,3 +76,10 @@ class ApprovalQueue(Protocol):
         Returns:
             ReviewDecision or None: None when no decision was made.
         """
+
+    def latest_decisions(self):
+        """Return the latest decision of every claim that has one.
+
+        Returns:
+            dict[str, ReviewDecision]: by claim id.
+        """

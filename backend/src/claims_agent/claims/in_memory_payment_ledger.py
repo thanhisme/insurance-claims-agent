@@ -21,3 +21,8 @@ class InMemoryPaymentLedger:
     def payment_for(self, claim_id):
         """See PaymentLedger.payment_for."""
         return self._payments.get(claim_id)
+
+    def all_payments(self):
+        """See PaymentLedger.all_payments."""
+        with self._lock:
+            return [self._payments[claim_id] for claim_id in sorted(self._payments)]

@@ -69,6 +69,21 @@ class ClaimRepository(Protocol):
         """
 
 
+    def claim_overviews(self):
+        """Return the bookkeeping facts of every claim, for the dashboard.
+
+        Returns:
+            list[ClaimOverview]: one per claim, in id order.
+        """
+
+    def past_decisions(self):
+        """Return the decisions recorded in the sample tables.
+
+        Returns:
+            list[PastDecision]: in table order.
+        """
+
+
 class ClaimWriter(Protocol):
     """Write access to the claim fields the agent's write tools change."""
 

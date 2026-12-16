@@ -55,3 +55,12 @@ class AuditLog(Protocol):
         Returns:
             list[AuditEvent]: in the order they were recorded; empty when there are none.
         """
+
+    def events_of_type(self, event_type):
+        """Return every event of one kind, over all claims.
+
+        Args:
+            event_type: the kind (EventType).
+        Returns:
+            list[AuditEvent]: in the order they were recorded.
+        """

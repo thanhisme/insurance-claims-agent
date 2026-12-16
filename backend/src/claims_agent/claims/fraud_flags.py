@@ -20,3 +20,10 @@ class FraudFlagStore(Protocol):
         Returns:
             bool: True when it was flagged.
         """
+
+    def flagged_ids(self):
+        """Return every claim the system flagged.
+
+        Returns:
+            set[str]: claim ids.
+        """

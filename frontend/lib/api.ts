@@ -1,4 +1,4 @@
-import type { Account, AuditEvent, ClaimSummary, Decision, Proposal } from "./types";
+import type { Account, AuditEvent, ClaimSummary, Dashboard, Decision, Proposal } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const ACCOUNT_HEADER = "X-Account-Id";
@@ -62,6 +62,7 @@ export async function openRunStream(accountId: string, claimId: string, signal: 
 
 export const listAccounts = () => call<Account[]>("/accounts");
 export const listClaims = (account: string) => call<ClaimSummary[]>("/claims", account);
+export const getDashboard = (account: string) => call<Dashboard>("/dashboard", account);
 export const listProposals = (account: string) => call<Proposal[]>("/proposals", account);
 export const listEvents = (account: string, claimId: string) => call<AuditEvent[]>(`/claims/${claimId}/events`, account);
 export const approve = (account: string, claimId: string, amount?: number) =>

@@ -104,6 +104,13 @@ def test_audit_events_come_back_in_order_per_claim(audit_log):
     assert audit_log.events_for("CL-9") == []
 
 
+def test_events_of_one_type_are_listed_over_all_claims(audit_log):
+    for claim_id, kind in (("CL-2", EventType.GUARDRAIL_FLAGGED), ("CL-1", EventType.HUMAN_DECISION), ("CL-1", EventType.GUARDRAIL_FLAGGED)):
+        audit_log.record(AuditEvent(claim_id, kind, "A01", TIME, "x"))
+    assert [e.claim_id for e in audit_log.events_of_type(EventType.GUARDRAIL_FLAGGED)] == ["CL-2", "CL-1"]
+    assert audit_log.events_of_type(EventType.WITHDRAWN) == []
+
+
 # approval queue
 
 def test_a_submitted_proposal_is_found_and_listed_in_submit_order(queue):
@@ -148,6 +155,14 @@ def test_the_latest_decision_of_a_claim_counts(queue):
     assert queue.decision_for("CL-1002").outcome == ReviewOutcome.APPROVED and queue.decision_for("CL-1002").approved_amount == 12_000_000
 
 
+def test_the_latest_decision_of_every_claim_comes_in_one_read(queue):
+    assert queue.latest_decisions() == {}
+    for claim_id, amount in (("CL-1002", 1), ("CL-1003", 2), ("CL-1002", 3)):
+        queue.submit(proposal(claim_id))
+        queue.resolve(claim_id, decision(claim_id, amount=amount))
+    assert {claim: d.approved_amount for claim, d in queue.latest_decisions().items()} == {"CL-1002": 3, "CL-1003": 2}
+
+
 # payment ledger
 
 def test_a_payment_is_stored_once(ledger):
@@ -172,6 +187,12 @@ def test_many_payments_at_once_pay_exactly_one(ledger):
         assert list(pool.map(attempt, range(12))).count(True) == 1
 
 
+def test_all_payments_come_in_claim_order(ledger):
+    for claim_id in ("CL-2", "CL-1"):
+        ledger.issue(PaymentRecord(claim_id, 5, "A01", "SYSTEM", TIME))
+    assert [p.claim_id for p in ledger.all_payments()] == ["CL-1", "CL-2"]
+
+
 # fraud flags
 
 def test_flagging_is_remembered_and_repeating_it_changes_nothing(fraud_flags):
@@ -179,6 +200,12 @@ def test_flagging_is_remembered_and_repeating_it_changes_nothing(fraud_flags):
     fraud_flags.flag("CL-1061")
     fraud_flags.flag("CL-1061")
     assert fraud_flags.is_flagged("CL-1061") and not fraud_flags.is_flagged("CL-1")
+
+
+def test_all_flagged_claims_come_in_one_read(fraud_flags):
+    fraud_flags.flag("CL-1061")
+    fraud_flags.flag("CL-1002")
+    assert fraud_flags.flagged_ids() == {"CL-1061", "CL-1002"}
 
 
 # state survives a restart (a new connection pool on the same schema)

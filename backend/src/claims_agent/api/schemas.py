@@ -121,3 +121,27 @@ class EventOut(BaseModel):
     actor: str
     occurred_at: str
     detail: str
+
+
+class WaitingProposalOut(BaseModel):
+    """A proposal in the person's queue."""
+
+    claim_id: str
+    decision: str
+    payout: int
+    approver_role: str
+    waiting_seconds: int
+
+
+class DashboardOut(BaseModel):
+    """The figures of the operations dashboard, over the claims the caller may see."""
+
+    status_counts: dict[str, int]
+    decided: int
+    auto_approved: int
+    approved_by_person: int
+    rejected: int
+    modified_share: Optional[float]  # of the decisions made by people; None before any
+    average_days_to_decision: Optional[float]  # past decisions of the sample data only
+    guardrail_flags: int
+    queue: list[WaitingProposalOut]

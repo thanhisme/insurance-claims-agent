@@ -14,3 +14,7 @@ class InMemoryFraudFlags:
     def is_flagged(self, claim_id):
         """See FraudFlagStore.is_flagged."""
         return claim_id in self._flagged
+
+    def flagged_ids(self):
+        """See FraudFlagStore.flagged_ids."""
+        return set(self._flagged)
