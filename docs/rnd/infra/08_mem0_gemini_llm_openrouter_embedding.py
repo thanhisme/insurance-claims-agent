@@ -2,7 +2,7 @@
 
 Configuration: Gemini for the Mem0 LLM, OpenRouter for the embeddings.
 Questions: does Mem0 work with an OpenRouter embedder; does a 2048-dimension vector (above the 2,000-dimension limit of
-the HNSW index on the vector type) store and search correctly with the index off; are memories extracted from Vietnamese
+the HNSW index on the vector type) store and search correctly with the index off; are memories extracted from a conversation
 correct; are users separated by user_id. An earlier run with free OpenRouter chat models as the Mem0 LLM failed with
 HTTP 429 from the upstream provider (two models tried), which is why the LLM stays on Gemini.
 Stops early if fewer than MIN_FREE_REQUESTS free OpenRouter requests are left today.
@@ -35,7 +35,7 @@ MIN_FREE_REQUESTS = 15  # this experiment uses about 8 requests
 
 
 def main():
-    """Add a Vietnamese memory through Mem0, search it back, check user separation, then clean up."""
+    """Add a memory through Mem0, search it back, check user separation, then clean up."""
     url = require_env("SUPABASE_DB_URL")
     gemini_key, openrouter_key = require_env("GEMINI_API_KEY"), require_env("OPENROUTER_API_KEY")
     report = Report(f"Mem0 + Gemini LLM ({LLM_MODEL}) + OpenRouter embeddings ({EMBEDDING_MODEL}) + pgvector on Supabase")
@@ -64,7 +64,7 @@ def main():
         memory = Memory.from_config(config)
         s["detail"] = "done"
 
-    with report.step("add(): extract a fact from a Vietnamese conversation") as s:
+    with report.step("add(): extract a fact from a conversation") as s:
         messages = load_samples()["memory_conversation"]
         added = retry(lambda: memory.add(messages, user_id="adjuster-lan"))
         results = added.get("results", []) if isinstance(added, dict) else added

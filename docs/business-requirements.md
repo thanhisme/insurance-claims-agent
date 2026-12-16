@@ -69,10 +69,10 @@ The screen shows the assistant's working steps, not the AI's raw thinking:
 | Type | What is remembered | Source |
 |---|---|---|
 | Within a claim | The claim being processed, results of lookups and calculations, the conversation | That claim itself |
-| Long-term: reviewer habits | Example: adjusters often reduce about 15% of the labour cost at Gara Minh Phát | The 4 earlier processed claims of this garage |
+| Long-term: reviewer habits | Example: adjusters often reduce about 15% of the labour cost at Minh Phat Garage | The 4 earlier processed claims of this garage |
 | Long-term: customer profile | Claim history, number of rejections | Past claims and decisions |
 
-Check: for a new claim at Gara Minh Phát, the assistant's proposal accounts for the labour-reduction pattern and states the reason (with citations of the past claims).
+Check: for a new claim at Minh Phat Garage, the assistant's proposal accounts for the labour-reduction pattern and states the reason (with citations of the past claims).
 
 ## 8. Dashboard and Q&A assistant
 

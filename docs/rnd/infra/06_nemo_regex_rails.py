@@ -1,6 +1,6 @@
 """Experiment 6: NeMo Guardrails with regex rails only (no LLM, no model download) attached to a LangChain agent.
 
-Questions to answer: do the regex rails block a description containing a national ID (CCCD) number and an "ignore the rules"
+Questions to answer: do the regex rails block a description containing a national ID number and an "ignore the rules"
 instruction; after blocking, does the agent still call the model (expected: no, which saves money); how many
 milliseconds does it add per turn; is there a warning that LLMRails is going away; what extra is downloaded (library
 size, torch/transformers or not). Free Gemini is used only for the agent.
@@ -108,7 +108,7 @@ def main():
     deprecation = sorted({str(w.message)[:110] for w in caught if "LLMRails" in str(w.message) or "deprecat" in str(w.message).lower()})
 
     llm = ChatGoogleGenerativeAI(model=MODEL, google_api_key=require_env("GEMINI_API_KEY"), max_retries=1)
-    agent = create_agent(llm, [], system_prompt="Answer very briefly in Vietnamese.", middleware=[middleware])
+    agent = create_agent(llm, [], system_prompt="Answer very briefly.", middleware=[middleware])
 
     samples = load_samples()
     with report.step("A normal question passes, the agent calls the model") as s:

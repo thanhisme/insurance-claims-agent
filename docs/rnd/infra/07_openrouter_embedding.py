@@ -1,7 +1,7 @@
 """Experiment 7: OpenRouter free embeddings in place of Gemini, measuring clause lookup against BM25 and Gemini.
 
 Questions to answer: can the two `nvidia/nemotron-3.5-embed-*:free` models be called; do they work when the provider is forbidden
-from storing data (`data_collection: deny`); how many dimensions; how often Vietnamese lookup finds the right clause (top 3, top 5,
+from storing data (`data_collection: deny`); how many dimensions; how often the lookup finds the right clause (top 3, top 5,
 scored like the BM25 lookup in clause_retrieval_eval.py); how many free requests are left today (at most 50 if fewer than 10 credits were ever bought).
 Uses a cache so reruns cost no extra requests. Only sends fake clauses and fake claim descriptions.
 Run: python 07_openrouter_embedding.py   (needs OPENROUTER_API_KEY; add -v for detailed errors)

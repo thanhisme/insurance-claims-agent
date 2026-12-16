@@ -50,7 +50,7 @@ def proposal(claim_id, decision=ApprovalDecision.NEEDS_ADJUSTER, **extra):
     Returns:
         dict: the call arguments.
     """
-    return {"claim_id": claim_id, "decision": decision, "primary_rule": "R12b", "explanation": "Hồ sơ hợp lệ.",
+    return {"claim_id": claim_id, "decision": decision, "primary_rule": "R12b", "explanation": "Valid claim.",
             "clause_refs": ["DK-1.1"], **extra}
 
 
@@ -118,7 +118,7 @@ def test_derived_approver_matches_the_eval_ground_truth(row):
 def test_second_submission_does_not_create_a_second_proposal():
     tools, log, queue, _ = make_session(Identity("A01", Role.JUNIOR))
     tools[ToolName.SUBMIT_FOR_APPROVAL].invoke(proposal(MID_CLAIM))
-    again = tools[ToolName.SUBMIT_FOR_APPROVAL].invoke(proposal(MID_CLAIM, explanation="Khác."))
+    again = tools[ToolName.SUBMIT_FOR_APPROVAL].invoke(proposal(MID_CLAIM, explanation="Different."))
     assert again["status"] == ALREADY_PENDING_STATUS and len(queue.all_pending()) == 1 and len(log.events) == 1
 
 
@@ -148,8 +148,8 @@ def test_agent_submits_after_calculating_the_payout():
     model = ScriptedChatModel(replies=[
         tool_call_reply(ToolName.CALCULATE_PAYOUT, {"claim_id": MID_CLAIM}),
         tool_call_reply(ToolName.SUBMIT_FOR_APPROVAL, proposal(MID_CLAIM, "NEEDS_ADJUSTER")),
-        AIMessage(content="Đã gửi đề xuất cho adjuster."),
+        AIMessage(content="The proposal was sent to the adjuster."),
     ])
-    result = ask_agent(build_agent(model, list(tools.values())), "Xử lý claim CL-1002")
+    result = ask_agent(build_agent(model, list(tools.values())), "Handle claim CL-1002")
     last_tool_output = json.loads([m for m in result["messages"] if isinstance(m, ToolMessage)][-1].content)
     assert last_tool_output["status"] == SUBMITTED_STATUS and queue.pending_for(MID_CLAIM).payout == 16_000_000

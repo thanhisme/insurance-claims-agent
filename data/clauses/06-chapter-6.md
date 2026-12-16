@@ -1,22 +1,22 @@
-# Chương 6 - Cách tính bồi thường
+# Chapter 6 - Payout calculation
 
-## DK-6.1 Công thức tính
+## DK-6.1 Calculation formula
 
-Số tiền đền = tiền phụ tùng sau khấu hao + tiền công thợ - mức miễn thường, sau đó áp hạn mức mỗi claim và hạn mức năm còn lại. Tổn thất toàn bộ tính theo DK-6.3.
+Payout = parts amount after depreciation + labor amount - deductible, then apply the per-claim limit and the remaining yearly limit. A total loss is calculated under DK-6.3.
 
-## DK-6.2 Khấu hao phụ tùng
+## DK-6.2 Parts depreciation
 
-Tiền phụ tùng bị khấu hao theo tuổi xe (năm sự cố trừ năm sản xuất): 0-2 tuổi 0%, 3-5 tuổi 10%, 6-9 tuổi 20%, từ 10 tuổi trở lên 30%. Tiền công thợ không khấu hao.
+The parts amount is depreciated by vehicle age (incident year minus manufacture year): 0-2 years 0%, 3-5 years 10%, 6-9 years 20%, 10 years or more 30%. The labor amount is not depreciated.
 
-## DK-6.3 Tổn thất toàn bộ
+## DK-6.3 Total loss
 
-Khi báo giá sửa chữa vượt 70% giá trị xe (đúng 70% chưa tính), xe được xem là tổn thất toàn bộ. Số tiền đền bằng giá trị xe trừ mức miễn thường và không áp hạn mức mỗi claim. Claim tổn thất toàn bộ luôn do manager duyệt.
+When the repair quote exceeds 70% of the vehicle value (exactly 70% does not count), the vehicle is treated as a total loss. The payout equals the vehicle value minus the deductible and the per-claim limit does not apply. A total-loss claim is always approved by a manager.
 
-## DK-6.4 Hạn mức mỗi claim
+## DK-6.4 Per-claim limit
 
-Số tiền đền cho một claim sửa chữa không vượt hạn mức mỗi claim của rủi ro đó. Phần vượt bị cắt.
+The payout for one repair claim does not exceed the per-claim limit of that risk. The excess is cut.
 
-## DK-6.5 Hạn mức năm
+## DK-6.5 Yearly limit
 
-Tổng số tiền đã chi trong thời hạn hợp đồng cộng claim mới không vượt hạn mức năm. Nếu chỉ còn một phần hạn mức thì đền phần còn lại; nếu đã hết thì từ chối.
+The total already paid during the policy term plus the new claim does not exceed the yearly limit. If only part of the limit remains, the remainder is paid; if it is used up, the claim is rejected.
 

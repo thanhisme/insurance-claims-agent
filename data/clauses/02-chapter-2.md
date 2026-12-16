@@ -1,18 +1,18 @@
-# Chương 2 - Hiệu lực hợp đồng
+# Chapter 2 - Policy validity
 
-## DK-2.1 Thời hạn hiệu lực
+## DK-2.1 Period of validity
 
-Bảo hiểm có hiệu lực từ ngày bắt đầu đến hết ngày kết thúc, tính cả hai ngày. Sự cố xảy ra trước ngày bắt đầu hoặc sau ngày kết thúc không được bảo hiểm, trừ trường hợp ân hạn ở DK-2.2.
+Cover is in force from the start date to the end of the end date, both days included. An incident before the start date or after the end date is not covered, except for the grace period in DK-2.2.
 
-## DK-2.2 Ân hạn gia hạn
+## DK-2.2 Renewal grace period
 
-Hợp đồng đang ở trạng thái ân hạn (grace) vẫn được bảo hiểm tối đa 15 ngày sau ngày kết thúc để khách hoàn tất gia hạn. Hết ngày thứ 15 mà chưa gia hạn thì hợp đồng không còn hiệu lực. Hợp đồng đã hết hạn (expired) và không ở trạng thái ân hạn thì không có thời gian ân hạn.
+A policy in the grace status remains covered for up to 15 days after the end date so the customer can finish the renewal. If the policy is not renewed by the end of day 15, it is no longer in force. A policy that has expired and is not in the grace status has no grace period.
 
-## DK-2.3 Ngừng hợp đồng do không đóng phí
+## DK-2.3 Lapse for unpaid premium
 
-Khi hợp đồng bị ngừng do không đóng phí (lapsed), bảo hiểm chấm dứt kể từ ngày ngừng, tính cả ngày đó. Sự cố xảy ra trước ngày ngừng vẫn được xem xét bình thường.
+When a policy has lapsed for unpaid premium, cover ends from the lapse date, that day included. An incident before the lapse date is still considered normally.
 
-## DK-2.4 Hủy hợp đồng
+## DK-2.4 Cancellation
 
-Khi hợp đồng đã hủy (cancelled), bảo hiểm chấm dứt kể từ ngày hủy. Sự cố xảy ra từ ngày hủy trở đi không được bảo hiểm.
+When a policy has been cancelled, cover ends from the cancellation date. An incident from the cancellation date onward is not covered.
 

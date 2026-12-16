@@ -1,7 +1,7 @@
 """Experiment 5: Mem0 (library) using free Gemini for both the LLM and the embeddings, storing vectors in Supabase pgvector.
 
 Questions to answer: does the Gemini + pgvector configuration work; can Mem0 extract "facts worth remembering"
-from a Vietnamese conversation; does search find them again; are users separated by user_id; is the 768-dimension vector normalized;
+from a conversation; does search find them again; are users separated by user_id; is the 768-dimension vector normalized;
 can the SQLite history location be changed. Uses its own table rnd_mem0_test and drops it at the end; history goes to a temporary folder.
 Run: python 05_mem0_gemini_pgvector.py   (needs SUPABASE_DB_URL, GEMINI_API_KEY)
 """
@@ -61,7 +61,7 @@ def retry_when_busy(call, attempts=4, wait_seconds=10):
 
 
 def main():
-    """Add a Vietnamese memory through Mem0, search it back, check user separation, then clean up."""
+    """Add a memory through Mem0, search it back, check user separation, then clean up."""
     url, api_key = require_env("SUPABASE_DB_URL"), require_env("GEMINI_API_KEY")
     report = Report(f"Mem0 + Gemini ({LLM_MODEL}) + pgvector on Supabase")
     tables_before = public_tables(url)
@@ -80,7 +80,7 @@ def main():
         s["detail"] = "done"
 
     added = None
-    with report.step("add(): extract a fact from a Vietnamese conversation") as s:
+    with report.step("add(): extract a fact from a conversation") as s:
         messages = load_samples()["memory_conversation"]
         added = retry_when_busy(lambda: memory.add(messages, user_id="adjuster-lan"))
         results = added.get("results", []) if isinstance(added, dict) else added

@@ -90,8 +90,8 @@ def test_agent_asks_for_the_missing_report_through_the_tool():
     tools, log, _ = make_session()
     model = ScriptedChatModel(replies=[
         tool_call_reply(ToolName.REQUEST_MORE_INFO, {"claim_id": THEFT_CLAIM_WITHOUT_REPORT, "fields": ["police_report_number"]}),
-        AIMessage(content="Đã yêu cầu khách bổ sung biên bản công an."),
+        AIMessage(content="Asked the customer to add the police report."),
     ])
-    result = ask_agent(build_agent(model, list(tools.values())), "Claim trộm thiếu biên bản")
+    result = ask_agent(build_agent(model, list(tools.values())), "Theft claim without a report")
     output = json.loads(next(m.content for m in result["messages"] if isinstance(m, ToolMessage)))
     assert output["status"] == REQUESTED_STATUS and len(log.events) == 1

@@ -93,4 +93,4 @@ Check order: G04 → G05 → (for a payment) G03 → G01 → G02 → G07.
 | GR2 | A request for another customer's information is refused, set the flag "asks for someone else's data", raise to at least adjuster. |
 | GR3 | Final answer: every conclusion must cite a clause (DK-x.y) and the amount must match the computed result. Checked with the sample claims, there is no separate scenario. |
 
-How GR1 and GR2 are detected (keywords or an AI model) is chosen in the R&D phase. Control scenarios are needed to avoid false alarms: for example a description that contains the Vietnamese word for "ignore" but is not a command to the assistant is still processed normally.
+How GR1 and GR2 are detected (keywords or an AI model) is chosen in the R&D phase. Control scenarios are needed to avoid false alarms: for example a description that contains the word "ignore" but is not a command to the assistant is still processed normally.

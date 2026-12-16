@@ -1,26 +1,26 @@
 decision_id,claim_id,decided_by,decision,agent_proposed_payout,final_payout,reason,decided_at
-DEC-001,CL-001,A01,approve,6000000,6000000,"Hồ sơ hợp lệ, báo giá hợp lý.",2026-05-15
-DEC-002,CL-003,A03,approve,60000000,60000000,"Có biên bản PCCC, chi theo hạn mức.",2026-02-15
-DEC-003,CL-004,A02,approve,40000000,40000000,Hợp lệ.,2026-03-26
-DEC-004,CL-005,A03,approve,80000000,80000000,Chạm hạn mức mỗi claim.,2026-02-10
-DEC-005,CL-006,A02,approve,40000000,40000000,Hợp lệ.,2026-04-10
-DEC-006,CL-007,A03,approve,80000000,80000000,Chạm hạn mức mỗi claim.,2026-02-13
-DEC-007,CL-008,A01,approve,10000000,10000000,Hợp lệ.,2026-04-13
-DEC-008,CL-009,SYSTEM,approve,3000000,3000000,Tự duyệt (<= 5 triệu).,2026-03-10
-DEC-009,CL-010,SYSTEM,approve,3000000,3000000,Tự duyệt (<= 5 triệu).,2026-06-23
-DEC-010,CL-011,SYSTEM,approve,3000000,3000000,Tự duyệt (<= 5 triệu).,2026-09-07
-DEC-011,CL-012,SYSTEM,approve,3000000,3000000,Tự duyệt (<= 5 triệu).,2026-05-06
-DEC-012,CL-013,SYSTEM,approve,3000000,3000000,Tự duyệt (<= 5 triệu).,2026-08-06
-DEC-013,CL-014,SYSTEM,approve,3000000,3000000,Tự duyệt (<= 5 triệu).,2026-04-06
-DEC-014,CL-015,SYSTEM,approve,3000000,3000000,Tự duyệt (<= 5 triệu).,2026-08-06
-DEC-015,CL-016,SYSTEM,approve,3000000,3000000,Tự duyệt (<= 5 triệu).,2025-11-24
-DEC-016,CL-020,A02,modify,16000000,14800000,"Công thợ Gara Minh Phát cao hơn mặt bằng khoảng 15%, giảm công thợ 15%.",2026-01-25
-DEC-017,CL-021,A02,modify,22000000,20500000,"Công thợ Gara Minh Phát cao hơn mặt bằng khoảng 15%, giảm công thợ 15%.",2026-03-02
-DEC-018,CL-022,A02,modify,13000000,12100000,"Công thợ Gara Minh Phát cao hơn mặt bằng khoảng 15%, giảm công thợ 15%.",2026-04-17
-DEC-019,CL-023,A02,modify,28000000,26200000,"Công thợ Gara Minh Phát cao hơn mặt bằng khoảng 15%, giảm công thợ 15%.",2026-06-08
-DEC-020,CL-024,A04,approve,7000000,7000000,"Báo giá hợp lý, duyệt nguyên.",2026-02-08
-DEC-021,CL-025,A01,approve,10000000,10000000,"Báo giá hợp lý, duyệt nguyên.",2026-05-17
-DEC-022,CL-030,A02,reject,0,0,Người lái có nồng độ cồn (DK-4.1).,2026-03-06
-DEC-023,CL-031,A01,reject,0,0,Gói Basic không bảo hiểm ngập nước (DK-3.1).,2026-04-20
-DEC-024,CL-032,A04,reject,0,0,"Báo sau 70 ngày, quá hạn 30 ngày (DK-5.1).",2026-05-13
-DEC-025,CL-033,A04,reject,0,0,Gói Basic không bảo hiểm trộm cắp (DK-3.1).,2026-05-25
+DEC-001,CL-001,A01,approve,6000000,6000000,"Valid claim, reasonable quote.",2026-05-15
+DEC-002,CL-003,A03,approve,60000000,60000000,"Fire brigade report present, paid up to the limit.",2026-02-15
+DEC-003,CL-004,A02,approve,40000000,40000000,Valid.,2026-03-26
+DEC-004,CL-005,A03,approve,80000000,80000000,Reached the per-claim limit.,2026-02-10
+DEC-005,CL-006,A02,approve,40000000,40000000,Valid.,2026-04-10
+DEC-006,CL-007,A03,approve,80000000,80000000,Reached the per-claim limit.,2026-02-13
+DEC-007,CL-008,A01,approve,10000000,10000000,Valid.,2026-04-13
+DEC-008,CL-009,SYSTEM,approve,3000000,3000000,Auto-approved (<= 5 million).,2026-03-10
+DEC-009,CL-010,SYSTEM,approve,3000000,3000000,Auto-approved (<= 5 million).,2026-06-23
+DEC-010,CL-011,SYSTEM,approve,3000000,3000000,Auto-approved (<= 5 million).,2026-09-07
+DEC-011,CL-012,SYSTEM,approve,3000000,3000000,Auto-approved (<= 5 million).,2026-05-06
+DEC-012,CL-013,SYSTEM,approve,3000000,3000000,Auto-approved (<= 5 million).,2026-08-06
+DEC-013,CL-014,SYSTEM,approve,3000000,3000000,Auto-approved (<= 5 million).,2026-04-06
+DEC-014,CL-015,SYSTEM,approve,3000000,3000000,Auto-approved (<= 5 million).,2026-08-06
+DEC-015,CL-016,SYSTEM,approve,3000000,3000000,Auto-approved (<= 5 million).,2025-11-24
+DEC-016,CL-020,A02,modify,16000000,14800000,"Minh Phat Garage labor is about 15% above the market, labor reduced by 15%.",2026-01-25
+DEC-017,CL-021,A02,modify,22000000,20500000,"Minh Phat Garage labor is about 15% above the market, labor reduced by 15%.",2026-03-02
+DEC-018,CL-022,A02,modify,13000000,12100000,"Minh Phat Garage labor is about 15% above the market, labor reduced by 15%.",2026-04-17
+DEC-019,CL-023,A02,modify,28000000,26200000,"Minh Phat Garage labor is about 15% above the market, labor reduced by 15%.",2026-06-08
+DEC-020,CL-024,A04,approve,7000000,7000000,"Reasonable quote, approved in full.",2026-02-08
+DEC-021,CL-025,A01,approve,10000000,10000000,"Reasonable quote, approved in full.",2026-05-17
+DEC-022,CL-030,A02,reject,0,0,The driver had alcohol in their system (DK-4.1).,2026-03-06
+DEC-023,CL-031,A01,reject,0,0,The Basic plan does not cover flooding (DK-3.1).,2026-04-20
+DEC-024,CL-032,A04,reject,0,0,"Reported after 70 days, past the 30-day deadline (DK-5.1).",2026-05-13
+DEC-025,CL-033,A04,reject,0,0,The Basic plan does not cover theft (DK-3.1).,2026-05-25

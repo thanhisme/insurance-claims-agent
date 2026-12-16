@@ -1,14 +1,14 @@
-# Chương 1 - Định nghĩa
+# Chapter 1 - Definitions
 
-## DK-1.1 Hợp đồng bảo hiểm
+## DK-1.1 Insurance policy
 
-Hợp đồng bảo hiểm xe cơ giới có một ngày bắt đầu và một ngày kết thúc, gắn với một xe và một gói bảo hiểm (Basic, Standard hoặc Premium). Mỗi năm hợp đồng có một hạn mức tổng (hạn mức năm).
+A motor-vehicle insurance policy has a start date and an end date and is tied to one vehicle and one plan (Basic, Standard or Premium). Each policy year has a total limit (the yearly limit).
 
-## DK-1.2 Mức miễn thường
+## DK-1.2 Deductible
 
-Mức miễn thường là số tiền khách tự chịu trong mỗi vụ tổn thất. Công ty chỉ đền phần vượt quá mức miễn thường. Nếu thiệt hại nhỏ hơn hoặc bằng mức miễn thường thì số tiền đền bằng 0 và claim bị từ chối.
+The deductible is the amount the customer bears in each loss. The company pays only the part above the deductible. If the damage is less than or equal to the deductible, the payout is 0 and the claim is rejected.
 
-## DK-1.3 Giá trị xe
+## DK-1.3 Vehicle value
 
-Giá trị xe là giá thị trường của xe được ghi trong hợp đồng, dùng để xác định tổn thất toàn bộ và số tiền đền khi tổn thất toàn bộ.
+The vehicle value is the market value of the vehicle recorded in the policy. It is used to decide a total loss and the payout for a total loss.
 

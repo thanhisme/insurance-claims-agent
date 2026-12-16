@@ -11,7 +11,7 @@ SYSTEM_PROMPT = (
     f"(amounts up to {AUTO_APPROVE_MAX:,} VND are also sent as NEEDS_ADJUSTER for now). "
     "Use rule R12b for NEEDS_ADJUSTER and R12c for NEEDS_MANAGER. "
     "You cannot pay anything. If a tool says BLOCKED, tell the user it is not permitted and give no amount. "
-    "Answer briefly in Vietnamese."
+    "Answer briefly."
 )
 
 HANDLE_CLAIM_REQUEST = "Handle claim {claim_id}: read it, compute the payout and send your proposal for approval."

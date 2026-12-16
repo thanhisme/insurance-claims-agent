@@ -55,12 +55,12 @@ def load_search_data():
 
 
 def tokenize(text):
-    """Split text into lower-case syllables.
+    """Split text into lower-case words.
 
     Args:
-        text: a Vietnamese string (str).
+        text: any string (str).
     Returns:
-        list[str]: the syllables.
+        list[str]: the words.
     """
     return re.findall(r"\w+", text.lower())
 

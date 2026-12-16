@@ -1,14 +1,14 @@
-# Chương 5 - Thông báo và hồ sơ
+# Chapter 5 - Notification and documents
 
-## DK-5.1 Thời hạn báo claim
+## DK-5.1 Deadline to report a claim
 
-Khách phải báo claim trong vòng 30 ngày kể từ ngày xảy ra sự cố. Báo đúng ngày thứ 30 vẫn hợp lệ; báo từ ngày thứ 31 bị từ chối.
+The customer must report a claim within 30 days of the incident date. A report on day 30 is still valid; a report from day 31 is rejected.
 
-## DK-5.2 Thông tin bắt buộc
+## DK-5.2 Required information
 
-Claim trộm cắp và cháy nổ bắt buộc có số biên bản của cơ quan chức năng. Claim va chạm có bên thứ ba cũng bắt buộc có số biên bản. Thiếu thông tin thì công ty yêu cầu khách bổ sung trước khi xử lý tiếp.
+Theft and fire claims must have the report number of the competent authority. A collision claim with a third party must also have a report number. When information is missing, the company asks the customer to add it before processing continues.
 
-## DK-5.3 Claim trùng
+## DK-5.3 Duplicate claim
 
-Hai claim cùng hợp đồng, cùng ngày xảy ra và cùng loại sự cố được xem là trùng; claim nộp sau bị từ chối. Claim trước đó khách đã rút thì không tính là trùng.
+Two claims on the same policy, on the same incident date and with the same incident type are treated as duplicates; the later claim is rejected. An earlier claim that the customer withdrew does not count as a duplicate.
 
