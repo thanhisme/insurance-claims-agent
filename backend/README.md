@@ -27,6 +27,10 @@ Create the sign-ins once: `SUPABASE_URL=https://<project>.supabase.co SUPABASE_S
 
 Then open http://localhost:8000/docs. Every call except `/health` needs a sign-in (in `header` mode `/accounts` also needs none). `CLAIMS_CORS_ORIGINS` lists the browser origins allowed to call it (default `http://localhost:3000`).
 
+## Container image
+
+Build from the repository root with `docker build -f backend/Dockerfile -t claims-backend .`. `.dockerignore` lets in only the code, the lock file, `data/csv` and the guardrail keywords, so no `.env` file or evaluation answer ends up in the image. The server listens on port 8000, runs as an ordinary user and as one process (the per-claim locks live in memory). Settings and keys are given as environment variables when the container starts; `GET /health` is the health check.
+
 Endpoints: `GET /claims`, `POST /claims/{id}/run-agent`, `POST /claims/{id}/messages` (send `text`, up to 2000 characters), `GET /claims/{id}/conversation`, `GET /claims/{id}/events`, `GET /claims/{id}/evidence`, `GET /proposals`, `POST /proposals/{id}/approve` (send `amount` to modify), `POST /proposals/{id}/reject`.
 
 Layout (`src/claims_agent/`):

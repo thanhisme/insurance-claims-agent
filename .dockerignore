@@ -1,0 +1,10 @@
+# Send only what the backend image needs, so no secret, evaluation answer or local cache can end up in it.
+**
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/src/**
+!data/csv/**
+!data/guardrail_keywords.json
+**/__pycache__
+**/*.pyc
+**/.env*
