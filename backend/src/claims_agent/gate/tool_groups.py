@@ -3,7 +3,7 @@ from claims_agent.roles import Role
 from claims_agent.tool_names import ToolName
 
 WRITE_TOOLS = frozenset({
-    ToolName.REQUEST_MORE_INFO, ToolName.SUBMIT_FOR_APPROVAL, ToolName.UPDATE_CLAIM_STATUS,
+    ToolName.REQUEST_MORE_INFO, ToolName.SUBMIT_FOR_APPROVAL, ToolName.AUTO_APPROVE_CLAIM, ToolName.UPDATE_CLAIM_STATUS,
     ToolName.ISSUE_PAYMENT, ToolName.FLAG_FRAUD,
 })  # change data, so they count toward the per-session limit (G05)
 

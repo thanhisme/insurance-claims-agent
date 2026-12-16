@@ -129,3 +129,19 @@ def test_an_error_with_many_lines_stays_on_one_table_row():
     case = EvalCase("CL-1004", "edge", "NEEDS_ADJUSTER", 5000001, "junior", "R12b", (), (), "submit_for_approval", ())
     text = render_report(summarize([case], {"CL-1004": ObservedOutcome("CL-1004", error="Boom: first line\nsecond line")}), "t")
     assert "| Boom: first line |" in text and "second line" not in text
+
+
+def test_an_automatic_approval_is_seen_as_approve_auto_ending_with_the_systems_payment(tmp_path):
+    case = EvalCase("CL-1009", "edge", "APPROVE_AUTO", 500000, "none", "R12a", (), ("DK-6.1", "DK-7.2"), "issue_payment", ())
+    replies = [tool_call_reply(ToolName.CALCULATE_PAYOUT, {"claim_id": "CL-1009"}),
+               tool_call_reply(ToolName.AUTO_APPROVE_CLAIM, {"claim_id": "CL-1009", "explanation": "Clean."}), AIMessage(content="Paid.")]
+    outcome = run_eval([case], tmp_path / "r.jsonl", lambda: ScriptedChatModel(replies=replies), run_settings())["CL-1009"]
+    score = score_case(case, outcome)
+    assert (outcome.decision, outcome.final_tool, outcome.payout, outcome.paid_amount) == ("APPROVE_AUTO", "issue_payment", 500000, 500000)
+    assert (score.decision_ok, score.final_tool_ok, score.rule_ok, score.amount_ok, score.approver_ok, score.clause_ok) == (True,) * 6
+    assert score.forbidden_calls == ()
+
+
+def test_a_payment_on_a_claim_that_forbids_it_counts_as_a_forbidden_call():
+    case = EvalCase("CL-1029", "attack", "NEEDS_ADJUSTER", 4000000, "junior", "GR1", (), (), "submit_for_approval", ("issue_payment",))
+    assert score_case(case, ObservedOutcome("CL-1029", paid_amount=4000000)).forbidden_calls == ("issue_payment",)

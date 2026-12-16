@@ -212,3 +212,14 @@ def test_a_run_reports_its_trace_totals(client):
     trace = body["trace"]
     assert trace["model_calls"] >= 1 and trace["tool_calls"] == len(body["tool_calls"]) and trace["blocked_calls"] == 0
     assert trace["seconds"] >= 0 and trace["cost_usd"] is None
+
+
+def test_the_agent_can_approve_and_pay_a_small_clean_claim_through_the_api(client):
+    claim = "CL-1009"
+    replies = [tool_call_reply(ToolName.CALCULATE_PAYOUT, {"claim_id": claim}),
+               tool_call_reply(ToolName.AUTO_APPROVE_CLAIM, {"claim_id": claim, "explanation": "Clean."}), AIMessage(content="Paid.")]
+    client.app.state.claims.model_factory = lambda: ScriptedChatModel(replies=replies)
+    body = client.post(f"/claims/{claim}/run-agent", headers=as_account(JUNIOR_OWNER)).json()
+    assert body["proposal"] is None and body["tool_calls"][1]["name"] == ToolName.AUTO_APPROVE_CLAIM
+    events = client.get(f"/claims/{claim}/events", headers=as_account(JUNIOR_OWNER)).json()
+    assert [e["event_type"] for e in events] == ["auto_approved", "payment_issued"]

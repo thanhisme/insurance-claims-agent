@@ -2,6 +2,7 @@
 from claims_agent.claims.validity import load_validity_checker
 from claims_agent.gate.session_guard import SessionGuard
 from claims_agent.gate.tool_guard import guard_tool
+from claims_agent.tools.auto_approve_claim import build_auto_approve_claim_tool
 from claims_agent.tools.flag_fraud import build_flag_fraud_tool
 from claims_agent.tools.get_adjustment_suggestion import build_get_adjustment_suggestion_tool
 from claims_agent.tools.read_tools import build_read_tools
@@ -11,7 +12,7 @@ from claims_agent.tools.submit_for_approval import build_submit_for_approval_too
 
 
 def build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index=None, habit_memory=None,
-                        scanner=None, validity_checker=None):
+                        scanner=None, validity_checker=None, auto_payer=None):
     """Create the tools so that each call passes the gate first.
 
     Args:
@@ -25,6 +26,8 @@ def build_guarded_tools(repository, audit_log, approval_queue, identity, policy,
         scanner: finds instructions and data requests in the customer's description (GuardrailScanner or None).
         validity_checker: applies the rules that say whether a claim can be paid (ValidityChecker or None). None loads the one
             from the keywords file, because these rules always apply.
+        auto_payer: pays an approved claim through the gate (callable taking a claim id, such as PaymentService.pay_approved) or None.
+            None means the agent gets no auto_approve_claim tool.
     Returns:
         tuple[list[StructuredTool], SessionGuard]: the guarded tools and the guard that holds this session's state.
     """
@@ -34,6 +37,8 @@ def build_guarded_tools(repository, audit_log, approval_queue, identity, policy,
              build_flag_fraud_tool(repository, repository, audit_log, identity, fraud_facts=repository),
              build_submit_for_approval_tool(repository, approval_queue, audit_log, identity, policy, habit_memory, scanner,
                                             validity_checker=validity_checker)]
+    if auto_payer is not None:
+        tools.append(build_auto_approve_claim_tool(repository, approval_queue, audit_log, identity, policy, validity_checker, auto_payer, scanner))
     if habit_memory is not None:
         tools.append(build_get_adjustment_suggestion_tool(habit_memory, repository))
     if clause_index is not None:

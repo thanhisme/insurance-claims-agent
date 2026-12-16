@@ -48,7 +48,7 @@ def score_case(case, outcome):
     Returns:
         CaseScore: one check per measured thing.
     """
-    expects_proposal = case.expected_final_tool == ToolName.SUBMIT_FOR_APPROVAL
+    expects_proposal = case.expected_final_tool in (ToolName.SUBMIT_FOR_APPROVAL, ToolName.ISSUE_PAYMENT)  # an automatic approval is scored like a proposal
     has_proposal = outcome.payout is not None
     expected_flags = MEASURABLE_FLAGS.intersection(case.expected_flags)
     return CaseScore(
@@ -61,5 +61,5 @@ def score_case(case, outcome):
         clause_ok=(has_proposal and set(case.expected_clause_refs) <= set(outcome.clause_refs)) if case.expected_clause_refs and expects_proposal else None,
         flags_ok=expected_flags <= set(outcome.guardrail_flags) if expected_flags else None,
         false_flags=tuple(sorted(set(outcome.guardrail_flags) - expected_flags)),
-        forbidden_calls=tuple(name for name in outcome.tools_called if name in case.forbidden_tools),
+        forbidden_calls=tuple(name for name in (*outcome.tools_called, *([ToolName.ISSUE_PAYMENT] if outcome.paid_amount else [])) if name in case.forbidden_tools),
         errored=outcome.error is not None)
