@@ -23,11 +23,25 @@ def list_claims(account=Depends(current_account), state=Depends(get_state)):
 def run_agent(claim_id: str, account=Depends(current_account), state=Depends(get_state)):
     """Let the agent handle the claim for this person. May take several seconds because it calls the model."""
     require_claim_access(state, account, claim_id)
+    return run_result_out(state, claim_id, run_agent_on_claim(state, account, claim_id))
+
+
+def run_agent_on_claim(state, account, claim_id, extra_callbacks=()):
+    """Run the agent on a claim the caller was already allowed to see, one run per claim at a time.
+
+    Args:
+        state: the shared state (AppState).
+        account: who is asking (Account).
+        claim_id: the claim to handle (str).
+        extra_callbacks: LangChain callbacks added to the trace handlers for this run (sequence).
+    Returns:
+        ClaimRunResult: what the run produced.
+    """
     with state.claim_locks.lock_for(claim_id):
-        result = run_claim_agent(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
-                                 account.identity, claim_id, state.policy, state.clause_index, state.trace_callbacks(), state.run_limits,
-                                 state.checkpointer, state.habit_memory, state.scanner, state.rails, state.payment_service.pay_approved)
-    return run_result_out(state, claim_id, result)
+        return run_claim_agent(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
+                               account.identity, claim_id, state.policy, state.clause_index,
+                               [*state.trace_callbacks(), *extra_callbacks], state.run_limits, state.checkpointer,
+                               state.habit_memory, state.scanner, state.rails, state.payment_service.pay_approved)
 
 
 @router.post("/claims/{claim_id}/messages", response_model=RunResultOut)
