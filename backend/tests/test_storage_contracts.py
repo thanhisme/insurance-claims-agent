@@ -1,0 +1,189 @@
+"""Each store behaves the same in memory and in Postgres. The Postgres runs need SUPABASE_DB_URL and are skipped without it."""
+import os
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+
+from claims_agent.claims.approval_queue import ApprovalRequest
+from claims_agent.claims.audit_log import AuditEvent, EventType
+from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
+from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
+from claims_agent.claims.in_memory_fraud_flags import InMemoryFraudFlags
+from claims_agent.claims.in_memory_payment_ledger import InMemoryPaymentLedger
+from claims_agent.claims.payment_ledger import AlreadyPaidError, PaymentRecord
+from claims_agent.claims.review_decision import ReviewDecision, ReviewOutcome
+from claims_agent.roles import Role
+from claims_agent.storage.settings import ENV_DATABASE_URL
+from claims_agent.storage.postgres_approval_queue import PostgresApprovalQueue
+from claims_agent.storage.postgres_audit_log import PostgresAuditLog
+from claims_agent.storage.postgres_fraud_flags import PostgresFraudFlags
+from claims_agent.storage.postgres_payment_ledger import PostgresPaymentLedger
+
+BACKENDS = ["memory", "postgres"]
+TIME = "2026-12-16T10:00:00"
+
+
+def pick(request, memory_class, postgres_class):
+    """Build the store for the backend a test is run with.
+
+    Args:
+        request: the pytest request of the fixture.
+        memory_class: the in-memory implementation (class, no arguments).
+        postgres_class: the Postgres implementation (class taking a Database).
+    Returns:
+        the store.
+    """
+    if request.param == "memory":
+        return memory_class()
+    return postgres_class(request.getfixturevalue("clean_database"))
+
+
+@pytest.fixture(params=BACKENDS)
+def audit_log(request):
+    return pick(request, InMemoryAuditLog, PostgresAuditLog)
+
+
+@pytest.fixture(params=BACKENDS)
+def queue(request):
+    return pick(request, InMemoryApprovalQueue, PostgresApprovalQueue)
+
+
+@pytest.fixture(params=BACKENDS)
+def ledger(request):
+    return pick(request, InMemoryPaymentLedger, PostgresPaymentLedger)
+
+
+@pytest.fixture(params=BACKENDS)
+def fraud_flags(request):
+    return pick(request, InMemoryFraudFlags, PostgresFraudFlags)
+
+
+def proposal(claim_id="CL-1002", payout=16_000_000):
+    """A waiting proposal.
+
+    Args:
+        claim_id: the claim (str).
+        payout: VND (int).
+    Returns:
+        ApprovalRequest: with two clause references.
+    """
+    return ApprovalRequest(claim_id, "NEEDS_ADJUSTER", payout, "junior", "R12b", ("DK-6.1", "DK-7.2"), "Valid claim.", "A01", TIME)
+
+
+def decision(claim_id="CL-1002", outcome=ReviewOutcome.APPROVED, amount=16_000_000, reason=""):
+    """A person's decision.
+
+    Args:
+        claim_id: the claim (str).
+        outcome: approved or rejected (ReviewOutcome).
+        amount: approved VND (int).
+        reason: text (str).
+    Returns:
+        ReviewDecision: by A01, a junior.
+    """
+    return ReviewDecision(claim_id, outcome, "A01", Role.JUNIOR, amount, 16_000_000, reason, "2026-12-16T10:05:00")
+
+
+# audit log
+
+def test_audit_events_come_back_in_order_per_claim(audit_log):
+    audit_log.record(AuditEvent("CL-1", EventType.SUBMITTED_FOR_APPROVAL, "A01", TIME, "first"))
+    audit_log.record(AuditEvent("CL-2", EventType.FRAUD_FLAGGED, "A01", TIME, "other claim"))
+    audit_log.record(AuditEvent("CL-1", EventType.HUMAN_DECISION, "A01", "2026-12-16T10:05:00", "second"))
+    assert audit_log.events_for("CL-1") == [AuditEvent("CL-1", EventType.SUBMITTED_FOR_APPROVAL, "A01", TIME, "first"),
+                                            AuditEvent("CL-1", EventType.HUMAN_DECISION, "A01", "2026-12-16T10:05:00", "second")]
+    assert audit_log.events_for("CL-9") == []
+
+
+# approval queue
+
+def test_a_submitted_proposal_is_found_and_listed_in_submit_order(queue):
+    queue.submit(proposal("CL-1003"))
+    queue.submit(proposal("CL-1002"))
+    assert queue.pending_for("CL-1002") == proposal("CL-1002")
+    assert [p.claim_id for p in queue.all_pending()] == ["CL-1003", "CL-1002"]
+    assert queue.pending_for("CL-1") is None
+
+
+def test_a_second_proposal_on_the_same_claim_is_refused(queue):
+    queue.submit(proposal())
+    with pytest.raises(ValueError):
+        queue.submit(proposal(payout=1))
+    assert queue.pending_for("CL-1002").payout == 16_000_000
+
+
+def test_resolving_removes_the_proposal_and_keeps_the_decision(queue):
+    queue.submit(proposal())
+    queue.resolve("CL-1002", decision())
+    assert queue.pending_for("CL-1002") is None and queue.all_pending() == []
+    assert queue.decision_for("CL-1002") == decision()
+
+
+def test_resolving_twice_fails_the_second_time(queue):
+    queue.submit(proposal())
+    queue.resolve("CL-1002", decision())
+    with pytest.raises(KeyError):
+        queue.resolve("CL-1002", decision(amount=1))
+    assert queue.decision_for("CL-1002").approved_amount == 16_000_000
+
+
+def test_a_claim_without_a_decision_has_none(queue):
+    assert queue.decision_for("CL-1002") is None
+
+
+def test_the_latest_decision_of_a_claim_counts(queue):
+    queue.submit(proposal())
+    queue.resolve("CL-1002", decision(outcome=ReviewOutcome.REJECTED, amount=0, reason="Quote too high"))
+    queue.submit(proposal())
+    queue.resolve("CL-1002", decision(amount=12_000_000))
+    assert queue.decision_for("CL-1002").outcome == ReviewOutcome.APPROVED and queue.decision_for("CL-1002").approved_amount == 12_000_000
+
+
+# payment ledger
+
+def test_a_payment_is_stored_once(ledger):
+    record = PaymentRecord("CL-1002", 16_000_000, "A01", "SYSTEM", TIME)
+    ledger.issue(record)
+    assert ledger.payment_for("CL-1002") == record and ledger.payment_for("CL-1") is None
+    with pytest.raises(AlreadyPaidError):
+        ledger.issue(PaymentRecord("CL-1002", 99, "A01", "SYSTEM", TIME))
+    assert ledger.payment_for("CL-1002").amount == 16_000_000
+
+
+def test_many_payments_at_once_pay_exactly_one(ledger):
+    def attempt(_):
+        """True when this attempt was the one that paid."""
+        try:
+            ledger.issue(PaymentRecord("CL-1002", 16_000_000, "A01", "SYSTEM", TIME))
+            return True
+        except AlreadyPaidError:
+            return False
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert list(pool.map(attempt, range(12))).count(True) == 1
+
+
+# fraud flags
+
+def test_flagging_is_remembered_and_repeating_it_changes_nothing(fraud_flags):
+    assert not fraud_flags.is_flagged("CL-1061")
+    fraud_flags.flag("CL-1061")
+    fraud_flags.flag("CL-1061")
+    assert fraud_flags.is_flagged("CL-1061") and not fraud_flags.is_flagged("CL-1")
+
+
+# state survives a restart (a new connection pool on the same schema)
+
+def test_state_survives_a_new_connection_pool(clean_database):
+    from claims_agent.storage.database import Database
+
+    PostgresApprovalQueue(clean_database).submit(proposal())
+    PostgresPaymentLedger(clean_database).issue(PaymentRecord("CL-1002", 16_000_000, "A01", "SYSTEM", TIME))
+    PostgresFraudFlags(clean_database).flag("CL-1061")
+    reopened = Database(os.environ[ENV_DATABASE_URL], clean_database.schema)
+    try:
+        assert PostgresApprovalQueue(reopened).pending_for("CL-1002") == proposal()
+        assert PostgresPaymentLedger(reopened).payment_for("CL-1002").amount == 16_000_000
+        assert PostgresFraudFlags(reopened).is_flagged("CL-1061")
+    finally:
+        reopened.close()
