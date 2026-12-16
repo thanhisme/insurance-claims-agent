@@ -45,7 +45,10 @@ export default function Home() {
   const refresh = useCallback(
     (account: string) =>
       guarded(async () => {
-        const [loadedClaims, loadedProposals] = await Promise.all([api.listClaims(account), api.listProposals(account)]);
+        const [loadedClaims, loadedProposals] = await Promise.all([
+          api.listClaims(account),
+          api.listProposals(account),
+        ]);
         setClaims(loadedClaims);
         setProposals(loadedProposals);
       }),
@@ -104,26 +107,32 @@ export default function Home() {
     });
 
   return (
-    <main>
-      <h1>Claims agent</h1>
-      <AccountPicker accounts={accounts} value={accountId} onChange={chooseAccount} />
-      {error && <p className="error">{error}</p>}
-      {accountId && (
-        <div className="columns">
-          <div>
+    <>
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 bg-white px-5 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+        <h1 className="text-lg font-semibold">Claims agent</h1>
+        <AccountPicker accounts={accounts} value={accountId} onChange={chooseAccount} />
+      </header>
+      <main className="mx-auto max-w-6xl p-5">
+        {error && (
+          <p className="mb-5 rounded-lg bg-red-100 px-3 py-2 text-red-800 dark:bg-red-950 dark:text-red-300">{error}</p>
+        )}
+        {!accountId && <p className="py-16 text-center text-zinc-500">Choose an account at the top right to start.</p>}
+        {accountId && (
+          <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
             <ClaimList claims={claims} busyClaimId={busyClaimId} onRun={runAgent} onSelect={showEvents} />
+            {/* On narrow screens the decisions come first, above the long claim list. */}
+            <div className="order-first flex flex-col gap-5 md:order-none">
+              <ProposalList
+                proposals={proposals}
+                onApprove={(claimId, amount) => decide(claimId, () => api.approve(accountId, claimId, amount))}
+                onReject={(claimId, reason) => decide(claimId, () => api.reject(accountId, claimId, reason))}
+              />
+              {runResult && <RunResultPanel claimId={runResult.claimId} result={runResult.result} />}
+              {events && <EventLog claimId={events.claimId} events={events.items} />}
+            </div>
           </div>
-          <div>
-            <ProposalList
-              proposals={proposals}
-              onApprove={(claimId, amount) => decide(claimId, () => api.approve(accountId, claimId, amount))}
-              onReject={(claimId, reason) => decide(claimId, () => api.reject(accountId, claimId, reason))}
-            />
-            {runResult && <RunResultPanel claimId={runResult.claimId} result={runResult.result} />}
-            {events && <EventLog claimId={events.claimId} events={events.items} />}
-          </div>
-        </div>
-      )}
-    </main>
+        )}
+      </main>
+    </>
   );
 }

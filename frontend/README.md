@@ -1,6 +1,6 @@
 # Frontend
 
-A small Next.js page to try the claims agent by hand. It talks to the backend API (see `../backend/README.md`) and has no styling library.
+A small Next.js page to try the claims agent by hand. It talks to the backend API (see `../backend/README.md`) and is styled with Tailwind CSS (set up as in the Next.js docs: `@tailwindcss/turbopack` in `next.config.ts`).
 
 ## Run it
 
