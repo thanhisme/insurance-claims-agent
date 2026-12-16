@@ -10,6 +10,10 @@ A small Next.js page to try the claims agent by hand. It talks to the backend AP
 
 `NEXT_PUBLIC_API_URL` changes the API address (default `http://localhost:8000`).
 
+## Deploying to Vercel
+
+Import the GitHub repository in Vercel, set the root directory to `frontend`, and add `NEXT_PUBLIC_API_URL` (the https address of the backend, see `../infra/terraform/README.md`), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The backend accepts browser calls only from the address given to it as `web_origin`, so preview addresses cannot call it.
+
 ## Sign-in
 
 Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`) and start the backend with `CLAIMS_SIGN_IN=supabase` and `SUPABASE_URL`. The page then asks for email and password and sends the access token with every call. There is no sign-up: an administrator creates the accounts. With both variables empty, the page shows the development account picker. The values are read when the app is built, so change them before `npm run build` (or in the Vercel project settings before deploying).

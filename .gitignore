@@ -20,3 +20,10 @@ next-env.d.ts
 
 # Clause vectors made at first start (see CLAIMS_EMBEDDING_CACHE)
 data/cache/
+
+# Terraform: state and plans can hold account details
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
