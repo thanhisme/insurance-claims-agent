@@ -47,7 +47,7 @@ class ClaimRunResult:
 
 def run_claim_agent(model, repository, audit_log, approval_queue, identity, claim_id, policy, clause_index=None, callbacks=(),
                     limits=None, checkpointer=None, habit_memory=None,
-                    scanner=None, rails=None, auto_payer=None):
+                    scanner=None, rails=None, auto_payer=None, evidence=None):
     """Let the agent handle one claim; every tool call passes the gate for this person.
 
     The conversation is saved under the claim's thread when a checkpointer is given.
@@ -68,17 +68,18 @@ def run_claim_agent(model, repository, audit_log, approval_queue, identity, clai
         scanner: flags instructions and data requests in the customer's description (GuardrailScanner or None).
         rails: guardrail middleware for messages and answers (or None).
         auto_payer: pays an approved claim (callable taking a claim id) or None. None means the agent cannot approve a claim by itself.
+        evidence: collects the clauses retrieved and cited (RunEvidence or None). Pass one to keep what was noted when the run fails.
     Returns:
         ClaimRunResult: the final answer, the tool calls and, if a cap ended the run, which one.
     """
     return ask_about_claim(model, repository, audit_log, approval_queue, identity, claim_id,
                            HANDLE_CLAIM_REQUEST.format(claim_id=claim_id), policy, clause_index, callbacks, limits,
-                           checkpointer, habit_memory, scanner, rails, auto_payer)
+                           checkpointer, habit_memory, scanner, rails, auto_payer, evidence)
 
 
 def ask_about_claim(model, repository, audit_log, approval_queue, identity, claim_id, question, policy, clause_index=None,
                     callbacks=(), limits=None, checkpointer=None, habit_memory=None,
-                    scanner=None, rails=None, auto_payer=None):
+                    scanner=None, rails=None, auto_payer=None, evidence=None):
     """Put a message to the agent in the conversation of one claim; every tool call passes the gate for this person.
 
     Args:
@@ -98,10 +99,11 @@ def ask_about_claim(model, repository, audit_log, approval_queue, identity, clai
         scanner: flags instructions and data requests in the customer's description (GuardrailScanner or None).
         rails: guardrail middleware for messages and answers (or None).
         auto_payer: pays an approved claim (callable taking a claim id) or None. None means the agent cannot approve a claim by itself.
+        evidence: collects the clauses retrieved and cited (RunEvidence or None). Pass one to keep what was noted when the run fails.
     Returns:
         ClaimRunResult: the answer, the tool calls of this message only, which cap ended the run if one did, and its trace.
     """
-    evidence = RunEvidence()
+    evidence = RunEvidence() if evidence is None else evidence
     tools, _ = build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index, habit_memory,
                                   scanner, auto_payer=auto_payer, evidence=evidence)
     agent = build_agent(model, tools, limits=limits, checkpointer=checkpointer, rails=rails)

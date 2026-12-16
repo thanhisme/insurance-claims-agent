@@ -74,6 +74,16 @@ class RetrievedClauseOut(CitedClauseOut):
     score: float
 
 
+class EvidenceRecordOut(BaseModel):
+    """The clauses one run on a claim retrieved and cited."""
+
+    occurred_at: str
+    actor: str
+    kind: str
+    retrieved_clauses: list[RetrievedClauseOut]
+    cited_clauses: list[CitedClauseOut]
+
+
 class RunResultOut(BaseModel):
     """What one agent run produced."""
 

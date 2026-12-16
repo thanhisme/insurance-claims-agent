@@ -1,4 +1,5 @@
 """The clauses a run retrieved and cited are in its response, noted by code whatever the model writes."""
+import pytest
 from langchain_core.messages import AIMessage
 
 from claims_agent.llm.scripted_model import ScriptedChatModel, tool_call_reply
@@ -74,3 +75,22 @@ def test_the_live_stream_ends_with_the_same_evidence(client):  # noqa: F811
     events = read_events(client.post(f"/claims/{CLAIM}/run-agent/stream", headers=as_account(JUNIOR_OWNER)))
     done = events[-1]
     assert "done" in str(done) and "retrieved_clauses" in str(done) and QUERY in str(done)
+
+
+def test_evidence_is_kept_per_claim_for_later(client):  # noqa: F811
+    prepare(client, [tool_call_reply(ToolName.SEARCH_POLICY, {"query": QUERY}), AIMessage(content="Found.")])
+    body = run(client)
+    records = client.get(f"/claims/{CLAIM}/evidence", headers=as_account(JUNIOR_OWNER)).json()
+    assert [(r["actor"], r["kind"]) for r in records] == [(JUNIOR_OWNER, "claim_run")]
+    assert records[0]["retrieved_clauses"] == body["retrieved_clauses"]
+
+
+def test_a_run_that_fails_still_keeps_what_it_looked_up(client):  # noqa: F811
+    prepare(client, [tool_call_reply(ToolName.SEARCH_POLICY, {"query": QUERY})])  # the model has no second reply
+    with pytest.raises(Exception):
+        run(client)
+    assert client.app.state.claims.evidence_log.for_claim(CLAIM)[0].retrieved
+
+
+def test_evidence_of_someone_elses_claim_is_refused(client):  # noqa: F811
+    assert client.get(f"/claims/{CLAIM}/evidence", headers=as_account("A04")).status_code == 403

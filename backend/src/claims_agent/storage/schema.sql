@@ -65,3 +65,14 @@ CREATE TABLE IF NOT EXISTS run_usage (
   cost_usd DOUBLE PRECISION,
   blocked_calls INTEGER NOT NULL
 );
+
+-- One row per claim run that retrieved or cited a policy clause, with the wording as it was then.
+CREATE TABLE IF NOT EXISTS run_evidence (
+  evidence_id BIGSERIAL PRIMARY KEY,
+  occurred_at TIMESTAMP NOT NULL,
+  claim_id TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  retrieved JSONB NOT NULL,
+  cited JSONB NOT NULL
+);

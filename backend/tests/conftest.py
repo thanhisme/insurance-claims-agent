@@ -8,7 +8,7 @@ from claims_agent.storage.database import Database
 from claims_agent.storage.settings import ENV_DATABASE_URL
 
 TABLES = ("audit_events, pending_proposals, review_decisions, payments, fraud_flags, "
-          "checkpoints, checkpoint_blobs, checkpoint_writes, run_usage")
+          "checkpoints, checkpoint_blobs, checkpoint_writes, run_usage, run_evidence")
 
 
 @pytest.fixture(scope="session")
