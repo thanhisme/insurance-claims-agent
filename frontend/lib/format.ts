@@ -1,4 +1,4 @@
-import type { Decision } from "./types";
+import type { ClaimStatus, Decision } from "./types";
 
 /** Format an amount in VND with thousands separators, for example 16000000 -> "16,000,000 VND". */
 export function formatVnd(amount: number): string {
@@ -30,3 +30,14 @@ export function formatDuration(seconds: number): string {
   const days = Math.floor(seconds / 86400);
   return days === 1 ? "1 day" : `${days} days`;
 }
+
+/** How each claim status is written on screen. */
+export const STATUS_LABELS: Record<ClaimStatus, string> = {
+  submitted: "Submitted",
+  waiting_approval: "Waiting for approval",
+  approved_unpaid: "Approved, not paid",
+  paid: "Paid",
+  rejected: "Rejected",
+  fraud_review: "Fraud review",
+  withdrawn: "Withdrawn",
+};

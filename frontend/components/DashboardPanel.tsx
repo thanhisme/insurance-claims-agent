@@ -3,18 +3,8 @@
 import { useEffect, useState } from "react";
 
 import * as api from "@/lib/api";
-import { formatDuration, formatPercent, formatVnd } from "@/lib/format";
+import { formatDuration, formatPercent, formatVnd, STATUS_LABELS } from "@/lib/format";
 import type { ClaimStatus, Dashboard } from "@/lib/types";
-
-const STATUS_LABELS: Record<ClaimStatus, string> = {
-  submitted: "Submitted",
-  waiting_approval: "Waiting for approval",
-  approved_unpaid: "Approved, not paid",
-  paid: "Paid",
-  rejected: "Rejected",
-  fraud_review: "Fraud review",
-  withdrawn: "Withdrawn",
-};
 
 /** One headline number with what it counts. */
 function Tile({ label, value, detail }: { label: string; value: string; detail: string }) {
