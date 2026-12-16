@@ -1,4 +1,4 @@
-import type { Account, AuditEvent, ClaimSummary, Dashboard, Decision, Proposal } from "./types";
+import type { Account, AuditEvent, ClaimSummary, CopilotReply, Dashboard, Decision, Proposal, View } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const ACCOUNT_HEADER = "X-Account-Id";
@@ -19,9 +19,10 @@ export class ApiError extends Error {
  * @param path - the endpoint, for example "/claims".
  * @param accountId - the signed-in account id; omit for endpoints that need no sign-in.
  * @param body - JSON body; when given the request is a POST.
+ * @param signal - stops waiting for the answer.
  * @throws ApiError when the server answers with an error status.
  */
-async function call<T>(path: string, accountId?: string, body?: unknown): Promise<T> {
+async function call<T>(path: string, accountId?: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = {};
   if (accountId) headers[ACCOUNT_HEADER] = accountId;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -29,6 +30,7 @@ async function call<T>(path: string, accountId?: string, body?: unknown): Promis
     method: body === undefined ? "GET" : "POST",
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
   });
   await throwIfRefused(response);
   return response.json() as Promise<T>;
@@ -69,3 +71,8 @@ export const approve = (account: string, claimId: string, amount?: number) =>
   call<Decision>(`/proposals/${claimId}/approve`, account, amount === undefined ? {} : { amount });
 export const reject = (account: string, claimId: string, reason: string) =>
   call<Decision>(`/proposals/${claimId}/reject`, account, { reason });
+export const askCopilot = (
+  account: string,
+  question: { question: string; view: View; claim_id: string | null },
+  signal: AbortSignal,
+) => call<CopilotReply>("/copilot/ask", account, question, signal);

@@ -3,6 +3,8 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
+from claims_agent.copilot.copilot_prompt import CopilotView
+
 MAX_MESSAGE_CHARS = 2000  # one message to the agent; longer text is refused
 
 
@@ -145,3 +147,29 @@ class DashboardOut(BaseModel):
     average_days_to_decision: Optional[float]  # past decisions of the sample data only
     guardrail_flags: int
     queue: list[WaitingProposalOut]
+
+
+class CopilotQuestionIn(BaseModel):
+    """A question for the Q&A assistant, with what the person is looking at."""
+
+    question: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
+    view: CopilotView
+    claim_id: Optional[str] = None  # the claim open on the page
+
+
+class ShownClaimsOut(BaseModel):
+    """The claim list the assistant puts on the page."""
+
+    status: Optional[str]
+    fraud_flagged: bool
+    claim_ids: list[str]
+
+
+class CopilotReplyOut(BaseModel):
+    """The assistant's answer."""
+
+    answer: str
+    shown_claims: Optional[ShownClaimsOut]
+    tool_names: list[str]
+    stop_reason: Optional[str]
+    trace: Optional[TraceSummaryOut]

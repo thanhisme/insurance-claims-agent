@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from claims_agent.claims.audit_log import EventType
-from claims_agent.dashboard.claim_status import ClaimStatus, current_status
+from claims_agent.dashboard.claim_status import ClaimStatus
 from claims_agent.dashboard.decision_figures import DecisionFigures, count_decisions, kind_of_past, kind_of_review
-from claims_agent.gate.view_rule import may_view_claim
+from claims_agent.dashboard.visible_claims import visible_claims
 
 
 @dataclass(frozen=True)
@@ -55,16 +55,13 @@ def build_dashboard(repository, approval_queue, audit_log, payment_ledger, revie
     Returns:
         DashboardSummary: the figures.
     """
-    claims = {c.claim_id: c for c in repository.claim_overviews() if may_view_claim(identity, c.assigned_to)}
-    waiting = {request.claim_id for request in approval_queue.all_pending()}
-    paid = {payment.claim_id for payment in payment_ledger.all_payments()}
-    reviews = {claim_id: d for claim_id, d in approval_queue.latest_decisions().items() if claim_id in claims}
+    claims = visible_claims(repository, approval_queue, payment_ledger, identity)
+    reviews = [claim.decision for claim in claims.values() if claim.decision]
     past = [d for d in repository.past_decisions() if d.claim_id in claims]
 
-    statuses = Counter(current_status(c, c.claim_id in waiting, c.claim_id in paid, reviews.get(c.claim_id))
-                       for c in claims.values())
-    kinds = [kind_of_past(d) for d in past] + [kind for d in reviews.values() if (kind := kind_of_review(d))]
-    days = [(d.decided_on - claims[d.claim_id].reported_date).days for d in past]
+    statuses = Counter(claim.status for claim in claims.values())
+    kinds = [kind_of_past(d) for d in past] + [kind for d in reviews if (kind := kind_of_review(d))]
+    days = [(d.decided_on - claims[d.claim_id].overview.reported_date).days for d in past]
     flags = sum(1 for e in audit_log.events_of_type(EventType.GUARDRAIL_FLAGGED) if e.claim_id in claims)
     current = datetime.fromisoformat(now)
     queue = [WaitingProposal(r, max(0, int((current - datetime.fromisoformat(r.submitted_at)).total_seconds())))

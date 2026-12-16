@@ -71,3 +71,10 @@ export type Dashboard = {
   guardrail_flags: number;
   queue: { claim_id: string; decision: string; payout: number; approver_role: string; waiting_seconds: number }[];
 };
+
+export type View = "claims" | "dashboard";
+
+/** A list of claims the assistant asks the page to show. */
+export type ShownClaims = { status: ClaimStatus | null; fraud_flagged: boolean; claim_ids: string[] };
+
+export type CopilotReply = { answer: string; shown_claims: ShownClaims | null; tool_names: string[] };

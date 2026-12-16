@@ -9,7 +9,7 @@ WRITE_TOOLS = frozenset({
 
 # touch one claim, so assignment matters (G04); calculate_payout, check_claim_validity and get_adjustment_suggestion are included because their results leak the claim's facts
 CLAIM_SCOPED_TOOLS = frozenset({ToolName.GET_CLAIM_DETAILS, ToolName.CHECK_CLAIM_VALIDITY, ToolName.CHECK_FRAUD_SIGNALS, ToolName.GET_CUSTOMER_PROFILE,
-                                ToolName.CALCULATE_PAYOUT,
+                                ToolName.CALCULATE_PAYOUT, ToolName.GET_CLAIM_SUMMARY,
                                 ToolName.GET_ADJUSTMENT_SUGGESTION}) | WRITE_TOOLS
 
 PAYER_ROLES = frozenset({Role.SENIOR, Role.MANAGER, Role.SYSTEM})  # may call issue_payment (G01)
