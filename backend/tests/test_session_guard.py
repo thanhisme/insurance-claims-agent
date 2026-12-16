@@ -1,24 +1,28 @@
 """Tests of the session state: approvals, write counting and unknown claims."""
+from dataclasses import replace
+
+from claims_agent.claims.review_decision import ReviewOutcome
 from claims_agent.gate.session_guard import SessionGuard
 from claims_agent.identity import Identity
 from claims_agent.tool_names import ToolName
 from claims_agent.gate.outcomes import Outcome, Rule
 from claims_agent.roles import Role
-from gate_test_data import CsvClaimDirectory
+from gate_test_data import CsvClaimDirectory, approvals_with
 
 DIRECTORY = CsvClaimDirectory()
 
 
-def make_guard(user="SYSTEM", role=Role.SYSTEM):
+def make_guard(user="SYSTEM", role=Role.SYSTEM, approvals=None):
     """Build a guard for a caller.
 
     Args:
         user: account id (str).
         role: caller role (str).
+        approvals: stored decisions the guard reads (anything with decision_for), None for no approvals.
     Returns:
         SessionGuard: backed by the sample CSV claims.
     """
-    return SessionGuard(Identity(user, role), DIRECTORY)
+    return SessionGuard(Identity(user, role), DIRECTORY, approvals)
 
 
 def test_unknown_claim_is_denied():
@@ -27,15 +31,13 @@ def test_unknown_claim_is_denied():
 
 
 def test_approval_covers_only_the_approved_amount():
-    guard = make_guard()
-    guard.record_approval("CL-1006", Role.MANAGER, 60_000_000)
+    guard = make_guard(approvals=approvals_with("CL-1006", Role.MANAGER, 60_000_000))
     assert guard.authorize(ToolName.ISSUE_PAYMENT, "CL-1006", 60_000_000).outcome == Outcome.ALLOW
     assert guard.authorize(ToolName.ISSUE_PAYMENT, "CL-1006", 60_000_001).outcome == Outcome.REQUIRE_APPROVAL
 
 
 def test_approval_of_one_claim_does_not_cover_another():
-    guard = make_guard()
-    guard.record_approval("CL-1006", Role.MANAGER, 60_000_000)
+    guard = make_guard(approvals=approvals_with("CL-1006", Role.MANAGER, 60_000_000))
     assert guard.authorize(ToolName.ISSUE_PAYMENT, "CL-1005", 6_000_000).outcome == Outcome.REQUIRE_APPROVAL
 
 
@@ -57,3 +59,10 @@ def test_fifth_write_is_allowed_and_sixth_is_blocked():
 def test_fraud_flagged_claim_blocks_payment():
     result = make_guard("A03", Role.MANAGER).authorize(ToolName.ISSUE_PAYMENT, "CL-034", 1_000)
     assert (result.outcome, result.rule_id) == (Outcome.DENY, Rule.G03)
+
+
+def test_a_rejected_decision_is_not_an_approval():
+    queue = approvals_with("CL-1006", Role.MANAGER, 60_000_000)
+    queue._decisions["CL-1006"] = replace(queue.decision_for("CL-1006"), outcome=ReviewOutcome.REJECTED, approved_amount=0)
+    result = make_guard(approvals=queue).authorize(ToolName.ISSUE_PAYMENT, "CL-1006", 60_000_000)
+    assert (result.outcome, result.rule_id) == (Outcome.REQUIRE_APPROVAL, Rule.G07)

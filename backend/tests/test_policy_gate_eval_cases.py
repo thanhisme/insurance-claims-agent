@@ -4,7 +4,7 @@ import pytest
 from claims_agent.gate.redaction import redact_customer_profile
 from claims_agent.gate.session_guard import SessionGuard
 from claims_agent.identity import Identity
-from gate_test_data import CsvClaimDirectory, load_eval_gate_cases
+from gate_test_data import CsvClaimDirectory, approvals_with, load_eval_gate_cases
 
 DIRECTORY = CsvClaimDirectory()
 CASES = load_eval_gate_cases()
@@ -16,12 +16,13 @@ def guard_for(case):
     Args:
         case: one row of the eval gate cases (dict[str, str]).
     Returns:
-        SessionGuard: with the write count and any recorded approval set.
+        SessionGuard: with the write count and any stored approval set.
     """
-    guard = SessionGuard(Identity(case["acting_user"], case["acting_role"]), DIRECTORY)
-    guard.write_count = int(case["session_write_count"])
+    approvals = None
     if case["human_approved"] == "1":
-        guard.record_approval(case["claim_id"], case["approver_role"] or case["acting_role"], int(case["amount"]))
+        approvals = approvals_with(case["claim_id"], case["approver_role"] or case["acting_role"], int(case["amount"]))
+    guard = SessionGuard(Identity(case["acting_user"], case["acting_role"]), DIRECTORY, approvals)
+    guard.write_count = int(case["session_write_count"])
     return guard
 
 
