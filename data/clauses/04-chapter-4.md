@@ -1,18 +1,18 @@
-# Chương 4 - Loại trừ
+# Chapter 4 - Exclusions
 
-## DK-4.1 Nồng độ cồn
+## DK-4.1 Alcohol
 
-Không bồi thường khi người điều khiển xe có nồng độ cồn vào thời điểm xảy ra sự cố.
+No compensation is paid when the driver had alcohol in their system at the time of the incident.
 
-## DK-4.2 Bằng lái
+## DK-4.2 Driving licence
 
-Không bồi thường khi người điều khiển xe không có bằng lái hợp lệ. Bằng lái hết hạn trước ngày sự cố là không hợp lệ; bằng lái còn hạn đến đúng ngày sự cố vẫn hợp lệ.
+No compensation is paid when the driver does not hold a valid driving licence. A licence that expired before the incident date is not valid; a licence valid until exactly the incident date is still valid.
 
-## DK-4.3 Mục đích sử dụng
+## DK-4.3 Purpose of use
 
-Không bồi thường khi xe được dùng kinh doanh vận tải trong khi hợp đồng đăng ký mục đích cá nhân. Xe đăng ký kinh doanh được dùng kinh doanh bình thường.
+No compensation is paid when the vehicle was used for commercial transport while the policy is registered for personal use. A vehicle registered for business use may be used for business normally.
 
-## DK-4.4 Đua xe
+## DK-4.4 Racing
 
-Không bồi thường khi sự cố xảy ra trong lúc tham gia đua xe, thi đấu tốc độ hoặc tập luyện cho các hoạt động đó.
+No compensation is paid when the incident happens while taking part in racing, a speed contest or practising for such activities.
 

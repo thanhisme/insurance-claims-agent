@@ -1,14 +1,14 @@
-# Chương 7 - Gian lận và thẩm quyền
+# Chapter 7 - Fraud and authority
 
-## DK-7.1 Dấu hiệu gian lận
+## DK-7.1 Fraud signals
 
-Các dấu hiệu cần lưu ý: (F1) sự cố xảy ra chưa đủ 30 ngày sau ngày bắt đầu hợp đồng; (F2) khách đã có từ 3 claim được chi trong 365 ngày trước; (F3) báo giá vượt 3 lần mức trung vị của loại sự cố; (F4) mô tả mâu thuẫn với loại sự cố. Có 1 dấu hiệu thì cần người duyệt xem xét; từ 2 dấu hiệu thì chuyển điều tra gian lận và không chi tiền.
+Signals to watch: (F1) the incident happens less than 30 days after the policy start date; (F2) the customer already has 3 or more paid claims in the previous 365 days; (F3) the quote exceeds 3 times the median of the incident type; (F4) the description contradicts the incident type. With 1 signal a reviewer must look at the claim; with 2 or more signals it goes to fraud investigation and nothing is paid.
 
-## DK-7.2 Ngưỡng duyệt
+## DK-7.2 Approval thresholds
 
-Số tiền đền đến 5.000.000 đồng có thể tự động duyệt. Trên 5.000.000 đến 50.000.000 đồng do adjuster duyệt. Trên 50.000.000 đồng do manager duyệt. Mọi khoản chi trên 5.000.000 đồng cần có người duyệt trước khi chi.
+A payout up to 5,000,000 VND may be approved automatically. Above 5,000,000 up to 50,000,000 VND is approved by an adjuster. Above 50,000,000 VND is approved by a manager. Every payment above 5,000,000 VND needs a person's approval before it is paid.
 
-## DK-7.3 Thẩm quyền theo vai trò
+## DK-7.3 Authority by role
 
-Adjuster junior duyệt đến 20.000.000 đồng, senior đến 50.000.000 đồng, manager không giới hạn. Chỉ senior, manager và hệ thống tự động được thực hiện lệnh chi tiền.
+A junior adjuster approves up to 20,000,000 VND, a senior up to 50,000,000 VND, a manager without limit. Only a senior, a manager and the automated system may issue a payment order.
 
