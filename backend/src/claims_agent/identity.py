@@ -1,6 +1,8 @@
 """The caller of a tool."""
 from dataclasses import dataclass
 
+from claims_agent.roles import Role
+
 
 @dataclass(frozen=True)
 class Identity:
@@ -13,3 +15,6 @@ class Identity:
 
     user_id: str
     role: str
+
+
+SYSTEM_IDENTITY = Identity(user_id="SYSTEM", role=Role.SYSTEM)  # the code's own steps, such as paying after an approval
