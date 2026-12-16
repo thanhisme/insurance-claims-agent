@@ -13,7 +13,8 @@ DEFAULT_MAX_TOOL_CALLS = 10
 DEFAULT_MAX_SECONDS = 90.0
 DEFAULT_MAX_TOTAL_TOKENS = 40_000
 
-GRAPH_STEPS_PER_MODEL_CALL = 3  # before-model hook, model, tools
+GRAPH_STEPS_PER_MODEL_CALL = 3  # before-model hook of the run caps, model, tools
+RAILS_STEPS_PER_MODEL_CALL = 2  # the guardrail middleware adds a before-model and an after-model step
 GRAPH_STEPS_SPARE = 10  # start and end nodes plus slack
 
 
@@ -46,14 +47,18 @@ class RunLimits:
         if self.max_total_tokens < 1:
             raise ValueError("max_total_tokens must be >= 1")
 
-    @property
-    def graph_step_backstop(self):
+    def graph_step_backstop(self, extra_steps_per_model_call=0):
         """LangGraph's own step cap for these limits, set above ours so our stop always comes first.
 
+        Every middleware hook is a graph step on each loop, so a graph with more middleware needs a higher cap or LangGraph
+        raises GraphRecursionError before the model-call cap is reached.
+
+        Args:
+            extra_steps_per_model_call: steps that other middleware add to each model call (int >= 0), for example RAILS_STEPS_PER_MODEL_CALL.
         Returns:
             int: the recursion limit to give the agent graph.
         """
-        return GRAPH_STEPS_PER_MODEL_CALL * self.max_model_calls + GRAPH_STEPS_SPARE
+        return (GRAPH_STEPS_PER_MODEL_CALL + extra_steps_per_model_call) * self.max_model_calls + GRAPH_STEPS_SPARE
 
 
 def load_run_limits(environ=None):
