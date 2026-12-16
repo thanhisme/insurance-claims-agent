@@ -7,7 +7,8 @@ import pytest
 from claims_agent.storage.database import Database
 from claims_agent.storage.settings import ENV_DATABASE_URL
 
-TABLES = "audit_events, pending_proposals, review_decisions, payments, fraud_flags"
+TABLES = ("audit_events, pending_proposals, review_decisions, payments, fraud_flags, "
+          "checkpoints, checkpoint_blobs, checkpoint_writes")
 
 
 @pytest.fixture(scope="session")
@@ -34,6 +35,7 @@ def clean_database(database):
     Returns:
         Database: the same pool as `database`.
     """
+    database.checkpointer()  # makes sure the checkpoint tables exist before they are emptied
     with database.connection() as connection:
         connection.execute(f"TRUNCATE {TABLES} RESTART IDENTITY")
     return database

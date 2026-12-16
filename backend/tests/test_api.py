@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
+from langgraph.checkpoint.memory import InMemorySaver
 
 from claims_agent.accounts import load_accounts
 from claims_agent.agent.run_limits import RunLimits
@@ -50,7 +51,8 @@ def client():
                      review_service=ReviewService(queue, log, repository),
                      payment_service=PaymentService(repository, queue, InMemoryPaymentLedger(), log),
                      accounts=load_accounts(DATA_DIR),
-                     model_factory=lambda: ScriptedChatModel(replies=agent_replies()), trace_callbacks=lambda: [])
+                     model_factory=lambda: ScriptedChatModel(replies=agent_replies()), trace_callbacks=lambda: [],
+                     checkpointer=InMemorySaver())
     return TestClient(create_app(state))
 
 
@@ -159,3 +161,46 @@ def test_a_run_that_hits_a_cap_says_so_and_changes_nothing(client):
     client.app.state.claims.run_limits = RunLimits(max_model_calls=1)
     body = client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)).json()
     assert body["stop_reason"] == "max_model_calls" and body["proposal"] is None
+
+
+def say(client, account_id, claim_id, text, answer):
+    """Send a message to the agent, which a fake model answers with a fixed text.
+
+    Args:
+        client: the test client.
+        account_id: who speaks (str).
+        claim_id: the claim (str).
+        text: what the person says (str).
+        answer: what the fake model replies (str).
+    Returns:
+        the HTTP response.
+    """
+    client.app.state.claims.model_factory = lambda: ScriptedChatModel(replies=[AIMessage(content=answer)])
+    return client.post(f"/claims/{claim_id}/messages", json={"text": text}, headers=as_account(account_id))
+
+
+def test_the_conversation_of_a_claim_is_saved_and_listed(client):
+    client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
+    assert say(client, JUNIOR_OWNER, CLAIM, "What is missing?", "Nothing is missing.").json()["answer"] == "Nothing is missing."
+    lines = client.get(f"/claims/{CLAIM}/conversation", headers=as_account(JUNIOR_OWNER)).json()
+    assert [(line["speaker"], line["text"]) for line in lines][-2:] == [("user", "What is missing?"), ("agent", "Nothing is missing.")]
+    assert lines[0]["speaker"] == "user" and CLAIM in lines[0]["text"]
+
+
+def test_the_conversation_is_still_there_for_a_new_app_on_the_same_checkpointer(client):
+    say(client, JUNIOR_OWNER, CLAIM, "Remember me", "Noted.")
+    state = client.app.state.claims
+    restarted = AppState(**{**state.__dict__, "claim_locks": type(state.claim_locks)()})
+    lines = TestClient(create_app(restarted)).get(f"/claims/{CLAIM}/conversation", headers=as_account(JUNIOR_OWNER)).json()
+    assert [line["text"] for line in lines] == ["Remember me", "Noted."]
+
+
+def test_nobody_reads_or_writes_the_conversation_of_a_claim_they_may_not_see(client):
+    assert client.get(f"/claims/{CLAIM}/conversation", headers=as_account(OTHER_JUNIOR)).status_code == 403
+    assert say(client, OTHER_JUNIOR, CLAIM, "hi", "no").status_code == 403
+
+
+def test_an_empty_or_huge_message_is_refused(client):
+    for text in ("", "x" * 2001):
+        response = client.post(f"/claims/{CLAIM}/messages", json={"text": text}, headers=as_account(JUNIOR_OWNER))
+        assert response.status_code == 422
