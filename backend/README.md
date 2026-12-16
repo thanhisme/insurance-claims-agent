@@ -6,7 +6,8 @@ Python 3.12 backend of the claims agent. Run commands from this folder.
 2. Test (no network, no cost): `uv run pytest`
 3. Choose the model with environment variables: `CLAIMS_LLM_PROVIDER` (`anthropic`, `gemini`, `fake`), `CLAIMS_LLM_MODEL`, `CLAIMS_LLM_TIMEOUT_SECONDS`, `CLAIMS_LLM_MAX_RETRIES`, `CLAIMS_LLM_MAX_OUTPUT_TOKENS`.
 4. Cap one agent run with `CLAIMS_RUN_MAX_MODEL_CALLS` (default 8), `CLAIMS_RUN_MAX_TOOL_CALLS` (10), `CLAIMS_RUN_MAX_SECONDS` (90) and `CLAIMS_RUN_MAX_TOTAL_TOKENS` (40000, a stand-in for cost). A run that reaches a cap stops; `POST /claims/{id}/run-agent` then answers with `stop_reason` (`max_model_calls`, `max_tool_calls`, `max_seconds` or `max_total_tokens`) and no new proposal. A tool call past the cap is refused before its body runs. The time cap is checked before each model call, so a run can overshoot it by one model call.
-5. Keys come only from the environment: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, and `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` for traces.
+5. Clause search (`search_policy`) uses `CLAIMS_EMBEDDING_PROVIDER`: `openrouter` (default; needs `OPENROUTER_API_KEY`, model `CLAIMS_EMBEDDING_MODEL`, default `nvidia/nemotron-3.5-embed-1b:free`), `hashing` (local, free, matches shared words only; for offline work) or `none` (the agent gets no search tool). The 28 clause vectors are made in one request on the first start and kept in `data/cache/clause_vectors.json` (`CLAIMS_EMBEDDING_CACHE`, not in git); the cache is made again when the model or a clause changes. Each search costs one request, and the free OpenRouter model allows 50 requests a day.
+6. Keys come only from the environment: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, and `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` for traces.
 
 Run the API (state lives in memory unless you choose Supabase below; free Gemini is used when you set the two model variables):
 
@@ -29,6 +30,8 @@ Layout (`src/claims_agent/`):
 - `llm/scripted_model.py`: fake model that replays prepared replies, for tests.
 - `llm/structured_output.py`: asks the model for an answer that must fit a pydantic schema.
 - `schemas.py`: `ClaimDecision`, the shape of the agent's proposal.
+- `claims/policy_clauses.py` and `claims/proposal_citations.py`: the 28 clauses with the rule-to-clause links, and the clauses a proposal cites. The system adds the clauses of the deciding rule, of the payout rules that fired and the payout formula (DK-6.1); the model adds what it found with `search_policy`; an id that is not a clause is refused.
+- `rag/`: `embedders.py` (OpenRouter and a local hashing stand-in), `clause_index.py` (vector search with the cache file), `settings.py`, `clause_search.py`; `tools/search_policy.py` is the tool, whose clause texts come back marked as quotes, not instructions.
 - `agent/conversation.py`: each claim is one conversation thread (`claim:<id>`); reads it back for the screen, closes tool calls a killed run left open, and keeps one lock per claim. `agent/message_text.py` reads the text of a message.
 - `agent/run_limits.py` and `agent/limit_middleware.py`: the caps of one run and the middleware that enforces them and names the cap that ended the run.
 - `storage/`: where state lives. `settings.py` reads the variables; `stores.py` builds either the in-memory stores or the Postgres ones (`postgres_*.py`, one per store; `database.py` is the connection pool; `schema.sql` the tables).
