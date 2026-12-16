@@ -6,6 +6,7 @@ import { ClaimList } from "@/components/ClaimList";
 import { CopilotPanel } from "@/components/CopilotPanel";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import { EventLog } from "@/components/EventLog";
+import { EvidencePanel } from "@/components/EvidencePanel";
 import { LiveRunPanel } from "@/components/LiveRunPanel";
 import { ProposalList } from "@/components/ProposalList";
 import { RunResultPanel } from "@/components/RunResultPanel";
@@ -14,7 +15,7 @@ import * as api from "@/lib/api";
 import { describeError } from "@/lib/errors";
 import { describeDecision } from "@/lib/format";
 import { followAgentRun } from "@/lib/runStream";
-import type { AuditEvent, ClaimSummary, Decision, Proposal, RunEvent, RunResult, ShownClaims, View } from "@/lib/types";
+import type { AuditEvent, ClaimSummary, Decision, EvidenceRecord, Proposal, RunEvent, RunResult, ShownClaims, View } from "@/lib/types";
 
 const VIEWS = [
   { id: "claims", label: "Claims" },
@@ -35,7 +36,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
   const [claims, setClaims] = useState<ClaimSummary[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [runResult, setRunResult] = useState<{ claimId: string; result: RunResult } | null>(null);
-  const [events, setEvents] = useState<{ claimId: string; items: AuditEvent[] } | null>(null);
+  const [history, setHistory] = useState<{ claimId: string; events: AuditEvent[]; evidence: EvidenceRecord[] } | null>(null);
   const [busyClaimId, setBusyClaimId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -84,8 +85,11 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
       .catch((caught) => setError(describeError(caught)));
   }, [accountId]);
 
-  const showEvents = (claimId: string) =>
-    guarded(async () => setEvents({ claimId, items: await api.listEvents(accountId, claimId) }));
+  const showHistory = (claimId: string) =>
+    guarded(async () => {
+      const [events, evidence] = await Promise.all([api.listEvents(accountId, claimId), api.listEvidence(accountId, claimId)]);
+      setHistory({ claimId, events, evidence });
+    });
 
   const runAgent = (claimId: string) =>
     guarded(async () => {
@@ -101,7 +105,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
         setLiveRun(null);
         setRunResult({ claimId, result });
         await refresh(accountId);
-        await showEvents(claimId);
+        await showHistory(claimId);
       } catch (caught) {
         if (!reader.signal.aborted) throw caught;
       } finally {
@@ -116,7 +120,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
 
   const openClaim = (claimId: string) => {
     setView("claims");
-    showEvents(claimId);
+    showHistory(claimId);
   };
 
   const decide = (claimId: string, action: () => Promise<Decision>) =>
@@ -124,7 +128,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
       setNotice("");
       setNotice(describeDecision(await action()));
       await refresh(accountId);
-      await showEvents(claimId);
+      await showHistory(claimId);
     });
 
   return (
@@ -173,7 +177,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
             )}
             {accountId && view === "claims" && (
               <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
-                <ClaimList claims={claims} busyClaimId={busyClaimId} onRun={runAgent} onSelect={showEvents} />
+                <ClaimList claims={claims} busyClaimId={busyClaimId} onRun={runAgent} onSelect={showHistory} />
                 {/* On narrow screens the decisions come first, above the long claim list. */}
                 <div className="order-first flex flex-col gap-5 md:order-none">
                   {liveRun && (
@@ -183,9 +187,11 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
                     proposals={proposals}
                     onApprove={(claimId, amount) => decide(claimId, () => api.approve(accountId, claimId, amount))}
                     onReject={(claimId, reason) => decide(claimId, () => api.reject(accountId, claimId, reason))}
+                    onShowClauses={showHistory}
                   />
                   {runResult && <RunResultPanel claimId={runResult.claimId} result={runResult.result} />}
-                  {events && <EventLog claimId={events.claimId} events={events.items} />}
+                  {history && <EvidencePanel claimId={history.claimId} records={history.evidence} />}
+                  {history && <EventLog claimId={history.claimId} events={history.events} />}
                 </div>
               </div>
             )}
@@ -197,7 +203,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
                 key={accountId}
                 accountId={accountId}
                 view={view}
-                openClaimId={view === "claims" ? (events?.claimId ?? null) : null}
+                openClaimId={view === "claims" ? (history?.claimId ?? null) : null}
                 onShow={showClaims}
                 onError={showError}
               />

@@ -5,15 +5,17 @@ import { useState } from "react";
 import { formatVnd } from "@/lib/format";
 import type { Proposal } from "@/lib/types";
 
-/** The proposals this person may decide, with Approve, Modify (a different amount) and Reject (with a reason). */
+/** The proposals this person may decide, with Approve, Modify (a different amount), Reject (with a reason) and the cited clauses. */
 export function ProposalList({
   proposals,
   onApprove,
   onReject,
+  onShowClauses,
 }: {
   proposals: Proposal[];
   onApprove: (claimId: string, amount?: number) => void;
   onReject: (claimId: string, reason: string) => void;
+  onShowClauses: (claimId: string) => void;
 }) {
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -36,6 +38,14 @@ export function ProposalList({
               </span>
             </div>
             <p className="my-1.5 text-sm">{proposal.explanation}</p>
+            {proposal.clause_refs.length > 0 && (
+              <p className="text-xs text-zinc-500">
+                Cites {proposal.clause_refs.join(", ")}{" "}
+                <button className="cursor-pointer underline" onClick={() => onShowClauses(proposal.claim_id)}>
+                  read the wording
+                </button>
+              </p>
+            )}
             <div className="mt-2 flex gap-2">
               <button className="btn btn-primary" onClick={() => onApprove(proposal.claim_id)}>
                 Approve

@@ -9,6 +9,18 @@ export type ClaimSummary = {
   repair_quote_amount: number;
 };
 
+export type CitedClause = { clause_id: string; title: string; text: string };
+
+export type RetrievedClause = CitedClause & { query: string; score: number };
+
+export type EvidenceRecord = {
+  occurred_at: string;
+  actor: string;
+  kind: string;
+  retrieved_clauses: RetrievedClause[];
+  cited_clauses: CitedClause[];
+};
+
 export type ToolCall = { name: string; arguments: Record<string, unknown>; output: string };
 
 export type Proposal = {

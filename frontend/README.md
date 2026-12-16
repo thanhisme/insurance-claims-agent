@@ -20,7 +20,7 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `
 2. See the claims that account may view and press "Run agent" on one. Each step shows while the agent works.
 3. Read the agent's answer, each tool call (blocked calls are marked; input and output open as a foldable JSON tree) and the proposal it produced.
 4. If you are the assigned approver, approve, modify the amount, or reject with a reason. API errors are shown with their `code`.
-5. Click a claim id to read its history.
+5. Click a claim id to read its history and the policy clauses behind it: for each run, what was cited and what a search retrieved (query, match score, wording). A proposal lists the clauses it cites.
 6. Open "Dashboard" for the approval queue, claims by status, how claims were decided, what the gate blocked and the AI use per day, over the claims the account may see.
 7. Press "Assistant" to ask about the queue, summarize the open claim or filter claims; a filtered list shows on the dashboard. It only reads, and it answers each question on its own.
 
@@ -28,7 +28,7 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `
 
 - `app/page.tsx`: chooses between sign-in and the development picker (`components/SignedInApp.tsx`, `components/PickerApp.tsx`).
 - `components/Workspace.tsx`: the page of one account and its state; it is rebuilt when the account changes.
-- `components/`: one component per panel (sign-in form, account picker, claim list, live run, run result, proposals, history, dashboard, assistant, the assistant's claim list).
+- `components/`: one component per panel (sign-in form, account picker, claim list, live run, run result, proposals, clause evidence, history, dashboard, assistant, the assistant's claim list).
 - `lib/api.ts`: every API call and the `ApiError` type; `lib/runStream.ts`: reads the live event stream of a run; `lib/supabase.ts`: the sign-in client; `lib/useSignedInUser.ts`: follows the session; `lib/types.ts`: response shapes; `lib/format.ts`: amount formatting.
 
 Checks: `npm run lint`, `npx tsc --noEmit`, `npm run build`.
