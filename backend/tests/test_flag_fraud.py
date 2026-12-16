@@ -9,6 +9,7 @@ from claims_agent.agent import ask_agent, build_agent
 from claims_agent.claims.audit_log import EventType
 from claims_agent.claims.csv_repository import CsvClaimRepository
 from claims_agent.claims.fraud_signals import FraudSignal
+from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
 from claims_agent.gate.outcomes import Outcome, Rule
 from claims_agent.gate.tool_guard import BLOCKED_PREFIX
@@ -35,7 +36,7 @@ def make_session(identity):
         tuple: (tools by name, audit log, guard, repository).
     """
     repository, log = CsvClaimRepository(DATA_DIR), InMemoryAuditLog()
-    tools, guard = build_guarded_tools(repository, log, identity)
+    tools, guard = build_guarded_tools(repository, log, InMemoryApprovalQueue(), identity)
     return {tool.name: tool for tool in tools}, log, guard, repository
 
 

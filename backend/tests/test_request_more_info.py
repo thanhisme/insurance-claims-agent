@@ -8,6 +8,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from claims_agent.agent import ask_agent, build_agent
 from claims_agent.claims.audit_log import EventType
 from claims_agent.claims.csv_repository import CsvClaimRepository
+from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
 from claims_agent.gate.outcomes import Rule
 from claims_agent.gate.tool_guard import BLOCKED_PREFIX
@@ -33,7 +34,7 @@ def make_session(identity=None):
         tuple: (tools by name, audit log, guard).
     """
     log = InMemoryAuditLog()
-    tools, guard = build_guarded_tools(REPOSITORY, log, identity or Identity("A01", Role.JUNIOR))
+    tools, guard = build_guarded_tools(REPOSITORY, log, InMemoryApprovalQueue(), identity or Identity("A01", Role.JUNIOR))
     return {tool.name: tool for tool in tools}, log, guard
 
 

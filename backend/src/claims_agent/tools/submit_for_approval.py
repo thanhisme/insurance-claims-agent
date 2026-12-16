@@ -1,0 +1,87 @@
+"""submit_for_approval: put the agent's proposal in front of a person."""
+from langchain_core.tools import StructuredTool, ToolException
+from pydantic import BaseModel, Field
+
+from claims_agent.claims.approval_queue import ApprovalRequest
+from claims_agent.claims.approval_routing import required_approver
+from claims_agent.claims.audit_log import AuditEvent, EventType
+from claims_agent.claims.payout import calculate_payout as compute_payout
+from claims_agent.decisions import ApprovalDecision
+from claims_agent.gate.limits import APPROVAL_LIMIT
+from claims_agent.roles import Role
+from claims_agent.tool_names import ToolName
+from claims_agent.tools.clock import now_iso
+
+SUBMITTED_STATUS = "submitted"
+ALREADY_PENDING_STATUS = "already_pending"
+TOO_BIG_FOR_ADJUSTER_MESSAGE = "This payout needs a manager (total loss or above the senior limit). Submit it as NEEDS_MANAGER."
+
+
+class SubmitForApprovalArguments(BaseModel):
+    """Arguments of submit_for_approval. The amount and the approver are not arguments: code works them out."""
+
+    claim_id: str = Field(description='claim id, for example "CL-1002"')
+    decision: ApprovalDecision = Field(description="NEEDS_ADJUSTER, NEEDS_MANAGER or DENY (a proposal to reject the claim)")
+    primary_rule: str = Field(min_length=1, description='the rule that decided the outcome, for example "R12b"')
+    clause_refs: list[str] = Field(default_factory=list, description='policy clauses cited, for example ["DK-1.1"]')
+    explanation: str = Field(min_length=1, description="short reason for the person who will decide")
+
+
+def build_submit_for_approval_tool(repository, queue, audit_log, identity, clock=now_iso):
+    """Create submit_for_approval: it queues a proposal and records an audit event.
+
+    The payout is computed from the claim's data and the approver role is derived from it, so the model cannot
+    put its own amount or approver on a proposal. Nothing is paid and nothing is sent to the customer.
+
+    Args:
+        repository: source of the claim's payout inputs (ClaimRepository).
+        queue: where the proposal waits (ApprovalQueue).
+        audit_log: where the event is written (AuditLog).
+        identity: who is acting, set by code (Identity); becomes the proposal's submitter.
+        clock: returns the current time as an ISO string (callable); replaced in tests.
+    Returns:
+        StructuredTool: the tool. It still has to be wrapped by guard_tool.
+    """
+    def submit_for_approval(claim_id: str, decision: ApprovalDecision, primary_rule: str,
+                            explanation: str, clause_refs: list[str] = ()) -> dict:
+        """Send your proposal for a claim to the person who must approve it. Nothing is paid by this call.
+
+        Args:
+            claim_id: claim id, for example "CL-1002".
+            decision: NEEDS_ADJUSTER, NEEDS_MANAGER or DENY (a proposal to reject the claim).
+            primary_rule: the rule that decided the outcome, for example "R12b".
+            explanation: short reason for the person who will decide.
+            clause_refs: policy clauses cited, for example ["DK-1.1"].
+        Returns:
+            claim_id, status "submitted" (or "already_pending" when a proposal is already waiting), decision, payout
+            and approver_role. The payout and approver are set by the system, not by you.
+        """
+        waiting = queue.pending_for(claim_id)
+        if waiting:
+            return _summary(waiting, ALREADY_PENDING_STATUS)
+        result = compute_payout(repository.get_payout_inputs(claim_id))
+        if decision == ApprovalDecision.NEEDS_ADJUSTER and (result.total_loss or result.payout > APPROVAL_LIMIT[Role.SENIOR]):
+            raise ToolException(TOO_BIG_FOR_ADJUSTER_MESSAGE)
+        payout = 0 if decision == ApprovalDecision.DENY else result.payout
+        request = ApprovalRequest(claim_id, str(decision), payout, str(required_approver(decision, payout)), primary_rule,
+                                  tuple(clause_refs), explanation, identity.user_id, clock())
+        queue.submit(request)
+        audit_log.record(AuditEvent(claim_id, EventType.SUBMITTED_FOR_APPROVAL, identity.user_id, request.submitted_at,
+                                    f"{request.decision} {request.payout}, approver {request.approver_role}: {primary_rule}"))
+        return _summary(request, SUBMITTED_STATUS)
+
+    return StructuredTool.from_function(submit_for_approval, name=ToolName.SUBMIT_FOR_APPROVAL,
+                                        args_schema=SubmitForApprovalArguments, handle_tool_error=True)
+
+
+def _summary(request, status):
+    """What the model is told about a proposal.
+
+    Args:
+        request: the proposal (ApprovalRequest).
+        status: SUBMITTED_STATUS or ALREADY_PENDING_STATUS (str).
+    Returns:
+        dict: claim_id, status, decision, payout and approver_role.
+    """
+    return {"claim_id": request.claim_id, "status": status, "decision": request.decision,
+            "payout": request.payout, "approver_role": request.approver_role}

@@ -12,6 +12,7 @@ from claims_agent.identity import Identity
 from claims_agent.llm.scripted_model import ScriptedChatModel, tool_call_reply
 from claims_agent.roles import Role
 from claims_agent.tool_names import ToolName
+from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
 from claims_agent.tools.guarded_tools import build_guarded_tools
 
@@ -30,7 +31,7 @@ def run_as(identity, tool, claim_id):
     Returns:
         str: the text the tool gave back to the model.
     """
-    tools, _ = build_guarded_tools(REPOSITORY, InMemoryAuditLog(), identity)
+    tools, _ = build_guarded_tools(REPOSITORY, InMemoryAuditLog(), InMemoryApprovalQueue(), identity)
     model = ScriptedChatModel(replies=[tool_call_reply(tool, {"claim_id": claim_id}), AIMessage(content="done")])
     result = ask_agent(build_agent(model, tools), f"claim {claim_id}")
     return next(m.content for m in result["messages"] if isinstance(m, ToolMessage))
@@ -69,7 +70,7 @@ def test_blocked_call_does_not_reach_the_repository(monkeypatch):
 
 
 def test_reads_do_not_use_up_the_write_limit():
-    tools, guard = build_guarded_tools(REPOSITORY, InMemoryAuditLog(), Identity("A01", Role.JUNIOR))
+    tools, guard = build_guarded_tools(REPOSITORY, InMemoryAuditLog(), InMemoryApprovalQueue(), Identity("A01", Role.JUNIOR))
     for _ in range(8):
         tools[0].invoke({"claim_id": ASSIGNED_TO_A01})
     assert guard.write_count == 0

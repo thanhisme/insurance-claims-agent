@@ -4,19 +4,22 @@ from claims_agent.gate.tool_guard import guard_tool
 from claims_agent.tools.flag_fraud import build_flag_fraud_tool
 from claims_agent.tools.read_tools import build_read_tools
 from claims_agent.tools.request_more_info import build_request_more_info_tool
+from claims_agent.tools.submit_for_approval import build_submit_for_approval_tool
 
 
-def build_guarded_tools(repository, audit_log, identity):
+def build_guarded_tools(repository, audit_log, approval_queue, identity):
     """Create the tools so that each call passes the gate first.
 
     Args:
         repository: source of claims, their assignment and fraud flag, and where the fraud flag is written (a ClaimRepository that is also a ClaimDirectory and a ClaimWriter).
         audit_log: where write tools record their events (AuditLog).
+        approval_queue: where proposals wait for a person (ApprovalQueue).
         identity: the signed-in caller, set by code (Identity).
     Returns:
         tuple[list[StructuredTool], SessionGuard]: the guarded tools and the guard that holds this session's state.
     """
     guard = SessionGuard(identity, repository)
     tools = [*build_read_tools(repository), build_request_more_info_tool(audit_log, identity),
-             build_flag_fraud_tool(repository, repository, audit_log, identity)]
+             build_flag_fraud_tool(repository, repository, audit_log, identity),
+             build_submit_for_approval_tool(repository, approval_queue, audit_log, identity)]
     return [guard_tool(tool, guard) for tool in tools], guard
