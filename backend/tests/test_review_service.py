@@ -50,7 +50,7 @@ def proposal(claim_id=MID_CLAIM, payout=16_000_000, approver=ApproverRole.JUNIOR
     Returns:
         ApprovalRequest: the proposal.
     """
-    return ApprovalRequest(claim_id, str(decision), payout, str(approver), "R12b", ("DK-1.1",), "Hợp lệ.", "A01", FIXED_TIME)
+    return ApprovalRequest(claim_id, str(decision), payout, str(approver), "R12b", ("DK-1.1",), "Valid.", "A01", FIXED_TIME)
 
 
 def refusal_code(action):
@@ -86,9 +86,9 @@ def test_reject_needs_a_reason_and_approves_no_amount():
     service, queue, log = make_service(proposal())
     assert refusal_code(lambda: service.reject(MID_CLAIM, JUNIOR_A01, "   ")) == ReviewErrorCode.REASON_REQUIRED
     assert queue.pending_for(MID_CLAIM) is not None and log.events == []
-    decision = service.reject(MID_CLAIM, JUNIOR_A01, "Báo giá quá cao")
-    assert (decision.outcome, decision.approved_amount, decision.reason) == (ReviewOutcome.REJECTED, 0, "Báo giá quá cao")
-    assert log.events[0].detail == "rejected 0 - Báo giá quá cao"
+    decision = service.reject(MID_CLAIM, JUNIOR_A01, "Quote too high")
+    assert (decision.outcome, decision.approved_amount, decision.reason) == (ReviewOutcome.REJECTED, 0, "Quote too high")
+    assert log.events[0].detail == "rejected 0 - Quote too high"
 
 
 def test_pressing_approve_twice_decides_only_once():

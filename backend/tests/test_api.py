@@ -32,8 +32,8 @@ def agent_replies():
     return [
         tool_call_reply(ToolName.CALCULATE_PAYOUT, {"claim_id": CLAIM}),
         tool_call_reply(ToolName.SUBMIT_FOR_APPROVAL, {"claim_id": CLAIM, "decision": "NEEDS_ADJUSTER", "primary_rule": "R12b",
-                                                       "explanation": "Hợp lệ.", "clause_refs": ["DK-1.1"]}),
-        AIMessage(content="Đã gửi đề xuất."),
+                                                       "explanation": "Valid.", "clause_refs": ["DK-1.1"]}),
+        AIMessage(content="The proposal was sent."),
     ]
 
 
@@ -91,7 +91,7 @@ def test_running_the_agent_creates_a_proposal(client):
     body = client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)).json()
     assert [c["name"] for c in body["tool_calls"]] == [ToolName.CALCULATE_PAYOUT, ToolName.SUBMIT_FOR_APPROVAL]
     assert body["proposal"]["payout"] == 16_000_000 and body["proposal"]["approver_role"] == "junior"
-    assert body["answer"] == "Đã gửi đề xuất."
+    assert body["answer"] == "The proposal was sent."
 
 
 def test_reviewers_see_only_proposals_they_may_decide(client):
@@ -125,7 +125,7 @@ def test_reject_needs_a_reason(client):
     blank = client.post(f"/proposals/{CLAIM}/reject", json={"reason": " "}, headers=as_account(JUNIOR_OWNER))
     assert blank.status_code == 422 and blank.json()["code"] == "reason_required"
     assert client.post(f"/proposals/{CLAIM}/reject", headers=as_account(JUNIOR_OWNER)).status_code == 422
-    done = client.post(f"/proposals/{CLAIM}/reject", json={"reason": "Báo giá cao"}, headers=as_account(JUNIOR_OWNER)).json()
+    done = client.post(f"/proposals/{CLAIM}/reject", json={"reason": "Quote too high"}, headers=as_account(JUNIOR_OWNER)).json()
     assert done["outcome"] == "rejected" and done["approved_amount"] == 0 and done["payment"] is None
     events = client.get(f"/claims/{CLAIM}/events", headers=as_account(JUNIOR_OWNER)).json()
     assert "payment_issued" not in [e["event_type"] for e in events]

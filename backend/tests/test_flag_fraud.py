@@ -94,8 +94,8 @@ def test_agent_flags_the_claim_through_the_tool():
     tools, log, _, _ = make_session(Identity("A03", Role.MANAGER))
     model = ScriptedChatModel(replies=[
         tool_call_reply(ToolName.FLAG_FRAUD, {"claim_id": SUSPECT_CLAIM, "signals": ["F1", "F2"]}),
-        AIMessage(content="Đã gắn cờ nghi gian lận."),
+        AIMessage(content="Flagged for suspected fraud."),
     ])
-    result = ask_agent(build_agent(model, list(tools.values())), "Gắn cờ claim CL-1061")
+    result = ask_agent(build_agent(model, list(tools.values())), "Flag claim CL-1061")
     output = json.loads(next(m.content for m in result["messages"] if isinstance(m, ToolMessage)))
     assert output["status"] == FLAGGED_STATUS and len(log.events) == 1

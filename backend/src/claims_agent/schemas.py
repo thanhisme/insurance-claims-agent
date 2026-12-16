@@ -13,7 +13,7 @@ class ClaimDecision(BaseModel):
         approver_role: who must approve the proposal (ApproverRole).
         primary_rule: id of the first rule that decided the outcome, for example "R12b" (str).
         clause_refs: policy clause codes cited, for example ["DK-1.1"] (list[str]).
-        explanation: short reason for the adjuster, in Vietnamese (str).
+        explanation: short reason for the adjuster (str).
     """
 
     decision: Decision

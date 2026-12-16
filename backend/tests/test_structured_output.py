@@ -7,7 +7,7 @@ from claims_agent.llm.structured_output import StructuredOutputError, ask_struct
 from claims_agent.schemas import ClaimDecision
 
 VALID = {"decision": "NEEDS_ADJUSTER", "payout": 16_000_000, "approver_role": "junior",
-         "primary_rule": "R12b", "clause_refs": ["DK-1.1"], "explanation": "Cần adjuster duyệt."}
+         "primary_rule": "R12b", "clause_refs": ["DK-1.1"], "explanation": "Needs an adjuster to approve."}
 
 
 def test_valid_answer_becomes_a_claim_decision():
