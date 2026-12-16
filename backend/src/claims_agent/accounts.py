@@ -1,4 +1,4 @@
-"""The people who can sign in. Today they are read from the sample adjusters table; Supabase Auth replaces this later."""
+"""The people who can sign in. Read from the sample adjusters table; a Supabase sign-in is linked to one of them."""
 import csv
 from dataclasses import dataclass
 from pathlib import Path

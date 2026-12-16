@@ -5,7 +5,9 @@ from pathlib import Path
 from claims_agent.accounts import load_accounts
 from claims_agent.agent.run_limits import load_run_limits
 from claims_agent.api.app import create_app
+from claims_agent.api.sign_in_settings import SignInMode, load_sign_in_settings
 from claims_agent.api.state import AppState
+from claims_agent.api.supabase_tokens import SupabaseTokenVerifier
 from claims_agent.claims.payment_service import PaymentService
 from claims_agent.claims.policy_clauses import PolicyClauses
 from claims_agent.claims.review_service import ReviewService
@@ -27,7 +29,7 @@ DEFAULT_DATA_DIR = Path(__file__).resolve().parents[4] / "data" / "csv"
 
 def create_default_app():
     """Build the app on the sample CSV claims, with the model chosen by the CLAIMS_LLM_* variables and the storage
-    chosen by CLAIMS_STORAGE (memory by default; postgres keeps state in Supabase), the
+    chosen by CLAIMS_STORAGE (memory by default; postgres keeps state in Supabase), sign-in by CLAIMS_SIGN_IN and SUPABASE_URL, the
     run caps by the CLAIMS_RUN_* variables the clause search by the CLAIMS_EMBEDDING_* variables the reviewer-habit memory by CLAIMS_MEMORY and the NeMo rails by CLAIMS_NEMO_RAILS.
 
     Returns:
@@ -35,11 +37,13 @@ def create_default_app():
     Raises:
         FileNotFoundError: if the data folder lacks a table.
         EmbeddingError: if the clause vectors must be made and the provider fails.
-        ValueError: if a CLAIMS_LLM_*, CLAIMS_RUN_*, CLAIMS_EMBEDDING_*, CLAIMS_MEMORY or storage variable is invalid.
+        ValueError: if a CLAIMS_SIGN_IN, CLAIMS_LLM_*, CLAIMS_RUN_*, CLAIMS_EMBEDDING_*, CLAIMS_MEMORY or storage variable is invalid.
     """
     data_dir = Path(os.environ.get(ENV_DATA_DIR, DEFAULT_DATA_DIR))
     stores = build_stores(load_storage_settings(), data_dir)
     settings = load_llm_settings()
+    sign_in = load_sign_in_settings()
+    token_verifier = SupabaseTokenVerifier(sign_in.supabase_url) if sign_in.mode == SignInMode.SUPABASE else None
     policy = PolicyClauses(data_dir)
     clause_index = build_clause_search(load_embedding_settings(), policy)
     habit_memory = build_habit_memory(load_memory_settings(), data_dir, stores.database)
@@ -49,5 +53,5 @@ def create_default_app():
                                                     usage_log=stores.usage_log),
                      accounts=load_accounts(data_dir), model_factory=lambda: build_chat_model(settings),
                      trace_callbacks=build_trace_callbacks, policy=policy, clause_index=clause_index, habit_memory=habit_memory,
-                     scanner=load_scanner(), rails=build_nemo_middleware() if nemo_rails_enabled() else None, run_limits=load_run_limits(), checkpointer=stores.checkpointer, database=stores.database, usage_log=stores.usage_log)
+                     scanner=load_scanner(), rails=build_nemo_middleware() if nemo_rails_enabled() else None, run_limits=load_run_limits(), checkpointer=stores.checkpointer, database=stores.database, usage_log=stores.usage_log, token_verifier=token_verifier)
     return create_app(state)
