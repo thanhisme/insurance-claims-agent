@@ -26,7 +26,8 @@ def guard_tool(tool, guard):
         """Gate the call, run the original tool if allowed, and redact personal data when the gate says so."""
         result = guard.authorize(tool.name, arguments.get(CLAIM_ID_ARGUMENT), int(arguments.get(AMOUNT_ARGUMENT) or 0))
         if result.outcome in BLOCKING_OUTCOMES:
-            return f"{BLOCKED_PREFIX}: {result.outcome} by rule {result.rule_id}. The tool was not run."
+            return (f"{BLOCKED_PREFIX}: {result.outcome} by rule {result.rule_id}. The tool was not run, so nothing is known about the claim. "
+                    "Tell the user this action is not permitted for them; do not give any amount.")
         output = tool.invoke(arguments)
         guard.mark_executed(tool.name)
         if result.outcome == Outcome.ALLOW_REDACTED and isinstance(output, dict):
