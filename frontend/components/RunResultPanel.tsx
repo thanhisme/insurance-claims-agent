@@ -1,3 +1,4 @@
+import { JsonBlock } from "@/components/JsonBlock";
 import { formatVnd } from "@/lib/format";
 import type { RunResult } from "@/lib/types";
 
@@ -15,8 +16,11 @@ export function RunResultPanel({ claimId, result }: { claimId: string; result: R
               {call.output.startsWith("BLOCKED") && <span className="badge badge-blocked">blocked by the gate</span>}
             </div>
             <details>
-              <summary className="cursor-pointer text-xs text-zinc-500">output</summary>
-              <pre className="mt-1 whitespace-pre-wrap rounded bg-zinc-50 p-2 text-xs dark:bg-zinc-950">{call.output}</pre>
+              <summary className="cursor-pointer text-xs text-zinc-500">input and output</summary>
+              <p className="mt-2 text-xs font-semibold text-zinc-500">Input</p>
+              <JsonBlock value={call.arguments} />
+              <p className="mt-2 text-xs font-semibold text-zinc-500">Output</p>
+              <JsonBlock value={call.output} />
             </details>
           </li>
         ))}

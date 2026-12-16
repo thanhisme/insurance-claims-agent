@@ -18,7 +18,7 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `
 
 1. Sign in, or in development pick an account (sent as the `X-Account-Id` header).
 2. See the claims that account may view and press "Run agent" on one. Each step shows while the agent works.
-3. Read the agent's answer, each tool call (blocked calls are marked) and the proposal it produced.
+3. Read the agent's answer, each tool call (blocked calls are marked; input and output open as a foldable JSON tree) and the proposal it produced.
 4. If you are the assigned approver, approve, modify the amount, or reject with a reason. API errors are shown with their `code`.
 5. Click a claim id to read its history.
 6. Open "Dashboard" for the approval queue, claims by status, how claims were decided, what the gate blocked and the AI use per day, over the claims the account may see.
