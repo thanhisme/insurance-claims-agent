@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from typing import Optional
 
+from langgraph.checkpoint.memory import InMemorySaver
+
 from claims_agent.claims.csv_repository import CsvClaimRepository
 from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
@@ -24,6 +26,7 @@ class Stores:
         audit_log: the audit trail (AuditLog).
         approval_queue: waiting proposals and decisions (ApprovalQueue).
         payment_ledger: payments (PaymentLedger).
+        checkpointer: where each claim's conversation is kept (a LangGraph checkpoint saver).
         database: the connection pool, None for the in-memory backend (Database or None).
     """
 
@@ -31,6 +34,7 @@ class Stores:
     audit_log: object
     approval_queue: object
     payment_ledger: object
+    checkpointer: object
     database: Optional[Database] = None
 
 
@@ -48,8 +52,9 @@ def build_stores(settings, data_dir):
     """
     if settings.backend == StorageBackend.MEMORY:
         return Stores(CsvClaimRepository(data_dir, InMemoryFraudFlags()), InMemoryAuditLog(), InMemoryApprovalQueue(),
-                      InMemoryPaymentLedger())
+                      InMemoryPaymentLedger(), InMemorySaver())
     database = Database(settings.database_url, settings.schema)
     database.apply_schema()
     return Stores(CsvClaimRepository(data_dir, PostgresFraudFlags(database)), PostgresAuditLog(database),
-                  PostgresApprovalQueue(database), PostgresPaymentLedger(database), database)
+                  PostgresApprovalQueue(database), PostgresPaymentLedger(database),
+                  database.checkpointer(), database)

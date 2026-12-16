@@ -1,10 +1,16 @@
 """Each store behaves the same in memory and in Postgres. The Postgres runs need SUPABASE_DB_URL and are skipped without it."""
 import os
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
+from langchain_core.messages import AIMessage
 
+from claims_agent.accounts import load_accounts
+from claims_agent.agent.claim_session import ask_about_claim
+from claims_agent.agent.conversation import ConversationEntry, Speaker, conversation_entries
 from claims_agent.claims.approval_queue import ApprovalRequest
+from claims_agent.claims.csv_repository import CsvClaimRepository
 from claims_agent.claims.audit_log import AuditEvent, EventType
 from claims_agent.claims.in_memory_approval_queue import InMemoryApprovalQueue
 from claims_agent.claims.in_memory_audit_log import InMemoryAuditLog
@@ -12,7 +18,9 @@ from claims_agent.claims.in_memory_fraud_flags import InMemoryFraudFlags
 from claims_agent.claims.in_memory_payment_ledger import InMemoryPaymentLedger
 from claims_agent.claims.payment_ledger import AlreadyPaidError, PaymentRecord
 from claims_agent.claims.review_decision import ReviewDecision, ReviewOutcome
+from claims_agent.llm.scripted_model import ScriptedChatModel
 from claims_agent.roles import Role
+from claims_agent.storage.database import Database
 from claims_agent.storage.settings import ENV_DATABASE_URL
 from claims_agent.storage.postgres_approval_queue import PostgresApprovalQueue
 from claims_agent.storage.postgres_audit_log import PostgresAuditLog
@@ -175,8 +183,6 @@ def test_flagging_is_remembered_and_repeating_it_changes_nothing(fraud_flags):
 # state survives a restart (a new connection pool on the same schema)
 
 def test_state_survives_a_new_connection_pool(clean_database):
-    from claims_agent.storage.database import Database
-
     PostgresApprovalQueue(clean_database).submit(proposal())
     PostgresPaymentLedger(clean_database).issue(PaymentRecord("CL-1002", 16_000_000, "A01", "SYSTEM", TIME))
     PostgresFraudFlags(clean_database).flag("CL-1061")
@@ -185,5 +191,19 @@ def test_state_survives_a_new_connection_pool(clean_database):
         assert PostgresApprovalQueue(reopened).pending_for("CL-1002") == proposal()
         assert PostgresPaymentLedger(reopened).payment_for("CL-1002").amount == 16_000_000
         assert PostgresFraudFlags(reopened).is_flagged("CL-1061")
+    finally:
+        reopened.close()
+
+
+def test_a_claim_conversation_survives_a_new_connection_pool(clean_database):
+    data_dir = Path(__file__).resolve().parents[2] / "data" / "csv"
+    ask_about_claim(ScriptedChatModel(replies=[AIMessage(content="Noted.")]), CsvClaimRepository(data_dir), InMemoryAuditLog(),
+                    InMemoryApprovalQueue(), load_accounts(data_dir)["A01"].identity, "CL-1002", "Remember this",
+                    checkpointer=clean_database.checkpointer())
+    reopened = Database(os.environ[ENV_DATABASE_URL], clean_database.schema)
+    try:
+        assert conversation_entries(reopened.checkpointer(), "CL-1002") == [ConversationEntry(Speaker.USER, "Remember this"),
+                                                                           ConversationEntry(Speaker.AGENT, "Noted.")]
+        assert conversation_entries(reopened.checkpointer(), "CL-1003") == []
     finally:
         reopened.close()

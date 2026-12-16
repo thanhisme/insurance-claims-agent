@@ -41,14 +41,15 @@ class RunLimitMiddleware(AgentMiddleware):
         self._clock = clock
         self._lock = threading.Lock()  # tools of one model turn may run in parallel threads
         self._started_at = clock()
+        self._first_message_of_run = 0  # a saved conversation holds earlier runs, which must not count
         self._tool_calls = 0
         self._tool_call_refused = False
 
     def before_agent(self, state, runtime):
-        """Restart the clock and the tool-call count for a new run.
+        """Restart the clock and the counts for a new run.
 
         Args:
-            state: the agent state (dict), not read.
+            state: the agent state (dict); its "messages" tell where this run starts.
             runtime: the LangGraph runtime, not read.
         Returns:
             None: the state is not changed.
@@ -57,6 +58,7 @@ class RunLimitMiddleware(AgentMiddleware):
             self._started_at = self._clock()
             self._tool_calls = 0
             self._tool_call_refused = False
+            self._first_message_of_run = len(state["messages"])
         return None
 
     @hook_config(can_jump_to=["end"])
@@ -99,11 +101,11 @@ class RunLimitMiddleware(AgentMiddleware):
         """Find the first cap the run has reached.
 
         Args:
-            messages: the conversation so far (list[BaseMessage]).
+            messages: the whole saved conversation (list[BaseMessage]); only what comes after the start of this run is counted.
         Returns:
             StopReason or None: the reason to stop, None while every cap has room.
         """
-        model_messages = [m for m in messages if isinstance(m, AIMessage)]
+        model_messages = [m for m in messages[self._first_message_of_run:] if isinstance(m, AIMessage)]
         tokens = sum((m.usage_metadata or {}).get("total_tokens", 0) for m in model_messages)
         if self._clock() - self._started_at >= self._limits.max_seconds:
             return StopReason.MAX_SECONDS

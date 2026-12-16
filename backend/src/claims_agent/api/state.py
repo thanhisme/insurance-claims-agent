@@ -4,6 +4,7 @@ from dataclasses import field
 from typing import Callable
 
 from claims_agent.accounts import Account
+from claims_agent.agent.conversation import ClaimLocks
 from claims_agent.agent.run_limits import RunLimits
 from claims_agent.claims.payment_service import PaymentService
 from claims_agent.claims.review_service import ReviewService
@@ -22,6 +23,8 @@ class AppState:
         accounts: people who can sign in, by id (dict[str, Account]).
         model_factory: returns a chat model for one agent run (callable); replaced in tests by a fake.
         trace_callbacks: returns LangChain callbacks for one run (callable).
+        checkpointer: where each claim's conversation is saved (LangGraph saver); None keeps nothing between messages.
+        claim_locks: makes requests on one claim run one after the other (ClaimLocks).
         run_limits: the caps of one agent run (RunLimits).
         database: the Postgres pool to close on shutdown (Database), None when everything is in memory.
     """
@@ -35,4 +38,6 @@ class AppState:
     model_factory: Callable
     trace_callbacks: Callable
     run_limits: RunLimits = field(default_factory=RunLimits)
+    checkpointer: object = None
+    claim_locks: ClaimLocks = field(default_factory=ClaimLocks)
     database: object = None

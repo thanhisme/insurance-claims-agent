@@ -3,6 +3,8 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
+MAX_MESSAGE_CHARS = 2000  # one message to the agent; longer text is refused
+
 
 class AccountOut(BaseModel):
     """A person who can sign in."""
@@ -50,6 +52,19 @@ class RunResultOut(BaseModel):
     tool_calls: list[ToolCallOut]
     proposal: Optional[ProposalOut]
     stop_reason: Optional[str] = None  # the cap that ended the run, when one did
+
+
+class MessageIn(BaseModel):
+    """What a person says to the agent about a claim."""
+
+    text: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
+
+
+class ConversationEntryOut(BaseModel):
+    """One line of a claim's saved conversation."""
+
+    speaker: str
+    text: str
 
 
 class ApproveIn(BaseModel):
