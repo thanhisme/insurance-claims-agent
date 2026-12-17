@@ -33,7 +33,12 @@ Then open http://localhost:8000/docs. Every call except `/health` needs a sign-i
 
 Build from the repository root with `docker build -f backend/Dockerfile -t claims-backend .`. `.dockerignore` lets in only the code, the lock file, `data/csv` and the guardrail keywords, so no `.env` file or evaluation answer ends up in the image; the only cached file taken is `data/cache/clause_vectors.json`, when it exists. The image also holds the Lambda Web Adapter, which does nothing outside AWS Lambda (`../infra/terraform/`). The server listens on port 8000, runs as an ordinary user and as one process (the per-claim locks live in memory). Settings are given as environment variables when the container starts; keys too, or `CLAIMS_SECRET_PARAMETERS` lists AWS Parameter Store names that are read at start. `GET /health` is the health check.
 
-Endpoints: `GET /claims`, `POST /claims/{id}/run-agent`, `POST /claims/{id}/messages` (send `text`, up to 2000 characters), `GET /claims/{id}/conversation`, `GET /claims/{id}/events`, `GET /claims/{id}/evidence`, `GET /proposals`, `POST /proposals/{id}/approve` (send `amount` to modify), `POST /proposals/{id}/reject`, and for customers `GET /my/claims`.
+Endpoints:
+- Claims: `GET /claims` (every claim the caller may see, with status, amount, what was submitted and whether the agent may run), `GET /claims/{id}/last-run`, `GET /claims/{id}/events`, `GET /claims/{id}/evidence`.
+- Agent: `POST /claims/{id}/run-agent`, `POST /claims/{id}/run-agent/stream` (live events), `POST /claims/{id}/messages` (send `text`, up to 2000 characters) and `GET /claims/{id}/conversation`; the web page does not use the last two. Running the agent on a claim that is closed or waits for a person answers 409 without calling the model.
+- Review: `GET /proposals`, `POST /proposals/{id}/approve` (send `amount` to modify), `POST /proposals/{id}/reject`.
+- Screens: `GET /dashboard`, `POST /copilot/ask`.
+- People: `GET /me`, `GET /accounts` (`header` mode only), and for customers `GET /my/claims`. `GET /health` needs no sign-in.
 
 Layout (`src/claims_agent/`):
 - `secret_parameters.py`: reads keys from AWS Parameter Store into the environment at start.
@@ -69,11 +74,12 @@ Layout (`src/claims_agent/`):
 - `tools/issue_payment.py`, `claims/payment_ledger.py`, `claims/in_memory_payment_ledger.py`, `claims/payment_result.py`: paying a claim. The tool pays only the amount a person approved, exactly as approved, and the ledger allows one payment per claim (a second attempt returns `already_paid`). The model is never given this tool.
 - `claims/payment_service.py`: the system's step after an approval. It reads the stored decision, runs `issue_payment` as the `SYSTEM` identity through the gate (fraud flag G03, role G01, limits G02/G07), and returns a `PaymentResult`. The API calls it when a person approves.
 - `tools/guarded_tools.py`: all tools wrapped by the gate for one signed-in caller.
-- `agent/tool_agent.py`, `agent/prompts.py`: the LangChain agent (model + tools) and its instructions. No loop limits yet.
+- `agent/tool_agent.py`, `agent/prompts.py`: the LangChain agent (model + tools) and its instructions.
+- `agent/saved_run.py`: rebuilds the last run of a claim, with its tokens, from the saved conversation.
 - `agent/claim_session.py`: one agent run on one claim. `accounts.py`: the people who can sign in (from the sample adjusters table). `create_sign_ins.py`: the administrator's script that makes their Supabase sign-ins.
-- `api/`: the FastAPI app. `app.py` builds it, `main.py` starts it on the sample data, `auth.py` finds the caller (`supabase_tokens.py` checks an access token, `sign_in_settings.py` chooses the mode), `routes_*.py` hold the endpoints, `converters.py` and `schemas.py` the response shapes.
+- `api/`: the FastAPI app. `app.py` builds it, `main.py` starts it on the sample data, `auth.py` finds the caller (`supabase_tokens.py` checks an access token, `sign_in_settings.py` chooses the mode), `routes_*.py` hold the endpoints, `run_rules.py` refuses a run that could change nothing, `converters.py` and `schemas.py` the response shapes.
 - `streaming/`: the live events of a run for `POST /claims/{id}/run-agent/stream` (server-sent events). `run_events.py` names the events, `event_callback.py` turns model and tool callbacks into events (only results that have passed the gate), `event_stream.py` runs the agent in a thread and writes the stream, with a keep-alive while it is silent. A closed browser tab does not stop the run.
-- `dashboard/`: the figures of `GET /dashboard`, computed from the stores with one read each, over the claims the caller may see. `claim_status.py` says where a claim stands now, `decision_figures.py` counts how claims were decided, `summary.py` gathers both with the queue and the guardrail flags, `visible_claims.py` lists the claims the caller may see with their status, `usage_figures.py` adds up AI use per day.
+- `dashboard/`: the figures of `GET /dashboard`, computed from the stores with one read each, over the claims the caller may see. `claim_status.py` says where a claim stands now, `decision_figures.py` counts how claims were decided, `summary.py` gathers both with the queue and the guardrail flags, `visible_claims.py` lists the claims the caller may see with their status, `work_queue.py` adds the amount and whether the agent may run, `usage_figures.py` adds up AI use per day.
 - `copilot/`: the Q&A assistant behind `POST /copilot/ask`. `copilot_tools.py` has its only three tools (dashboard figures, one claim's summary, filtering the claim list), all read-only and behind the gate; `copilot_prompt.py` the instructions and the page the person is on; `ask_copilot.py` one question, with no memory between questions.
 - `gate/policy_gate.py`: rules G01 to G07 as one pure function.
 - `gate/outcomes.py`, `gate/limits.py`, `gate/tool_groups.py`: gate outcomes and rule ids, numeric limits, and tool groups.

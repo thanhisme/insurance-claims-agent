@@ -21,13 +21,13 @@ The state file stays on this machine and holds no secret: the function reads the
    docker build --platform linux/arm64 --provenance=false -f backend/Dockerfile -t "${REPO}:latest" . && docker push "${REPO}:latest"
    ```
 4. `terraform apply`, then put the `api_address` output in Vercel's `NEXT_PUBLIC_API_URL` and redeploy the page.
-5. A new version of the code: repeat steps 3 and 4.
+5. A new version of the backend: repeat step 3 and `terraform apply`, and do it before deploying a page that needs it.
 6. Remove everything with `terraform destroy` when the demo is over (the parameters of step 1 are deleted by hand).
 
 ## Files
 
 - `versions.tf`, `variables.tf`, `locals.tf`: provider, settings, and the function's environment and secret addresses.
-- `registry.tf` image repository, `logs.tf` logs, `iam.tf` the role, `function.tf` the function and its address, `budget.tf` the cost warning, `outputs.tf` what to read back.
+- `registry.tf` image repository, `logs.tf` logs, `iam.tf` the role, `function.tf` the function and its address, `budget.tf` the cost warning (made only when `budget_alert_email` is set), `outputs.tf` what to read back.
 
 ## Limits to know
 

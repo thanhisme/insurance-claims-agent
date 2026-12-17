@@ -1,13 +1,34 @@
-# Insurance Claims Agent: problem statement and sample data
+# Insurance Claims Agent
 
-A demo AI agent for motor-vehicle insurance claims (RAG through tools, Approve/Reject/Modify review, multi-session, memory, policy gate, guardrails, eval, trace, streaming, dashboard and copilot chat).
+A demo AI agent for motor-vehicle insurance claims: it reads a claim, checks it against the policy and the rules, and proposes what to do, while a person decides every large payment. It shows RAG through tools, Approve / Reject / Modify review, saved conversations, memory, a policy gate, guardrails, evaluation, tracing, live streaming, a work queue, reports and a read-only assistant. All data is made up and no real money moves.
+
+- App: https://insurance-claims-agent.vercel.app (sign-in needed)
+- User guide, no sign-in needed: https://insurance-claims-agent.vercel.app/guide
+
+## How it is put together
+
+```
+web page (Next.js, on Vercel)  ->  API (FastAPI + LangChain, one AWS Lambda)  ->  Supabase (sign-in, Postgres)
+                                                        |
+                                                        +-> Gemini (model), OpenRouter (clause search)
+```
+
+The claim data is read from `data/csv/`; what happens in the app (proposals, decisions, payments, conversations, audit) is saved in Postgres.
+
+## Run it on your machine
+
+1. Backend on port 8000: see `backend/README.md`.
+2. Web page on port 3000: see `frontend/README.md`.
+3. Deploying: `infra/terraform/README.md` (API) and `frontend/README.md` (web page).
 
 ## Reading order
 
-1. `docs/business-requirements.md`: the problem, requirements, dashboard overview.
+1. `docs/business-requirements.md`: the problem and requirements; section 14 says where the demo differs.
 2. `docs/rules-catalog.md`: insurance rules, formulas, permission control.
-3. `docs/rnd/README.md`: the main file of the R&D phase. `docs/rnd/coverage_survey.ipynb` shows which cases cover each rule.
-4. `data/csv/`: 11 tables. `data/schema.sql`: PostgreSQL DDL. `data/clauses/`: policy clauses as markdown for RAG.
+3. `docs/user-journey.md`: how each person uses the system.
+4. `docs/project-plan.md`: goals, scope, agreed conventions and the state of each phase.
+5. `docs/rnd/README.md`: technical decisions and what was built. `docs/rnd/coverage_survey.ipynb` shows which cases cover each rule.
+6. `data/csv/`: 11 tables. `data/schema.sql`: PostgreSQL DDL of the data set. `data/clauses/`: policy clauses as markdown for RAG.
 
 ## Commands
 
@@ -41,7 +62,9 @@ data/eval/  ground truth for daily tuning of the agent
 data/golden/ ground truth for the final exam, must NOT be viewed or tuned against (golden.sha256 locks it)
 data/clauses/  policy clauses for RAG
 backend/  Python 3.12 backend (see backend/README.md)
-frontend/ Next.js page to try the agent by hand (see frontend/README.md)
+frontend/ Next.js web app (see frontend/README.md)
+infra/terraform/  the AWS side of the deployment (see infra/terraform/README.md)
+.github/workflows/  runs the tests on every push to main and on pull requests; it does not deploy
 data/guardrail_keywords.json, data/experiment_samples.json  guardrail keywords and sample texts, kept out of the code
 docs/rnd/rules_engine.py  runnable rule specification (the ground truth); the notebooks import this file
 ```
