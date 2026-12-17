@@ -1,23 +1,39 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 
+import { CustomerPage } from "@/components/CustomerPage";
 import { SignInForm } from "@/components/SignInForm";
 import { Workspace } from "@/components/Workspace";
 import * as api from "@/lib/api";
 import { describeError } from "@/lib/errors";
-import type { Account } from "@/lib/types";
+import type { Account, MyClaims } from "@/lib/types";
 import { useSignedInUser } from "@/lib/useSignedInUser";
 
-/** The app behind a real sign-in: the form when signed out, else the workspace of the account the server names. */
+/** Ask the server who signed in: a staff account, or else a customer with their claims. */
+async function whoIsSignedIn(): Promise<{ account: Account } | { customer: MyClaims }> {
+  try {
+    return { account: await api.getSignedInAccount() };
+  } catch (caught) {
+    if (!(caught instanceof api.ApiError && caught.status === 403)) throw caught;
+  }
+  try {
+    return { customer: await api.getMyClaims() };
+  } catch (caught) {
+    // The server's answer names only customers, which would mislead a member of staff.
+    if (!(caught instanceof api.ApiError && caught.status === 403)) throw caught;
+    throw new Error("This sign-in is not linked to a staff account or a customer.");
+  }
+}
+
+/** The app behind a real sign-in: the form when signed out, else the staff workspace or the customer's claims. */
 export function SignedInApp({ client }: { client: SupabaseClient }) {
   const userId = useSignedInUser(client);
-  const [answer, setAnswer] = useState<{ userId: string; account?: Account; problem?: string } | null>(null);
+  const [answer, setAnswer] = useState<{ userId: string; account?: Account; customer?: MyClaims; problem?: string } | null>(null);
 
   useEffect(() => {
     if (!userId) return;
-    api
-      .getSignedInAccount()
-      .then((account) => setAnswer({ userId, account }))
+    whoIsSignedIn()
+      .then((who) => setAnswer({ userId, ...who }))
       .catch((caught) => setAnswer({ userId, problem: describeError(caught) }));
   }, [userId]);
 
@@ -30,6 +46,8 @@ export function SignedInApp({ client }: { client: SupabaseClient }) {
   if (userId === null) return <SignInForm client={client} />;
   // An answer about an earlier user is never used.
   if (!userId || answer?.userId !== userId) return <p className="py-24 text-center text-zinc-500">Loading…</p>;
+
+  if (answer.customer) return <CustomerPage record={answer.customer} onSignOut={signOut} />;
 
   if (!answer.account) {
     return (

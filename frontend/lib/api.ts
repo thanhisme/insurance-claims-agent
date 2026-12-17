@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { Account, AuditEvent, ClaimSummary, CopilotReply, Dashboard, Decision, EvidenceRecord, Proposal, View } from "./types";
+import type { Account, AuditEvent, ClaimSummary, CopilotReply, Dashboard, Decision, EvidenceRecord, MyClaims, Proposal, View } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const ACCOUNT_HEADER = "X-Account-Id";
@@ -75,6 +75,7 @@ export async function openRunStream(accountId: string, claimId: string, signal: 
 
 export const listAccounts = () => call<Account[]>("/accounts");
 export const getSignedInAccount = () => call<Account>("/me");
+export const getMyClaims = () => call<MyClaims>("/my/claims");
 export const listClaims = (account: string) => call<ClaimSummary[]>("/claims", account);
 export const getDashboard = (account: string) => call<Dashboard>("/dashboard", account);
 export const listProposals = (account: string) => call<Proposal[]>("/proposals", account);

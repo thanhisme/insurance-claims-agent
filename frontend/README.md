@@ -8,6 +8,8 @@ A small Next.js page to try the claims agent by hand. It talks to the backend AP
 2. `cd frontend && npm install && npm run dev`.
 3. Open http://localhost:3000.
 
+A staff sign-in opens the workspace; a customer sign-in opens a read-only list of that customer's claims with status and amount paid.
+
 `NEXT_PUBLIC_API_URL` changes the API address (default `http://localhost:8000`).
 
 ## Deploying to Vercel

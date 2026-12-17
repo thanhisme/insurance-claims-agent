@@ -2,6 +2,19 @@
 
 export type Account = { user_id: string; full_name: string; role: string };
 
+export type CustomerStatus = "in_review" | "paid" | "rejected" | "withdrawn";
+
+export type MyClaim = {
+  claim_id: string;
+  incident_date: string;
+  reported_date: string;
+  incident_type: string;
+  status: CustomerStatus;
+  paid_amount: number | null;
+};
+
+export type MyClaims = { full_name: string; claims: MyClaim[] };
+
 export type ClaimSummary = {
   claim_id: string;
   incident_type: string;
