@@ -16,6 +16,22 @@ class AccountOut(BaseModel):
     role: str
 
 
+class ClaimDetailsOut(BaseModel):
+    """What was submitted with a claim, shown when a person opens it."""
+
+    policy_id: str
+    incident_date: str
+    reported_date: str
+    repair_parts_amount: int
+    repair_labor_amount: int
+    repair_garage: str
+    police_report_number: str
+    third_party_involved: bool
+    driver_license_valid_until: str
+    driver_alcohol_involved: bool
+    vehicle_used_for: str
+
+
 class ClaimSummaryOut(BaseModel):
     """A claim as shown in a list."""
 
@@ -26,6 +42,7 @@ class ClaimSummaryOut(BaseModel):
     status: str
     can_run: bool
     amount: Optional[int]
+    details: ClaimDetailsOut
 
 
 class ToolCallOut(BaseModel):

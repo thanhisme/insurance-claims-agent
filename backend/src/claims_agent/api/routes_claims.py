@@ -5,7 +5,7 @@ from claims_agent.api.access import require_claim_access
 from claims_agent.api.auth import current_account, get_state
 from claims_agent.api.converters import cited_clauses_out, evidence_record_out, proposal_out, retrieved_clauses_out
 from claims_agent.api.run_rules import require_open_claim
-from claims_agent.api.schemas import ClaimSummaryOut, ConversationEntryOut, EventOut, EvidenceRecordOut, MessageIn, RunResultOut, ToolCallOut, TraceSummaryOut
+from claims_agent.api.schemas import ClaimDetailsOut, ClaimSummaryOut, ConversationEntryOut, EventOut, EvidenceRecordOut, MessageIn, RunResultOut, ToolCallOut, TraceSummaryOut
 from claims_agent.agent.claim_session import ask_about_claim, run_claim_agent
 from claims_agent.agent.conversation import conversation_entries
 from claims_agent.dashboard.work_queue import work_queue
@@ -22,7 +22,8 @@ def list_claims(account=Depends(current_account), state=Depends(get_state)):
     rows = work_queue(state.repository, state.approval_queue, state.payment_service.ledger, account.identity)
     return [ClaimSummaryOut(claim_id=row.claim["claim_id"], incident_type=row.claim["incident_type"],
                             description=row.claim["description"], repair_quote_amount=int(row.claim["repair_quote_amount"]),
-                            status=str(row.status), can_run=row.can_run, amount=row.amount)
+                            status=str(row.status), can_run=row.can_run, amount=row.amount,
+                            details=ClaimDetailsOut.model_validate(row.claim))  # takes the fields it names, ignores the rest
             for row in rows]
 
 

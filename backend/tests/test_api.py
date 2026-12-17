@@ -249,6 +249,13 @@ def test_the_list_holds_the_claims_closed_before_this_system_ran_and_offers_no_r
     assert not any(c["can_run"] for status, found in by_status.items() if status != "submitted" for c in found)
 
 
+def test_the_list_carries_what_was_submitted_and_nothing_internal(client):
+    claim = listed(client)
+    assert claim["details"]["incident_date"] and claim["details"]["repair_garage"]
+    assert claim["details"]["repair_parts_amount"] + claim["details"]["repair_labor_amount"] == claim["repair_quote_amount"]
+    assert not {"fraud_flag", "assigned_adjuster_id"} & (set(claim) | set(claim["details"]))
+
+
 def test_a_run_that_cannot_change_anything_is_refused_before_the_model_is_called(client):
     client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
     client.app.state.claims.model_factory = lambda: pytest.fail("the model must not be called")
