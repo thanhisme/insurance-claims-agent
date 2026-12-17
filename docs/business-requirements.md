@@ -1,12 +1,12 @@
 # Business requirements: AI assistant for adjusters (motor-vehicle insurance)
 
-This file covers the business side only. The version with tool names, rule codes, table names and technical events is kept in the appendix of `rnd/README.md`.
+This file covers the business side only. The version with tool names, rule codes, table names and technical events is kept in the appendix of `rnd/README.md`. It states what was asked; where the demo does something else, see section 14.
 
 ## 1. Background
 
 A vehicle insurer receives hundreds of claims per week. Adjusters spend a lot of time looking up clauses, calculating payouts and cross-checking past claims. This system gives an AI assistant that work and has it prepare a proposal. A real person still decides every large payment.
 
-Customers enter a claim only through a form (fixed fields and one free-text description box) and **do not upload files**. All document information is self-declared through input fields (police report number, licence expiry, whether alcohol was present, ...).
+Customers enter a claim only through a form (fixed fields and one free-text description box) and **do not upload files**. All document information is self-declared through input fields (police report number, licence expiry, whether alcohol was present, ...). The form is not built in the demo (section 14).
 
 ## 2. Goals
 
@@ -19,7 +19,7 @@ Customers enter a claim only through a form (fixed fields and one free-text desc
 
 | Role | What they do | Permission |
 |---|---|---|
-| Customer | Submits a claim through the form | Submit only, does not use the assistant directly |
+| Customer | Sees where their own claims stand and what was paid | Own claims only, cannot change anything, does not use the assistant |
 | Junior adjuster | Approves proposals up to 20M | Sees assigned claims only |
 | Senior adjuster | Approves up to 50M, executes payment orders | Sees assigned claims only |
 | Manager | Unlimited approval, handles total loss and suspected fraud | Sees everything |
@@ -132,4 +132,20 @@ Every rule has a firing scenario, a passing scenario and a threshold scenario. T
 
 ## 13. Out of scope
 
-Customers uploading photos or documents, reading text from images (OCR), real payments, garage integration, insurance beyond motor vehicles, multiple languages.
+Customers submitting or editing claims (demo, section 14), customers uploading photos or documents, reading text from images (OCR), real payments, garage integration, insurance beyond motor vehicles, multiple languages.
+
+## 14. What the demo does differently (2026-12-17)
+
+| Asked above | In the demo |
+|---|---|
+| Customers submit claims through a form | Not built. Claims come from the sample data; a customer only views status and amount paid |
+| The assistant starts on a new claim by itself (section 4) | A staff member starts it, one claim at a time. It cannot be started on a claim that is closed or waits for a person |
+| The assistant finds similar past claims (FR1) | Not built. Past claims are used for the yearly limit, claim frequency, the customer's history and reviewer habits |
+| A person can talk with the assistant about one claim over several turns (FR4) | The system can, but the screens offer no place for it |
+| Reviewer habits grow with each decision (section 7) | Habits come from the past decisions of the sample data only |
+| Suspected fraud is handled by the manager (section 3) | The claim is flagged and can never be paid, but the screens offer no action on it |
+| The dashboard shows a quality score per version of the AI's instructions | Not shown |
+| The Q&A assistant holds a conversation | It answers each question on its own |
+| The first step appears within 2 seconds | Only while the system is awake; the first request after a quiet period takes several seconds |
+
+The screens group claims as: New, Needs approval, Fraud check, Awaiting payment, Paid, Rejected, Withdrawn. The success metrics of section 12 are not met or not yet measured; see the roadmap in `project-plan.md`.

@@ -2,7 +2,7 @@
 
 Demo project: an AI assistant that helps process motor-vehicle insurance claims. The project owner (one person) approves every phase. This file covers the business side only. The technical side (architecture, technology, test cases) lives in `rnd/README.md` and starts only in the R&D phase.
 
-Read together with: `business-requirements.md` (the problem), `rules-catalog.md` (payout rules), `user-journey.md` (user journey).
+Read together with: `business-requirements.md` (the problem; section 14 lists where the demo differs), `rules-catalog.md` (payout rules), `user-journey.md` (user journey).
 
 ---
 
@@ -72,7 +72,7 @@ Data boundaries and viewing rights:
 | Nice | Dashboard (FR11), Q&A assistant (FR12) |
 
 If time runs short, cut from the bottom up. Acceptance for the two requirements that had no condition yet:
-- Dashboard: the 5 blocks in section 8 of `business-requirements.md` are shown and the figures match the sample data.
+- Dashboard: the 5 blocks in section 8 of `business-requirements.md` are shown and the figures match the sample data. (The quality score per version of the instructions is not shown.)
 - Q&A assistant: answers the 3 sample questions correctly ("Which claim has waited longest for approval?", "Summarize this claim", "Filter the claims flagged as fraud") and has no approve or pay action.
 
 ---
@@ -100,7 +100,7 @@ D numbers are kept for reference. The numbers missing here (D05, D06, D09 to D13
 | D22 | An adjuster's adjustment habit (for example reducing one garage's labour) is presented only as a separate "adjustment suggestion", with a reason and the related past claims. The main amount still follows the formula | Keep the goal "amount 100% correct" |
 | D23 | A claim assigned to no one: any adjuster may see it. Clause DK-8.1 is read as "an assigned claim is visible only to the assignee" | Keep the sample data unchanged. Accepted because the data is fake |
 | D24 | A claim flagged as fraud ends at the manager: reject or leave open only; to pay, do it outside the system | Add no new function |
-| D25 | A claim has only 5 statuses: newly submitted, paid, rejected, withdrawn by the customer, under fraud review. "Waiting for approval" is derived from the processing run in progress. Customer withdrawal is out of scope | Use exactly the statuses already in the sample data |
+| D25 | A claim has only 5 statuses: newly submitted, paid, rejected, withdrawn by the customer, under fraud review. "Waiting for approval" is derived from the processing run in progress. Customer withdrawal is out of scope | Use exactly the statuses already in the sample data. The screens also show "Needs approval" and "Awaiting payment", which are worked out and not stored |
 | D27 | Clause-citation scoring: the answer must state all the required clauses. Citing extra clauses is not penalized | Simple, enough for the 90% goal |
 | D28 | The Q&A assistant only reads, summarizes and filters. No approve or pay | Less risk and work |
 | D29 | No handling deadline or automatic escalation. The dashboard only shows waiting time | Out of demo scope |
@@ -115,8 +115,8 @@ D numbers are kept for reference. The numbers missing here (D05, D06, D09 to D13
 |---|---|---|
 | 1. Discovery | ✅ (approved by the project owner 2026-12-15) | Goals, metrics, approval tiers, scope, priorities and the business conventions above |
 | 2. R&D | 🟡 (started 2026-12-15) | Choose the AI model size by trying two sizes (small and large) on the same sample claims, try attacks early, measure real cost and time, finalize the test-case list. Details in `rnd/README.md` |
-| 3. Development | ⬜ | Build in priority order Must, then Should, then Nice. Done when the metrics in section 1 are met |
-| 4. Implementation | ⬜ | Run the demo and accept it against the metrics in section 1 |
+| 3. Development | 🟡 | Build in priority order Must, then Should, then Nice. Done when the metrics in section 1 are met. **2026-12-17:** built apart from the differences in section 14 of `business-requirements.md`; the metrics are not met: the only full measurement (2026-12-16, 62 sample claims) gave 58% correct decisions, before the validity rules, fraud signs and auto-approval were added, and it has not been repeated |
+| 4. Implementation | 🟡 | Run the demo and accept it against the metrics in section 1. **2026-12-17:** the demo is online; acceptance against the metrics has not been done |
 | 5. Maintenance | ⬜ | Out of demo scope |
 
 Work on one part at a time, do not generate the whole system in one go. A phase passes when its "done when" conditions are met and the project owner approves.

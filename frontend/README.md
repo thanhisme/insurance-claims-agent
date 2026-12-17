@@ -1,40 +1,48 @@
 # Frontend
 
-A small Next.js page to try the claims agent by hand. It talks to the backend API (see `../backend/README.md`) and is styled with Tailwind CSS (set up as in the Next.js docs: `@tailwindcss/turbopack` in `next.config.ts`).
+The web app of the claims agent. It talks to the backend API (see `../backend/README.md`) and is styled with Tailwind CSS (set up as in the Next.js docs: `@tailwindcss/turbopack` in `next.config.ts`).
 
 ## Run it
 
-1. Start the backend on port 8000 with `CLAIMS_SIGN_IN=header` (needs your own `GEMINI_API_KEY` in the shell for real agent runs).
+1. Start the backend on port 8000. For the account picker (no sign-in) use `CLAIMS_SIGN_IN=header`; real agent runs need a model and its key, see `../backend/README.md`.
 2. `cd frontend && npm install && npm run dev`.
 3. Open http://localhost:3000.
 
-A staff sign-in opens the workspace; a customer sign-in opens a read-only list of that customer's claims with status and amount paid.
+Settings are in `.env.example`; copy it to `.env.local`. They are read when the app is built and end up in the browser, so none of them may be a secret key.
 
-`NEXT_PUBLIC_API_URL` changes the API address (default `http://localhost:8000`).
+| Variable | What it does |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Address of the API, default `http://localhost:8000` |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Set both to require sign-in (the backend then needs `CLAIMS_SIGN_IN=supabase` and `SUPABASE_URL`); leave both empty for the account picker |
+| `NEXT_PUBLIC_DEMO_PASSWORD` | Optional. The guide page shows it to **everyone who can open the site**, who can then sign in, approve claims and use up the model quota |
 
-## Deploying to Vercel
+## What a person sees
 
-Import the GitHub repository in Vercel, set the root directory to `frontend`, and add `NEXT_PUBLIC_API_URL` (the https address of the backend, see `../infra/terraform/README.md`), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The backend accepts browser calls only from the address given to it as `web_origin`, so preview addresses cannot call it.
-
-## Sign-in
-
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`) and start the backend with `CLAIMS_SIGN_IN=supabase` and `SUPABASE_URL`. The page then asks for email and password and sends the access token with every call. There is no sign-up: an administrator creates the accounts. With both variables empty, the page shows the development account picker. The values are read when the app is built, so change them before `npm run build` (or in the Vercel project settings before deploying).
-
-## What the page does
-
-1. Sign in, or in development pick an account (sent as the `X-Account-Id` header).
-2. See the claims that account may view and press "Run agent" on one. Each step shows while the agent works.
-3. Read the agent's answer, each tool call (blocked calls are marked; input and output open as a foldable JSON tree) and the proposal it produced.
-4. If you are the assigned approver, approve, modify the amount, or reject with a reason. API errors are shown with their `code`.
-5. Click a claim id to read its history and the policy clauses behind it: for each run, what was cited and what a search retrieved (query, match score, wording). A proposal lists the clauses it cites.
-6. Open "Dashboard" for the approval queue, claims by status, how claims were decided, what the gate blocked and the AI use per day, over the claims the account may see.
-7. Press "Assistant" to ask about the queue, summarize the open claim or filter claims; a filtered list shows on the dashboard. It only reads, and it answers each question on its own.
+- **Sign-in:** email and password. There is no sign-up: an administrator creates the accounts.
+- **Work queue:** a coloured card per status, each with a count and an explanation, over the table of claims in that status. An open claim has four tabs: Claim (what was submitted, and the Approve / Modify / Reject form when a proposal waits for this person), Agent run (each step with its tool input and output, tokens, cost and time, kept after a reload), Clauses and History. "Run agent" is offered only where a run can change something.
+- **Reports:** the status cards, the decision figures, the approval queue and the AI use per day.
+- **Assistant** (chat-bubble button): asks about the queue, summarizes the open claim or filters claims; a filtered list shows on Reports. It only reads, and it answers each question on its own.
+- **Guide** (`/guide`, no sign-in needed): what the app is, a short tour, the sample accounts, the statuses and who can approve what.
+- **Account menu:** light, dark or system theme, and sign out.
+- A customer's sign-in opens a read-only list of their own claims with status and amount paid.
 
 ## Layout
 
-- `app/page.tsx`: chooses between sign-in and the development picker (`components/SignedInApp.tsx`, `components/PickerApp.tsx`).
-- `components/Workspace.tsx`: the page of one account and its state; it is rebuilt when the account changes.
-- `components/`: one component per panel (sign-in form, account picker, claim list, live run, run result, proposals, clause evidence, history, dashboard, assistant, the assistant's claim list).
-- `lib/api.ts`: every API call and the `ApiError` type; `lib/runStream.ts`: reads the live event stream of a run; `lib/supabase.ts`: the sign-in client; `lib/useSignedInUser.ts`: follows the session; `lib/types.ts`: response shapes; `lib/format.ts`: amount formatting.
+- `app/page.tsx` chooses between sign-in (`components/SignedInApp.tsx`) and the development picker (`components/PickerApp.tsx`); `app/guide/page.tsx` is the user guide; `app/layout.tsx` sets the theme before the first paint.
+- `components/Workspace.tsx`: the staff screens of one account and their state; it is rebuilt when the account changes.
+- `components/`, work queue and claim: `StatusCards`, `statusStyles`, `ClaimTable`, `ClaimDetail`, `ClaimInfo`, `DecisionForm`, `LiveRunPanel`, `RunResultPanel`, `JsonBlock`, `EvidencePanel`, `EventLog`.
+- `components/`, reports and assistant: `DashboardPanel`, `ShownClaimsCard`, `CopilotPanel`, `ChatMessages`, `ChatComposer`, `AssistantButton`, `AssistantGuide`, `AssistantIcon`.
+- `components/`, around them: `MainTabs`, `UserMenu`, `ThemeToggle`, `GuideLink`, `HoverTip`, `InlineScript`, `SignInForm`, `AccountPicker`, `CustomerPage`.
+- `lib/`: `api.ts` every API call and the `ApiError` type; `runStream.ts` the live events of a run; `supabase.ts` and `useSignedInUser.ts` the session; `types.ts` response shapes; `format.ts` labels and amounts; `views.ts` the two screens; `theme.ts` and `themeScript.ts` the colour theme; `errors.ts`, `placeUnder.ts`.
+
+The guide page repeats the sample accounts, the approval limits and the auto-approve limit as text: change it when `data/csv/adjusters.csv` or `backend/src/claims_agent/gate/limits.py` change.
 
 Checks: `npm run lint`, `npx tsc --noEmit`, `npm run build`.
+
+## Deploying to Vercel
+
+1. In the Vercel project set `NEXT_PUBLIC_API_URL` (the https address of the API, see `../infra/terraform/README.md`), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+2. If the API changed, deploy it first: the page may rely on what the new version returns.
+3. Deploy with the Vercel CLI from a copy of this folder that is linked to the project: `npx vercel deploy --prod`. The project is not linked to GitHub, so pushing does not redeploy the page.
+
+The API accepts browser calls only from the address given to it as `web_origin`, so preview addresses cannot call it.
