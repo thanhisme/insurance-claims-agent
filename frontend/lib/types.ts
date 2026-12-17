@@ -36,6 +36,7 @@ export type ClaimSummary = {
   repair_quote_amount: number;
   status: ClaimStatus;
   can_run: boolean;
+  can_reject_flagged: boolean;
   amount: number | null;
   details: ClaimDetails;
 };
