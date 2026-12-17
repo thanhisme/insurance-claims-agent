@@ -52,7 +52,11 @@ export type EvidenceRecord = {
   cited_clauses: CitedClause[];
 };
 
-export type ToolCall = { name: string; arguments: Record<string, unknown>; output: string };
+/** What one model call used. */
+export type TokenUse = { input_tokens: number; output_tokens: number };
+
+/** `tokens` belong to the model call that asked for the tool; the tool itself uses none. */
+export type ToolCall = { name: string; arguments: Record<string, unknown>; output: string; tokens: TokenUse | null };
 
 export type Proposal = {
   claim_id: string;
@@ -66,7 +70,16 @@ export type Proposal = {
   submitted_at: string;
 };
 
-export type RunResult = { answer: string; tool_calls: ToolCall[]; proposal: Proposal | null };
+/** Totals of one run; `seconds` is null for a run read back later. */
+export type RunTotals = TokenUse & { model_calls: number; seconds: number | null; cost_usd: number | null };
+
+export type RunResult = {
+  answer: string;
+  tool_calls: ToolCall[];
+  proposal: Proposal | null;
+  trace: RunTotals | null;
+  answer_tokens: TokenUse | null;
+};
 
 /** One server-sent event of an agent run (backend/src/claims_agent/streaming/run_events.py). */
 export type RunEvent =

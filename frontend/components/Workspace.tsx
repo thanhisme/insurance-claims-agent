@@ -43,7 +43,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
   const [claims, setClaims] = useState<ClaimSummary[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   // Both are kept per claim, so a slow answer about one claim can never show under another.
-  const [runResults, setRunResults] = useState<Record<string, RunResult>>({});
+  const [runResults, setRunResults] = useState<Record<string, RunResult | null>>({});
   const [histories, setHistories] = useState<Record<string, { events: AuditEvent[]; evidence: EvidenceRecord[] }>>({});
   const [busyClaimId, setBusyClaimId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -93,10 +93,17 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
       .catch((caught) => setError(describeError(caught)));
   }, [accountId]);
 
+  /** Load what the server kept about a claim: its audit trail, its clauses and its last agent run. */
   const loadHistory = (claimId: string) =>
     guarded(async () => {
-      const [events, evidence] = await Promise.all([api.listEvents(accountId, claimId), api.listEvidence(accountId, claimId)]);
+      const [events, evidence, lastRun] = await Promise.all([
+        api.listEvents(accountId, claimId),
+        api.listEvidence(accountId, claimId),
+        api.getLastRun(accountId, claimId),
+      ]);
       setHistories((all) => ({ ...all, [claimId]: { events, evidence } }));
+      // A run watched live on this page is complete, the copy read back lacks its time.
+      setRunResults((all) => ({ ...all, [claimId]: all[claimId] ?? lastRun }));
     });
 
   /** Open a claim beside the table. */
@@ -201,8 +208,10 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
               <LiveRunPanel steps={liveRun.steps} running={busyClaimId === id} />
             ) : runResults[id] ? (
               <RunResultPanel result={runResults[id]} />
+            ) : runResults[id] === null ? (
+              <p className="text-sm text-zinc-500">The agent has not been run on this claim.</p>
             ) : (
-              <p className="text-sm text-zinc-500">No run on this claim since the page was opened. History lists what happened before.</p>
+              loading
             ),
           clauses: history ? <EvidencePanel records={history.evidence} /> : loading,
           history: history ? <EventLog events={history.events} /> : loading,
