@@ -20,6 +20,8 @@ export type ClaimSummary = {
   incident_type: string;
   description: string;
   repair_quote_amount: number;
+  status: ClaimStatus;
+  can_run: boolean;
 };
 
 export type CitedClause = { clause_id: string; title: string; text: string };
