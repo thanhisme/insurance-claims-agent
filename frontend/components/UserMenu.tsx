@@ -2,16 +2,10 @@
 
 import { useId } from "react";
 
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { placeUnder } from "@/lib/placeUnder";
-import { chooseTheme, useThemeChoice } from "@/lib/theme";
-import type { ThemeChoice } from "@/lib/themeScript";
 
-const MENU_WIDTH = 224; // pixels, the same as the w-56 class of the menu
-const THEMES: { id: ThemeChoice; label: string }[] = [
-  { id: "light", label: "Light" },
-  { id: "dark", label: "Dark" },
-  { id: "system", label: "System" },
-];
+const MENU_WIDTH = 256; // pixels, the same as the w-64 class of the menu
 
 /**
  * The header's dropdown: who is signed in, the colour theme and signing out.
@@ -20,7 +14,6 @@ const THEMES: { id: ThemeChoice; label: string }[] = [
  */
 export function UserMenu({ label, onSignOut }: { label: string; onSignOut?: () => void }) {
   const id = useId();
-  const theme = useThemeChoice();
   return (
     <>
       <button
@@ -37,21 +30,9 @@ export function UserMenu({ label, onSignOut }: { label: string; onSignOut?: () =
       <div
         id={id}
         popover="auto"
-        className="fixed inset-auto m-0 w-56 rounded-lg border border-zinc-200 bg-white p-2 text-sm text-zinc-900 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+        className="fixed inset-auto m-0 w-64 rounded-lg border border-zinc-200 bg-white p-2 text-sm text-zinc-900 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
       >
-        <p className="px-1 pb-1 text-xs text-zinc-500">Theme</p>
-        <div className="grid grid-cols-3 gap-1">
-          {THEMES.map((item) => (
-            <button
-              key={item.id}
-              className={`btn px-1 text-xs ${theme === item.id ? "btn-primary" : ""}`}
-              aria-pressed={theme === item.id}
-              onClick={() => chooseTheme(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <ThemeToggle />
         {onSignOut && (
           <button
             className="mt-2 w-full cursor-pointer border-t border-zinc-200 px-1 pt-2 text-left hover:text-blue-600 dark:border-zinc-700 dark:hover:text-blue-400"
