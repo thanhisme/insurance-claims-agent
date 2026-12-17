@@ -64,7 +64,7 @@ data/clauses/  policy clauses for RAG
 backend/  Python 3.12 backend (see backend/README.md)
 frontend/ Next.js web app (see frontend/README.md)
 infra/terraform/  the AWS side of the deployment (see infra/terraform/README.md)
-.github/workflows/  runs the tests on every push to main and on pull requests; it does not deploy
+.github/workflows/  tests on pull requests; tests and deploys main (see infra/terraform/README.md)
 data/guardrail_keywords.json, data/experiment_samples.json  guardrail keywords and sample texts, kept out of the code
 docs/rnd/rules_engine.py  runnable rule specification (the ground truth); the notebooks import this file
 ```
