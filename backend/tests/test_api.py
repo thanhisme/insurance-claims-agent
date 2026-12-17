@@ -269,3 +269,22 @@ def test_a_flagged_claim_a_person_rejected_is_listed_as_rejected(client):
     assert (listed(client, CLAIM)["status"], listed(client, CLAIM)["can_run"]) == ("fraud_review", False)
     client.post(f"/proposals/{CLAIM}/reject", json={"reason": "Quote too high"}, headers=as_account(MANAGER))
     assert (listed(client)["status"], listed(client)["can_run"]) == ("rejected", False)
+
+
+def test_the_last_run_can_be_read_again_with_the_tokens_of_each_step(client):
+    replies = [*agent_replies()]
+    for number, reply in enumerate(replies, start=1):
+        reply.usage_metadata = {"input_tokens": 100 * number, "output_tokens": number, "total_tokens": 101 * number}
+    client.app.state.claims.model_factory = lambda: ScriptedChatModel(replies=replies)
+    fresh = client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)).json()
+    client.app.state.claims.model_factory = lambda: pytest.fail("reading a run again must not call the model")
+    again = client.get(f"/claims/{CLAIM}/last-run", headers=as_account(JUNIOR_OWNER)).json()
+    assert (again["answer"], again["tool_calls"], again["proposal"]) == (fresh["answer"], fresh["tool_calls"], fresh["proposal"])
+    assert [c["tokens"]["input_tokens"] for c in again["tool_calls"]] == [100, 200]
+    assert again["answer_tokens"] == {"input_tokens": 300, "output_tokens": 3}
+    assert (again["trace"]["input_tokens"], again["trace"]["output_tokens"], again["trace"]["model_calls"]) == (600, 6, 3)
+
+
+def test_the_last_run_is_empty_for_a_claim_never_run_and_hidden_from_others(client):
+    assert client.get(f"/claims/{CLAIM}/last-run", headers=as_account(JUNIOR_OWNER)).json() is None
+    assert client.get(f"/claims/{CLAIM}/last-run", headers=as_account(OTHER_JUNIOR)).status_code == 403

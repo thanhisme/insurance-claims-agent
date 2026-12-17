@@ -45,12 +45,20 @@ class ClaimSummaryOut(BaseModel):
     details: ClaimDetailsOut
 
 
+class TokenUseOut(BaseModel):
+    """What one model call used."""
+
+    input_tokens: int
+    output_tokens: int
+
+
 class ToolCallOut(BaseModel):
     """A tool call the agent made."""
 
     name: str
     arguments: dict
     output: str
+    tokens: Optional[TokenUseOut] = None  # of the model call that asked for it
 
 
 class ProposalOut(BaseModel):
@@ -75,7 +83,7 @@ class TraceSummaryOut(BaseModel):
     blocked_calls: int
     input_tokens: int
     output_tokens: int
-    seconds: float
+    seconds: Optional[float]  # None for a run read back later, its time is not stored
     cost_usd: Optional[float] = None  # None when the model has no known price
 
 
@@ -114,6 +122,7 @@ class RunResultOut(BaseModel):
     trace: Optional[TraceSummaryOut] = None
     retrieved_clauses: list[RetrievedClauseOut] = []  # noted by code from the searches of this run, not from the answer
     cited_clauses: list[CitedClauseOut] = []
+    answer_tokens: Optional[TokenUseOut] = None
 
 
 class MessageIn(BaseModel):

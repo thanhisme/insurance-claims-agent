@@ -1,13 +1,17 @@
 """Routes about claims: list, run the agent, read the audit trail."""
+from dataclasses import asdict
+from typing import Optional
+
 from fastapi import APIRouter, Depends
 
 from claims_agent.api.access import require_claim_access
 from claims_agent.api.auth import current_account, get_state
 from claims_agent.api.converters import cited_clauses_out, evidence_record_out, proposal_out, retrieved_clauses_out
 from claims_agent.api.run_rules import require_open_claim
-from claims_agent.api.schemas import ClaimDetailsOut, ClaimSummaryOut, ConversationEntryOut, EventOut, EvidenceRecordOut, MessageIn, RunResultOut, ToolCallOut, TraceSummaryOut
+from claims_agent.api.schemas import ClaimDetailsOut, ClaimSummaryOut, ConversationEntryOut, EventOut, EvidenceRecordOut, MessageIn, RunResultOut, TokenUseOut, ToolCallOut, TraceSummaryOut
 from claims_agent.agent.claim_session import ask_about_claim, run_claim_agent
 from claims_agent.agent.conversation import conversation_entries
+from claims_agent.agent.saved_run import last_run
 from claims_agent.dashboard.work_queue import work_queue
 from claims_agent.run_trace.evidence_recording import recording_evidence
 from claims_agent.run_trace.usage import RunKind
@@ -72,6 +76,26 @@ def send_message(claim_id: str, body: MessageIn, account=Depends(current_account
     return run_result_out(state, claim_id, result)
 
 
+@router.get("/claims/{claim_id}/last-run", response_model=Optional[RunResultOut])
+def claim_last_run(claim_id: str, account=Depends(current_account), state=Depends(get_state)):
+    """Show the last run on a claim again after a reload, without calling the model; null when it was never run.
+
+    The clauses of the run are read from /claims/{claim_id}/evidence, so their lists are empty here.
+    """
+    require_claim_access(state, account, claim_id)
+    result = last_run(state.checkpointer, claim_id)
+    if result is None:
+        return None
+    out = run_result_out(state, claim_id, result)
+    records = [u for u in state.usage_log.all_usage() if u.claim_id == claim_id and u.kind in (RunKind.CLAIM_RUN, RunKind.CHAT)]
+    if records:
+        usage = records[-1]
+        out.trace = TraceSummaryOut(model_calls=usage.model_calls, tool_calls=len(result.tool_calls),
+                                    blocked_calls=usage.blocked_calls, input_tokens=usage.input_tokens,
+                                    output_tokens=usage.output_tokens, seconds=None, cost_usd=usage.cost_usd)
+    return out
+
+
 @router.get("/claims/{claim_id}/conversation", response_model=list[ConversationEntryOut])
 def claim_conversation(claim_id: str, account=Depends(current_account), state=Depends(get_state)):
     """Show what was said so far in the conversation of a claim this person may see, so a reloaded page can continue."""
@@ -94,7 +118,20 @@ def run_result_out(state, claim_id, result):
                         stop_reason=result.stop_reason, trace=trace_summary_out(result.trace),
                         retrieved_clauses=retrieved_clauses_out(result.evidence),
                         cited_clauses=cited_clauses_out(state.policy, result.evidence),
-                        tool_calls=[ToolCallOut(name=str(c.name), arguments=c.arguments, output=c.output) for c in result.tool_calls])
+                        tool_calls=[ToolCallOut(name=str(c.name), arguments=c.arguments, output=c.output, tokens=token_use_out(c.tokens))
+                                    for c in result.tool_calls],
+                        answer_tokens=token_use_out(result.answer_tokens))
+
+
+def token_use_out(tokens):
+    """Shape the token counts of one model call.
+
+    Args:
+        tokens: the counts (TokenUse) or None.
+    Returns:
+        TokenUseOut or None.
+    """
+    return None if tokens is None else TokenUseOut(**asdict(tokens))
 
 
 def trace_summary_out(trace):
