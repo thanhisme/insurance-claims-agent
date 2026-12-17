@@ -1,18 +1,21 @@
-"""Creates the Supabase sign-ins of the staff and links each to its account.
+"""Creates the Supabase sign-ins of staff or customers and links each to its account or customer id.
 
-An administrator runs it on their own machine: `uv run python -m claims_agent.create_sign_ins`.
+An administrator runs it on their own machine: `uv run python -m claims_agent.create_sign_ins` for the staff,
+with `--customers C01 C02` for those customers.
 It needs SUPABASE_URL and SUPABASE_SECRET_KEY, and asks for each password so none is written anywhere.
 """
 import argparse
 import getpass
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
 
 from claims_agent.accounts import load_accounts
 from claims_agent.api.sign_in_settings import ENV_SUPABASE_URL
-from claims_agent.api.supabase_tokens import ACCOUNT_CLAIM, AUTH_PATH
+from claims_agent.api.supabase_tokens import ACCOUNT_CLAIM, AUTH_PATH, CUSTOMER_CLAIM
+from claims_agent.claims.csv_repository import CsvClaimRepository
 
 ENV_SECRET_KEY = "SUPABASE_SECRET_KEY"
 SECRET_KEY_PREFIX = "sb_secret_"
@@ -25,6 +28,53 @@ DATA_DIR = Path(__file__).resolve().parents[3] / "data" / "csv"
 
 class SetupError(Exception):
     """A sign-in could not be created or updated."""
+
+
+@dataclass(frozen=True)
+class SignIn:
+    """One sign-in to create.
+
+    Args:
+        person_id: account or customer id, for example "A01" or "C01" (str).
+        description: who it is, shown when the password is asked (str).
+        claim_name: ACCOUNT_CLAIM for staff, CUSTOMER_CLAIM for a customer (str).
+    """
+
+    person_id: str
+    description: str
+    claim_name: str
+
+
+def staff_sign_ins(accounts):
+    """Describe the sign-ins of staff accounts.
+
+    Args:
+        accounts: the accounts to link (iterable of Account).
+    Returns:
+        list[SignIn]: one per account.
+    """
+    return [SignIn(a.user_id, f"{a.full_name}, {a.role}", ACCOUNT_CLAIM) for a in accounts]
+
+
+def customer_sign_ins(repository, customer_ids):
+    """Describe the sign-ins of the named customers, checking every id before any password is asked.
+
+    Args:
+        repository: claim source (ClaimRepository).
+        customer_ids: ids such as "C01", in any letter case (iterable of str).
+    Returns:
+        list[SignIn]: one per id.
+    Raises:
+        ValueError: if a customer does not exist.
+    """
+    people = []
+    for customer_id in (value.upper() for value in customer_ids):
+        try:
+            name = repository.get_customer_claims(customer_id).full_name
+        except KeyError:
+            raise ValueError(f"No customer {customer_id} in the sample data") from None
+        people.append(SignIn(customer_id, f"{name}, customer", CUSTOMER_CLAIM))
+    return people
 
 
 def admin_client(supabase_url, secret_key, transport=None):
@@ -47,20 +97,20 @@ def admin_client(supabase_url, secret_key, transport=None):
                         transport=transport, timeout=30)
 
 
-def save_sign_in(client, email, password, account_id):
-    """Create one sign-in, or give an existing one this password and account.
+def save_sign_in(client, email, password, person):
+    """Create one sign-in, or give an existing one this password and link.
 
     Args:
         client: from admin_client (httpx.Client).
         email: the sign-in name (str).
         password: at least MIN_PASSWORD_LENGTH characters (str).
-        account_id: the account to link, for example "A01" (str).
+        person: who the sign-in belongs to (SignIn).
     Returns:
         str: "created" or "updated".
     Raises:
         SetupError: if Supabase refuses.
     """
-    body = {"email": email, "password": password, "email_confirm": True, "app_metadata": {ACCOUNT_CLAIM: account_id}}
+    body = {"email": email, "password": password, "email_confirm": True, "app_metadata": {person.claim_name: person.person_id}}
     created = client.post(USERS_PATH, json=body)
     if created.is_success:
         return "created"
@@ -114,23 +164,23 @@ def _refusal(response):
     return f"Supabase answered {response.status_code} {message}".strip()
 
 
-def create_sign_ins(client, accounts, ask_password, email_domain=DEFAULT_EMAIL_DOMAIN, say=print):
-    """Ask a password for each account and save its sign-in; an empty password skips the account.
+def create_sign_ins(client, people, ask_password, email_domain=DEFAULT_EMAIL_DOMAIN, say=print):
+    """Ask a password for each person and save their sign-in; an empty password skips the person.
 
     Args:
         client: from admin_client (httpx.Client).
-        accounts: the accounts to link (iterable of Account).
+        people: who to create (iterable of SignIn).
         ask_password: takes a prompt and returns the typed password (callable).
-        email_domain: each email is the account id in lower case at this domain (str).
+        email_domain: each email is the person's id in lower case at this domain (str).
         say: shows one line of progress (callable).
     Returns:
         None
     Raises:
-        SetupError: if Supabase refuses; accounts already saved stay saved.
+        SetupError: if Supabase refuses; sign-ins already saved stay saved.
     """
-    for account in accounts:
-        email = f"{account.user_id.lower()}@{email_domain}"
-        prompt = f"Password for {email} ({account.full_name}, {account.role}), Enter to skip: "
+    for person in people:
+        email = f"{person.person_id.lower()}@{email_domain}"
+        prompt = f"Password for {email} ({person.description}), Enter to skip: "
         password = ask_password(prompt)
         while password and len(password) < MIN_PASSWORD_LENGTH:
             say(f"Use at least {MIN_PASSWORD_LENGTH} characters.")
@@ -138,7 +188,7 @@ def create_sign_ins(client, accounts, ask_password, email_domain=DEFAULT_EMAIL_D
         if not password:
             say(f"{email}: skipped")
             continue
-        say(f"{email}: {save_sign_in(client, email, password, account.user_id)}")
+        say(f"{email}: {save_sign_in(client, email, password, person)}")
 
 
 def main():
@@ -149,12 +199,15 @@ def main():
     Raises:
         SystemExit: if a setting is wrong or Supabase refuses.
     """
-    parser = argparse.ArgumentParser(description="Create the staff sign-ins in Supabase.")
+    parser = argparse.ArgumentParser(description="Create the sign-ins in Supabase.")
     parser.add_argument("--email-domain", default=DEFAULT_EMAIL_DOMAIN, help="domain of the sign-in emails")
+    parser.add_argument("--customers", nargs="+", metavar="ID", help="create these customers instead of the staff")
     options = parser.parse_args()
     try:
+        people = (customer_sign_ins(CsvClaimRepository(DATA_DIR), options.customers) if options.customers
+                  else staff_sign_ins(load_accounts(DATA_DIR).values()))
         with admin_client(os.environ.get(ENV_SUPABASE_URL, ""), os.environ.get(ENV_SECRET_KEY, "")) as client:
-            create_sign_ins(client, load_accounts(DATA_DIR).values(), getpass.getpass, options.email_domain)
+            create_sign_ins(client, people, getpass.getpass, options.email_domain)
     except (ValueError, SetupError, httpx.HTTPError) as error:
         raise SystemExit(str(error)) from None
 

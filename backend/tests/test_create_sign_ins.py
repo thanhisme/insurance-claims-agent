@@ -5,7 +5,9 @@ import httpx
 import pytest
 
 from claims_agent.accounts import Account
-from claims_agent.create_sign_ins import SetupError, admin_client, create_sign_ins
+from claims_agent.claims.csv_repository import CsvClaimRepository
+from claims_agent.create_sign_ins import (DATA_DIR, SetupError, admin_client, create_sign_ins, customer_sign_ins,
+                                           staff_sign_ins)
 
 PROJECT, KEY = "https://project.supabase.co", "sb_secret_test"
 ACCOUNTS = [Account("A01", "First Person", "junior"), Account("A03", "Second Person", "manager")]
@@ -49,7 +51,7 @@ def run(transport, passwords):
     """
     lines, typed = [], iter(passwords)
     with admin_client(PROJECT, KEY, transport) as client:
-        create_sign_ins(client, ACCOUNTS, lambda prompt: next(typed), say=lines.append)
+        create_sign_ins(client, staff_sign_ins(ACCOUNTS), lambda prompt: next(typed), say=lines.append)
     return lines
 
 
@@ -85,3 +87,17 @@ def test_a_refusal_stops_without_showing_the_key():
 def test_wrong_settings_are_refused(url, key):
     with pytest.raises(ValueError):
         admin_client(url, key)
+
+
+def test_a_customer_sign_in_is_linked_to_the_customer_only():
+    transport, received = pretend_supabase()
+    people = customer_sign_ins(CsvClaimRepository(DATA_DIR), ["c01"])
+    with admin_client(PROJECT, KEY, transport) as client:
+        create_sign_ins(client, people, lambda prompt: PASSWORD, say=lambda line: None)
+    body = json.loads(received[0].content)
+    assert body["email"] == "c01@claims.example.com" and body["app_metadata"] == {"customer_id": "C01"}
+
+
+def test_an_unknown_customer_is_refused_before_any_password():
+    with pytest.raises(ValueError, match="C999"):
+        customer_sign_ins(CsvClaimRepository(DATA_DIR), ["C01", "C999"])
