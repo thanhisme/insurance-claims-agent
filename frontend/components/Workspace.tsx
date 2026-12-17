@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ClaimTable } from "@/components/ClaimTable";
 import { CopilotPanel } from "@/components/CopilotPanel";
 import { DashboardPanel } from "@/components/DashboardPanel";
+import { DetailTabs, type DetailTab } from "@/components/DetailTabs";
 import { EventLog } from "@/components/EventLog";
 import { EvidencePanel } from "@/components/EvidencePanel";
 import { LiveRunPanel } from "@/components/LiveRunPanel";
@@ -34,6 +35,7 @@ const VIEWS = [
 export function Workspace({ accountId, identity, startupError = "" }: { accountId: string; identity: ReactNode; startupError?: string }) {
   const [view, setView] = useState<View>("claims");
   const [status, setStatus] = useState<ClaimStatus>("submitted");
+  const [detail, setDetail] = useState<DetailTab>("approvals");
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [shown, setShown] = useState<ShownClaims | null>(null);
   const [claims, setClaims] = useState<ClaimSummary[]>([]);
@@ -98,6 +100,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
     guarded(async () => {
       const reader = new AbortController();
       runReader.current = reader;
+      setDetail("run");
       setBusyClaimId(claimId);
       setRunResult(null);
       setLiveRun({ claimId, steps: [] });
@@ -126,10 +129,17 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
     setView("claims");
   };
 
+  /** Show a claim picked in the table; a person reading clauses stays on the clauses. */
+  const selectClaim = (claimId: string) => {
+    setDetail((tab) => (tab === "clauses" ? "clauses" : "history"));
+    showHistory(claimId);
+  };
+
   const openClaim = (claimId: string) => {
     // The table shows one state at a time, so move to the one holding this claim.
     const found = claims.find((claim) => claim.claim_id === claimId);
     if (found) setStatus(found.status);
+    setDetail("history");
     setView("claims");
     showHistory(claimId);
   };
@@ -147,8 +157,8 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
   ) as Record<ClaimStatus, number>;
 
   return (
-    // On wide screens the page fills the window, so the assistant beside it can run from the header to the bottom.
-    <div className="lg:flex lg:h-dvh lg:flex-col">
+    // From tablet width up the page fills the window: the table, the box beside it and the assistant scroll on their own.
+    <div className="md:flex md:h-dvh md:flex-col">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 bg-white px-5 py-3 dark:border-zinc-800 dark:bg-zinc-900">
         <h1 className="text-lg font-semibold">Claims agent</h1>
         <nav className="mr-auto flex gap-2">
@@ -171,9 +181,9 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
         {identity}
       </header>
       {/* On narrow screens the assistant comes first, so the answer is next to the button that opened it. */}
-      <div className="flex flex-col-reverse lg:min-h-0 lg:flex-1 lg:flex-row">
-        <div className="min-w-0 flex-1 lg:overflow-y-auto">
-          <main className="@container mx-auto max-w-7xl p-5">
+      <div className="flex flex-col-reverse md:min-h-0 md:flex-1 md:flex-row">
+        <div className="min-w-0 flex-1 md:overflow-y-auto">
+          <main className={`@container mx-auto max-w-7xl p-4 ${view === "claims" ? "md:flex md:h-full md:flex-col" : ""}`}>
             {(error || startupError) && (
               <p className="mb-5 rounded-lg bg-red-100 px-3 py-2 text-red-800 dark:bg-red-950 dark:text-red-300">
                 {error || startupError}
@@ -192,31 +202,53 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
               </div>
             )}
             {accountId && view === "claims" && (
-              <div className="flex flex-col gap-5">
+              <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
                 <StatusCards counts={counts} selected={status} onSelect={setStatus} />
-                <div className="grid grid-cols-1 items-start gap-5 @5xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                {/* Side by side when there is room, else one above the other, each half of the height. */}
+                <div className="grid grid-cols-1 gap-4 md:min-h-96 md:flex-1 md:grid-rows-2 md:@3xl:grid-rows-1 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                   <ClaimTable
                     status={status}
                     claims={claims.filter((claim) => claim.status === status)}
                     busyClaimId={busyClaimId}
+                    openClaimId={history?.claimId ?? null}
                     onRun={runAgent}
-                    onSelect={showHistory}
+                    onSelect={selectClaim}
                   />
-                  {/* On narrow screens the decisions come first, above the long claim table. */}
-                  <div className="order-first flex min-w-0 flex-col gap-5 @5xl:order-none">
-                    {liveRun && (
-                      <LiveRunPanel claimId={liveRun.claimId} steps={liveRun.steps} running={busyClaimId !== null} />
-                    )}
-                    <ProposalList
-                      proposals={proposals}
-                      onApprove={(claimId, amount) => decide(claimId, () => api.approve(accountId, claimId, amount))}
-                      onReject={(claimId, reason) => decide(claimId, () => api.reject(accountId, claimId, reason))}
-                      onShowClauses={showHistory}
-                    />
-                    {runResult && <RunResultPanel claimId={runResult.claimId} result={runResult.result} />}
-                    {history && <EvidencePanel claimId={history.claimId} records={history.evidence} />}
-                    {history && <EventLog claimId={history.claimId} events={history.events} />}
-                  </div>
+                  <DetailTabs
+                    active={detail}
+                    onSelect={setDetail}
+                    waiting={proposals.length}
+                    views={{
+                      approvals: (
+                        <ProposalList
+                          proposals={proposals}
+                          onApprove={(claimId, amount) => decide(claimId, () => api.approve(accountId, claimId, amount))}
+                          onReject={(claimId, reason) => decide(claimId, () => api.reject(accountId, claimId, reason))}
+                          onShowClauses={(claimId) => {
+                            setDetail("clauses");
+                            showHistory(claimId);
+                          }}
+                        />
+                      ),
+                      run: liveRun ? (
+                        <LiveRunPanel claimId={liveRun.claimId} steps={liveRun.steps} running={busyClaimId !== null} />
+                      ) : runResult ? (
+                        <RunResultPanel claimId={runResult.claimId} result={runResult.result} />
+                      ) : (
+                        <p className="card text-sm text-zinc-500">Run the agent on a claim to follow it here.</p>
+                      ),
+                      clauses: history ? (
+                        <EvidencePanel claimId={history.claimId} records={history.evidence} />
+                      ) : (
+                        <p className="card text-sm text-zinc-500">Pick a claim to see the policy clauses behind it.</p>
+                      ),
+                      history: history ? (
+                        <EventLog claimId={history.claimId} events={history.events} />
+                      ) : (
+                        <p className="card text-sm text-zinc-500">Pick a claim to see what happened to it.</p>
+                      ),
+                    }}
+                  />
                 </div>
               </div>
             )}
@@ -224,7 +256,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
         </div>
         {/* Hidden rather than removed, so closing the box keeps what was asked. */}
         {accountId && (
-          <aside className={assistantOpen ? "p-5 pb-0 lg:min-h-0 lg:w-80 lg:shrink-0 lg:p-0 xl:w-[28rem]" : "hidden"}>
+          <aside className={assistantOpen ? "p-5 pb-0 md:min-h-0 md:w-80 md:shrink-0 md:p-0 xl:w-[28rem]" : "hidden"}>
             <CopilotPanel
               key={accountId}
               accountId={accountId}

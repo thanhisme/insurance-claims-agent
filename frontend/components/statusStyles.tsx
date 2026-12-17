@@ -36,7 +36,7 @@ const ICON_PATHS: Record<ClaimStatus, string> = {
 /** The drawing of one state, in the colour of the text around it. */
 export function StatusIcon({ status }: { status: ClaimStatus }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d={ICON_PATHS[status]} />
     </svg>
   );

@@ -18,19 +18,19 @@ export function StatusCards({
   onSelect: (status: ClaimStatus) => void;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 @xl:grid-cols-4 @5xl:grid-cols-7">
+    <ul className="grid shrink-0 grid-cols-2 gap-2 @xl:grid-cols-4 @3xl:grid-cols-7">
       {STATUS_ORDER.map((status) => (
         <li key={status} className="flex">
           <button
-            className={`flex w-full cursor-pointer flex-col justify-between gap-4 rounded-xl p-3 text-left ${STATUS_FILLS[status]} ${
+            className={`flex w-full cursor-pointer flex-col justify-between gap-1 rounded-xl px-3 py-2 text-left ${STATUS_FILLS[status]} ${
               selected === status ? "ring-4 ring-zinc-900/60 dark:ring-white/80" : "hover:brightness-110"
             }`}
             aria-pressed={selected === undefined ? undefined : selected === status}
             onClick={() => onSelect(status)}
           >
-            <span className="text-sm font-semibold leading-tight">{STATUS_LABELS[status]}</span>
-            <span className="flex items-end justify-between">
-              <span className="text-3xl font-semibold tabular-nums">{counts[status]}</span>
+            <span className="text-xs font-semibold leading-tight">{STATUS_LABELS[status]}</span>
+            <span className="flex items-center justify-between">
+              <span className="text-2xl font-semibold tabular-nums">{counts[status]}</span>
               <StatusIcon status={status} />
             </span>
           </button>

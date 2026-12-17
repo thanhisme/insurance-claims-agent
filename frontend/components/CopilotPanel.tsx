@@ -58,7 +58,7 @@ export function CopilotPanel({
 
   const suggestions = openClaimId ? [CLAIM_SUGGESTION, ...SUGGESTIONS] : SUGGESTIONS;
   return (
-    <section className="card flex h-[70vh] flex-col !p-0 lg:h-full lg:rounded-none lg:border-y-0 lg:border-r-0">
+    <section className="card flex h-[70vh] flex-col !p-0 md:h-full md:rounded-none md:border-y-0 md:border-r-0">
       <header className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
         <h2 className="text-sm font-semibold">Assistant</h2>
         {openClaimId && <p className="text-xs text-zinc-500">Open claim: {openClaimId}</p>}
