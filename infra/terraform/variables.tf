@@ -83,3 +83,14 @@ variable "monthly_budget_usd" {
   type        = number
   default     = 50
 }
+
+variable "github_repository" {
+  description = "Repository whose main branch may deploy, as owner/name; empty creates no deploy role."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.github_repository == "" || can(regex("^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$", var.github_repository))
+    error_message = "github_repository must be owner/name, without wildcards."
+  }
+}
