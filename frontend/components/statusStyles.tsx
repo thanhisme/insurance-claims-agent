@@ -34,7 +34,7 @@ export const AMOUNT_HEADINGS: Partial<Record<ClaimStatus, string>> = {
 export const STATUS_HELP: Record<ClaimStatus, string> = {
   submitted: "Not decided yet. Run the agent on it to get a proposal, an automatic approval or a question about what is missing.",
   waiting_approval: "The agent sent a proposal. A person with a high enough role has to approve it, change the amount or reject it.",
-  fraud_review: "Flagged as possible fraud, by two or more warning signals or in the sample data. Nothing can be paid while the flag is there.",
+  fraud_review: "Flagged as possible fraud, by two or more warning signals or in the sample data. Nothing can be paid while the flag is there; a manager can reject it.",
   approved_unpaid: "A person approved it, but the money has not gone out: the payment was stopped or has not run yet.",
   paid: "The money was paid. The claim is closed.",
   rejected: "Turned down. The claim is closed and nothing is paid.",

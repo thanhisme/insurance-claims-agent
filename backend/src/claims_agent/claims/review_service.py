@@ -5,8 +5,19 @@ from claims_agent.claims.review_errors import ReviewError, ReviewErrorCode
 from claims_agent.decisions import ApprovalDecision
 from claims_agent.gate.limits import APPROVAL_LIMIT
 from claims_agent.gate.view_rule import may_view_claim
-from claims_agent.roles import REVIEWER_RANK
+from claims_agent.roles import REVIEWER_RANK, Role
 from claims_agent.tools.clock import now_iso
+
+
+def may_reject_flagged(reviewer):
+    """Tell whether a person may turn down a claim under fraud check (convention D24: the manager).
+
+    Args:
+        reviewer: the signed-in person (Identity).
+    Returns:
+        bool: True for a manager.
+    """
+    return REVIEWER_RANK.get(reviewer.role, 0) >= REVIEWER_RANK[Role.MANAGER]
 
 
 class ReviewService:
@@ -73,6 +84,36 @@ class ReviewService:
         if not reason.strip():
             raise ReviewError(ReviewErrorCode.REASON_REQUIRED, "A rejection needs a reason.")
         return self._record(request, reviewer, ReviewOutcome.REJECTED, 0, reason.strip())
+
+    def reject_flagged(self, claim_id, reviewer, reason):
+        """Close a claim under fraud check that has no proposal. Nothing is paid, and the flag stays.
+
+        Args:
+            claim_id: for example "CL-1002"; the caller has checked it is under fraud check (str).
+            reviewer: the signed-in person (Identity).
+            reason: why, shown later in the audit trail (str, not blank).
+        Returns:
+            ReviewDecision: the decision that was recorded.
+        Raises:
+            ReviewError: NOT_PERMITTED, ROLE_TOO_LOW, REASON_REQUIRED or NOT_UNDER_FRAUD_CHECK.
+        """
+        if not self._may_see(reviewer, claim_id):
+            raise ReviewError(ReviewErrorCode.NOT_PERMITTED, "This claim is assigned to someone else.")
+        if not may_reject_flagged(reviewer):
+            raise ReviewError(ReviewErrorCode.ROLE_TOO_LOW, "Only a manager can reject a claim under fraud check.")
+        if not reason.strip():
+            raise ReviewError(ReviewErrorCode.REASON_REQUIRED, "A rejection needs a reason.")
+        if not self.directory.get_scope(claim_id).fraud_flag:
+            raise ReviewError(ReviewErrorCode.NOT_UNDER_FRAUD_CHECK, "This claim is not under fraud check.")
+        decision = ReviewDecision(claim_id, ReviewOutcome.FRAUD_REJECTED, reviewer.user_id, reviewer.role, 0, 0,
+                                  reason.strip(), self.clock())
+        try:
+            self.queue.decide_without_proposal(claim_id, decision)
+        except ValueError:
+            raise ReviewError(ReviewErrorCode.NOT_UNDER_FRAUD_CHECK, "This claim was already decided.") from None
+        self.audit_log.record(AuditEvent(claim_id, EventType.HUMAN_DECISION, reviewer.user_id, decision.decided_at,
+                                         f"{decision.outcome} 0 - {decision.reason}"))
+        return decision
 
     def _waiting_request(self, claim_id, reviewer):
         """Find the proposal and check the person may decide it.

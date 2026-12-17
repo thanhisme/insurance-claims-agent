@@ -68,6 +68,16 @@ class ApprovalQueue(Protocol):
             KeyError: if nothing is waiting on that claim.
         """
 
+    def decide_without_proposal(self, claim_id, decision):
+        """Keep a person's decision on a claim that has no proposal waiting.
+
+        Args:
+            claim_id: for example "CL-1002" (str).
+            decision: what the person decided (ReviewDecision).
+        Raises:
+            ValueError: if a proposal waits on the claim, or a decision with this outcome is already kept for it.
+        """
+
     def decision_for(self, claim_id):
         """Return the person's decision on a claim.
 

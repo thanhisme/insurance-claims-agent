@@ -19,7 +19,7 @@ Settings are in `.env.example`; copy it to `.env.local`. They are read when the 
 ## What a person sees
 
 - **Sign-in:** email and password. There is no sign-up: an administrator creates the accounts.
-- **Work queue:** a coloured card per status, each with a count and an explanation, over the table of claims in that status. An open claim has four tabs: Claim (what was submitted, and the Approve / Modify / Reject form when a proposal waits for this person), Agent run (each step with its tool input and output, tokens, cost and time, kept after a reload), Clauses and History. "Run agent" is offered only where a run can change something.
+- **Work queue:** a coloured card per status, each with a count and an explanation, over the table of claims in that status. An open claim has four tabs: Claim (what was submitted, and the Approve / Modify / Reject form when a proposal waits for this person, or for a manager the Reject form on a claim under fraud check), Agent run (each step with its tool input and output, tokens, cost and time, kept after a reload), Clauses and History. "Run agent" is offered only where a run can change something.
 - **Reports:** the status cards, the decision figures, the approval queue and the AI use per day.
 - **Assistant** (chat-bubble button): asks about the queue, summarizes the open claim or filters claims; a filtered list shows on Reports. It only reads, and it answers each question on its own.
 - **Guide** (`/guide`, no sign-in needed): what the app is, a short tour, the sample accounts, the statuses and who can approve what.
@@ -30,7 +30,7 @@ Settings are in `.env.example`; copy it to `.env.local`. They are read when the 
 
 - `app/page.tsx` chooses between sign-in (`components/SignedInApp.tsx`) and the development picker (`components/PickerApp.tsx`); `app/guide/page.tsx` is the user guide; `app/layout.tsx` sets the theme before the first paint.
 - `components/Workspace.tsx`: the staff screens of one account and their state; it is rebuilt when the account changes.
-- `components/`, work queue and claim: `StatusCards`, `statusStyles`, `ClaimTable`, `ClaimDetail`, `ClaimInfo`, `DecisionForm`, `LiveRunPanel`, `RunResultPanel`, `JsonBlock`, `EvidencePanel`, `EventLog`.
+- `components/`, work queue and claim: `StatusCards`, `statusStyles`, `ClaimTable`, `ClaimDetail`, `ClaimInfo`, `DecisionForm`, `FraudRejectForm`, `LiveRunPanel`, `RunResultPanel`, `JsonBlock`, `EvidencePanel`, `EventLog`.
 - `components/`, reports and assistant: `DashboardPanel`, `ShownClaimsCard`, `CopilotPanel`, `ChatMessages`, `ChatComposer`, `AssistantButton`, `AssistantGuide`, `AssistantIcon`.
 - `components/`, around them: `MainTabs`, `UserMenu`, `ThemeToggle`, `GuideLink`, `HoverTip`, `InlineScript`, `SignInForm`, `AccountPicker`, `CustomerPage`.
 - `lib/`: `api.ts` every API call and the `ApiError` type; `runStream.ts` the live events of a run; `supabase.ts` and `useSignedInUser.ts` the session; `types.ts` response shapes; `format.ts` labels and amounts; `views.ts` the two screens; `theme.ts` and `themeScript.ts` the colour theme; `errors.ts`, `placeUnder.ts`.

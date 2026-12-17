@@ -12,6 +12,7 @@ import { DashboardPanel } from "@/components/DashboardPanel";
 import { DecisionForm } from "@/components/DecisionForm";
 import { EventLog } from "@/components/EventLog";
 import { EvidencePanel } from "@/components/EvidencePanel";
+import { FraudRejectForm } from "@/components/FraudRejectForm";
 import { LiveRunPanel } from "@/components/LiveRunPanel";
 import { MainTabs } from "@/components/MainTabs";
 import { RunResultPanel } from "@/components/RunResultPanel";
@@ -191,6 +192,8 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
                   onReject={(reason) => decide(id, () => api.reject(accountId, id, reason))}
                   onShowClauses={() => setTab("clauses")}
                 />
+              ) : claim.can_reject_flagged ? (
+                <FraudRejectForm key={id} onReject={(reason) => decide(id, () => api.rejectFlagged(accountId, id, reason))} />
               ) : (
                 withAPerson && <p className="item text-sm text-zinc-500">This claim waits for a person. Your role has nothing to decide here.</p>
               )}

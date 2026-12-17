@@ -150,7 +150,7 @@ export default function GuidePage() {
         <Table headings={["Role", "Sees", "Can approve"]} rows={ROLES.map((r) => [r.role, r.sees, r.approves])} />
         <p className="mt-3">
           A payout of 5,000,000 VND or less with no warning signs can be approved automatically. A claim flagged as
-          possible fraud cannot be paid.
+          possible fraud cannot be paid; a manager can reject it.
         </p>
       </Section>
 

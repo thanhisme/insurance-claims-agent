@@ -272,3 +272,15 @@ def test_a_claim_conversation_survives_a_new_connection_pool(clean_database):
         assert conversation_entries(reopened.checkpointer(), "CL-1003") == []
     finally:
         reopened.close()
+
+
+def test_a_decision_without_a_proposal_is_kept_once_and_never_beside_a_waiting_one(queue):
+    closing = ReviewDecision("CL-1002", ReviewOutcome.FRAUD_REJECTED, "A03", Role.MANAGER, 0, 0, "Flagged", TIME)
+    queue.submit(proposal())
+    with pytest.raises(ValueError):
+        queue.decide_without_proposal("CL-1002", closing)
+    queue.resolve("CL-1002", ReviewDecision("CL-1002", ReviewOutcome.APPROVED, "A03", Role.MANAGER, 1, 1, "", TIME))
+    queue.decide_without_proposal("CL-1002", closing)
+    with pytest.raises(ValueError):
+        queue.decide_without_proposal("CL-1002", closing)
+    assert queue.decision_for("CL-1002") == closing and queue.latest_decisions()["CL-1002"] == closing
