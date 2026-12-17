@@ -41,7 +41,6 @@ What to know:
 
 - Whoever can push to `main` can run code with the function's own rights, which include reading the stored keys.
 - The workflow changes only the image. Settings, permissions and other resources still need `terraform apply` on your machine.
-- The image reuses the clause vectors of the running image. After a clause or embedding model change, deploy once by hand so the new vectors go in; otherwise each new copy asks for them.
 - A change to documentation only deploys nothing.
 - To go back, revert the commit and push.
 
@@ -55,4 +54,4 @@ What to know:
 - The first request after a quiet period waits for a new copy to start.
 - Lambda may run several copies, and the per-claim locks live in one copy's memory: two people running the agent on the same claim at the same moment are not kept apart. A claim is still paid at most once, because the database refuses a second payment.
 - Each copy opens its own database connections, and the Supabase session pooler allows only a few.
-- Build the image on a machine that has run the backend once, so the clause vectors in `data/cache` go into it; without them each new copy makes one embedding request.
+- The clause vectors are saved in the database by the first copy that finds them missing, which makes one embedding request.
