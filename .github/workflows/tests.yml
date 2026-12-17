@@ -1,7 +1,9 @@
-# Runs on every pull request, and before a deployment of main (deploy.yml). No keys and no model calls.
+# Runs on every pull request, on main, and before a deployment (deploy.yml). No keys and no model calls.
 name: tests
 
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_call:
 
