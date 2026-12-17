@@ -35,7 +35,7 @@ export function UserMenu({ label, onSignOut }: { label: string; onSignOut?: () =
         <ThemeToggle />
         {onSignOut && (
           <button
-            className="mt-2 w-full cursor-pointer border-t border-zinc-200 px-1 pt-2 text-left hover:text-blue-600 dark:border-zinc-700 dark:hover:text-blue-400"
+            className="mt-2 w-full cursor-pointer border-t border-zinc-200 px-1 pt-2 text-right hover:text-blue-600 dark:border-zinc-700 dark:hover:text-blue-400"
             onClick={onSignOut}
           >
             Sign out
