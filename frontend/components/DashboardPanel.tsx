@@ -135,7 +135,6 @@ export function DashboardPanel({
   const days = figures.average_days_to_decision;
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-zinc-500">Figures cover the claims your account may see.</p>
       <StatusCards counts={figures.status_counts} onSelect={onOpenStatus} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile label="Approved automatically" value={share(figures.auto_approved)} detail={of(figures.auto_approved)} />

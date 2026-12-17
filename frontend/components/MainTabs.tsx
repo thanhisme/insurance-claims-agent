@@ -1,10 +1,6 @@
 import { HoverTip } from "@/components/HoverTip";
 import type { View } from "@/lib/types";
-
-const VIEWS = [
-  { id: "claims", label: "Work queue", help: "Claims by status. Read one, run the agent and decide what waits for you." },
-  { id: "dashboard", label: "Reports", help: "Figures over your claims: how they were decided, what waits, and AI use and cost." },
-] as const satisfies readonly { id: View; label: string; help: string }[];
+import { VIEWS } from "@/lib/views";
 
 /**
  * The two screens of the workspace as tabs in the header; resting on a tab, or focusing it, says what the screen is for.
@@ -29,7 +25,7 @@ export function MainTabs({ view, onSelect }: { view: View; onSelect: (view: View
           >
             {item.label}
           </button>
-          <HoverTip id={`view-help-${item.id}`}>{item.help}</HoverTip>
+          <HoverTip id={`view-help-${item.id}`}>{item.description}</HoverTip>
         </div>
       ))}
     </nav>
