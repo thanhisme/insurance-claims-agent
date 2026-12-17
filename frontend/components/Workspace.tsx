@@ -11,6 +11,7 @@ import { DecisionForm } from "@/components/DecisionForm";
 import { EventLog } from "@/components/EventLog";
 import { EvidencePanel } from "@/components/EvidencePanel";
 import { LiveRunPanel } from "@/components/LiveRunPanel";
+import { MainTabs } from "@/components/MainTabs";
 import { RunResultPanel } from "@/components/RunResultPanel";
 import { ShownClaimsCard } from "@/components/ShownClaimsCard";
 import { StatusCards } from "@/components/StatusCards";
@@ -20,11 +21,6 @@ import { describeError } from "@/lib/errors";
 import { describeDecision } from "@/lib/format";
 import { followAgentRun } from "@/lib/runStream";
 import type { AuditEvent, ClaimStatus, ClaimSummary, Decision, EvidenceRecord, Proposal, RunEvent, RunResult, ShownClaims, View } from "@/lib/types";
-
-const VIEWS = [
-  { id: "claims", label: "Work queue" },
-  { id: "dashboard", label: "Reports" },
-] as const satisfies readonly { id: View; label: string }[];
 
 /**
  * Work through the queue or read the reports as one account.
@@ -225,18 +221,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
     <div className="md:flex md:h-dvh md:flex-col">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 bg-white px-5 py-3 dark:border-zinc-800 dark:bg-zinc-900">
         <h1 className="text-lg font-semibold">Claims agent</h1>
-        <nav className="mr-auto flex gap-2">
-          {VIEWS.map((item) => (
-            <button
-              key={item.id}
-              className={`btn ${view === item.id ? "btn-primary" : ""}`}
-              aria-current={view === item.id ? "page" : undefined}
-              onClick={() => setView(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+        <MainTabs view={view} onSelect={setView} />
         {accountId && (
           <button className="btn" aria-expanded={assistantOpen} onClick={() => setAssistantOpen((open) => !open)}>
             {assistantOpen ? "Hide assistant" : "Assistant"}
