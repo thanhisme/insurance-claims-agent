@@ -1,10 +1,7 @@
-# Tests main, then puts it on AWS Lambda and Vercel. A part is skipped until its repository variable is set.
+# Started by hand: tests main, then puts it on AWS Lambda and Vercel. A part is skipped until its repository variable is set.
 name: deploy
 
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["docs/**", "**/*.md"] # nothing that runs changes, so no runner minutes are spent
   workflow_dispatch:
 
 permissions:

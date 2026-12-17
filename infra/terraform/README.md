@@ -24,9 +24,9 @@ The state file stays on this machine and holds no secret: the function reads the
 5. A new version of the backend: repeat step 3 and `terraform apply`, and do it before deploying a page that needs it.
 6. Remove everything with `terraform destroy` when the demo is over (the parameters of step 1 are deleted by hand).
 
-## Automatic deploy from GitHub
+## Deploy from GitHub
 
-`.github/workflows/deploy.yml` runs on a push to `main`: the tests, then the backend image and the function, then the web page. No AWS key is stored: GitHub proves which repository and branch is running, and AWS hands out a short-lived sign-in for the `claims-agent-deploy` role. A part is skipped until its variable is set.
+`.github/workflows/deploy.yml` is started by hand (Actions, deploy, Run workflow, on `main`) and runs the tests, then the backend image and the function, then the web page. No AWS key is stored: GitHub proves which repository and branch is running, and AWS hands out a short-lived sign-in for the `claims-agent-deploy` role. A part is skipped until its variable is set.
 
 Set up once:
 
@@ -35,15 +35,14 @@ Set up once:
 3. In the GitHub repository, Settings, Secrets and variables, Actions:
    - secret `VERCEL_TOKEN`: the token of step 2;
    - variables `AWS_DEPLOY_ROLE_ARN` (the `deploy_role_arn` output), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (`orgId` and `projectId` in `.vercel/project.json` of the linked folder).
-4. Push to `main`, or start the workflow by hand under Actions, deploy, Run workflow.
+4. Start the workflow under Actions, deploy, Run workflow. A push alone deploys nothing.
 
 What to know:
 
 - Whoever can push to `main` can run code with the function's own rights, which include reading the stored keys.
 - The workflow changes only the image. Settings, permissions and other resources still need `terraform apply` on your machine.
 - The image reuses the clause vectors of the running image. After a clause or embedding model change, deploy once by hand so the new vectors go in; otherwise each new copy asks for them.
-- A change to documentation only deploys nothing.
-- To go back, revert the commit and push.
+- To go back, revert the commit, push, and run the workflow again.
 
 ## Files
 
