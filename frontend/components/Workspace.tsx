@@ -132,7 +132,8 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
     });
 
   return (
-    <>
+    // On wide screens the page fills the window, so the assistant beside it can run from the header to the bottom.
+    <div className="lg:flex lg:h-dvh lg:flex-col">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 bg-white px-5 py-3 dark:border-zinc-800 dark:bg-zinc-900">
         <h1 className="text-lg font-semibold">Claims agent</h1>
         <nav className="mr-auto flex gap-2">
@@ -154,20 +155,20 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
         )}
         {identity}
       </header>
-      <main className={`mx-auto p-5 ${assistantOpen ? "max-w-[90rem]" : "max-w-6xl"}`}>
-        {(error || startupError) && (
-          <p className="mb-5 rounded-lg bg-red-100 px-3 py-2 text-red-800 dark:bg-red-950 dark:text-red-300">
-            {error || startupError}
-          </p>
-        )}
-        {notice && (
-          <p className="mb-5 rounded-lg bg-green-100 px-3 py-2 text-green-900 dark:bg-green-950 dark:text-green-300">
-            {notice}
-          </p>
-        )}
-        {/* On narrow screens the assistant comes first, so the answer is next to the button that opened it. */}
-        <div className="flex flex-col-reverse gap-5 lg:flex-row lg:items-start">
-          <div className="min-w-0 flex-1">
+      {/* On narrow screens the assistant comes first, so the answer is next to the button that opened it. */}
+      <div className="flex flex-col-reverse lg:min-h-0 lg:flex-1 lg:flex-row">
+        <div className="min-w-0 flex-1 lg:overflow-y-auto">
+          <main className="mx-auto max-w-6xl p-5">
+            {(error || startupError) && (
+              <p className="mb-5 rounded-lg bg-red-100 px-3 py-2 text-red-800 dark:bg-red-950 dark:text-red-300">
+                {error || startupError}
+              </p>
+            )}
+            {notice && (
+              <p className="mb-5 rounded-lg bg-green-100 px-3 py-2 text-green-900 dark:bg-green-950 dark:text-green-300">
+                {notice}
+              </p>
+            )}
             {!accountId && <p className="py-16 text-center text-zinc-500">Choose an account at the top right to start.</p>}
             {accountId && view === "dashboard" && (
               <div className="flex flex-col gap-5">
@@ -195,22 +196,22 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
                 </div>
               </div>
             )}
-          </div>
-          {/* Hidden rather than removed, so closing the box keeps what was asked. */}
-          {accountId && (
-            <aside className={assistantOpen ? "lg:w-80 lg:shrink-0" : "hidden"}>
-              <CopilotPanel
-                key={accountId}
-                accountId={accountId}
-                view={view}
-                openClaimId={view === "claims" ? (history?.claimId ?? null) : null}
-                onShow={showClaims}
-                onError={showError}
-              />
-            </aside>
-          )}
+          </main>
         </div>
-      </main>
-    </>
+        {/* Hidden rather than removed, so closing the box keeps what was asked. */}
+        {accountId && (
+          <aside className={assistantOpen ? "p-5 pb-0 lg:min-h-0 lg:w-80 lg:shrink-0 lg:p-0 xl:w-[28rem]" : "hidden"}>
+            <CopilotPanel
+              key={accountId}
+              accountId={accountId}
+              view={view}
+              openClaimId={view === "claims" ? (history?.claimId ?? null) : null}
+              onShow={showClaims}
+              onError={showError}
+            />
+          </aside>
+        )}
+      </div>
+    </div>
   );
 }
