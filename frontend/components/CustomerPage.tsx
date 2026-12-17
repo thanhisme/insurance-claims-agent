@@ -1,3 +1,4 @@
+import { GuideLink } from "@/components/GuideLink";
 import { UserMenu } from "@/components/UserMenu";
 import { formatVnd } from "@/lib/format";
 import type { CustomerStatus, MyClaims } from "@/lib/types";
@@ -15,7 +16,10 @@ export function CustomerPage({ record, onSignOut }: { record: MyClaims; onSignOu
     <>
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 bg-white px-5 py-3 dark:border-zinc-800 dark:bg-zinc-900">
         <h1 className="text-lg font-semibold">My claims</h1>
-        <UserMenu label={record.full_name} onSignOut={onSignOut} />
+        <div className="flex items-center gap-2">
+          <GuideLink />
+          <UserMenu label={record.full_name} onSignOut={onSignOut} />
+        </div>
       </header>
       <main className="mx-auto max-w-2xl p-5">
         <section className="card">

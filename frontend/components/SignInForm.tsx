@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 /** Email and password form. There is no sign-up: an administrator creates the accounts. */
@@ -41,6 +42,13 @@ export function SignInForm({ client }: { client: SupabaseClient }) {
           {busy ? "Signing in…" : "Sign in"}
         </button>
       </form>
+      <p className="text-center text-sm text-zinc-500">
+        New here?{" "}
+        <Link href="/guide" className="text-blue-600 hover:underline dark:text-blue-400">
+          Read the guide
+        </Link>{" "}
+        for sample accounts and how the app works.
+      </p>
     </main>
   );
 }

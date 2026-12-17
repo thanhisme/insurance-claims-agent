@@ -6,6 +6,7 @@ import { AssistantButton } from "@/components/AssistantButton";
 import { ClaimDetail, type DetailTab } from "@/components/ClaimDetail";
 import { ClaimInfo } from "@/components/ClaimInfo";
 import { ClaimTable } from "@/components/ClaimTable";
+import { GuideLink } from "@/components/GuideLink";
 import { CopilotPanel } from "@/components/CopilotPanel";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import { DecisionForm } from "@/components/DecisionForm";
@@ -22,6 +23,7 @@ import { describeError } from "@/lib/errors";
 import { describeDecision } from "@/lib/format";
 import { followAgentRun } from "@/lib/runStream";
 import type { AuditEvent, ClaimStatus, ClaimSummary, Decision, EvidenceRecord, Proposal, RunEvent, RunResult, ShownClaims, View } from "@/lib/types";
+import { VIEWS } from "@/lib/views";
 
 /**
  * Work through the queue or read the reports as one account.
@@ -224,6 +226,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
         <h1 className="text-lg font-semibold">Claims agent</h1>
         <MainTabs view={view} onSelect={setView} />
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <GuideLink />
           {accountId && <AssistantButton open={assistantOpen} onToggle={() => setAssistantOpen((open) => !open)} />}
           {identity}
         </div>
@@ -241,6 +244,9 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
               <p className="mb-5 rounded-lg bg-green-100 px-3 py-2 text-green-900 dark:bg-green-950 dark:text-green-300">
                 {notice}
               </p>
+            )}
+            {accountId && (
+              <p className="mb-4 text-sm text-zinc-500">{VIEWS.find((item) => item.id === view)?.description}</p>
             )}
             {!accountId && <p className="py-16 text-center text-zinc-500">Choose an account at the top right to start.</p>}
             {accountId && view === "dashboard" && (
