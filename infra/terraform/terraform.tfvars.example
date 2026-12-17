@@ -3,3 +3,4 @@ supabase_url = "https://your-project.supabase.co"
 web_origin   = "https://your-app.vercel.app"
 # budget_alert_email = "you@example.com"
 # monthly_budget_usd = 50
+# github_repository = "your-account/insurance-claims-agent"   # lets GitHub Actions deploy

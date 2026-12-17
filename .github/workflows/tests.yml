@@ -1,10 +1,9 @@
-# Runs on every pull request and on main. No keys and no model calls, so a run costs nothing but runner minutes.
+# Runs on every pull request, and before a deployment of main (deploy.yml). No keys and no model calls.
 name: tests
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read

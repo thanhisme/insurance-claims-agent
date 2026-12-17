@@ -24,10 +24,31 @@ The state file stays on this machine and holds no secret: the function reads the
 5. A new version of the backend: repeat step 3 and `terraform apply`, and do it before deploying a page that needs it.
 6. Remove everything with `terraform destroy` when the demo is over (the parameters of step 1 are deleted by hand).
 
+## Automatic deploy from GitHub
+
+`.github/workflows/deploy.yml` runs on a push to `main`: the tests, then the backend image and the function, then the web page. No AWS key is stored: GitHub proves which repository and branch is running, and AWS hands out a short-lived sign-in for the `claims-agent-deploy` role. A part is skipped until its variable is set.
+
+Set up once:
+
+1. In `terraform.tfvars` set `github_repository = "owner/name"`, then `terraform apply`. An AWS account holds only one GitHub identity provider; if yours already has one, import it instead of creating it.
+2. Create a token at [vercel.com/account/tokens](https://vercel.com/account/tokens), limited to this project, with an expiry date.
+3. In the GitHub repository, Settings, Secrets and variables, Actions:
+   - secret `VERCEL_TOKEN`: the token of step 2;
+   - variables `AWS_DEPLOY_ROLE_ARN` (the `deploy_role_arn` output), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (`orgId` and `projectId` in `.vercel/project.json` of the linked folder).
+4. Push to `main`, or start the workflow by hand under Actions, deploy, Run workflow.
+
+What to know:
+
+- Whoever can push to `main` can run code with the function's own rights, which include reading the stored keys.
+- The workflow changes only the image. Settings, permissions and other resources still need `terraform apply` on your machine.
+- The image reuses the clause vectors of the running image. After a clause or embedding model change, deploy once by hand so the new vectors go in; otherwise each new copy asks for them.
+- A change to documentation only deploys nothing.
+- To go back, revert the commit and push.
+
 ## Files
 
 - `versions.tf`, `variables.tf`, `locals.tf`: provider, settings, and the function's environment and secret addresses.
-- `registry.tf` image repository, `logs.tf` logs, `iam.tf` the role, `function.tf` the function and its address, `budget.tf` the cost warning (made only when `budget_alert_email` is set), `outputs.tf` what to read back.
+- `registry.tf` image repository, `logs.tf` logs, `iam.tf` the function's role, `deploy_role.tf` the role GitHub deploys with, `function.tf` the function and its address, `budget.tf` the cost warning (made only when `budget_alert_email` is set), `outputs.tf` what to read back.
 
 ## Limits to know
 
