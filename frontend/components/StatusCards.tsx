@@ -2,8 +2,19 @@ import { STATUS_FILLS, STATUS_HELP, STATUS_ORDER, StatusIcon } from "@/component
 import { STATUS_LABELS } from "@/lib/format";
 import type { ClaimStatus } from "@/lib/types";
 
+const TIP_WIDTH = 224; // pixels, the same as the w-56 class of the tooltip
+const TIP_GAP = 8; // space kept to the button above and to the window edges
+
+/** Put a tooltip just under its button, moved inwards when it would leave the window. */
+function placeUnder(button: HTMLElement, tip: HTMLElement) {
+  const anchor = button.getBoundingClientRect();
+  const left = Math.min(Math.max(anchor.right - TIP_WIDTH, TIP_GAP), window.innerWidth - TIP_WIDTH - TIP_GAP);
+  tip.style.left = `${left}px`;
+  tip.style.top = `${anchor.bottom + TIP_GAP}px`;
+}
+
 /**
- * One coloured card per state with its number of claims; each card opens that state, its "i" says what the state means.
+ * One coloured card per state with its number of claims; each card opens that state, its "i" shows a tooltip on click.
  * @param counts - the number of claims in every state.
  * @param selected - the state now shown below, none when the cards only link elsewhere.
  * @param onSelect - show the claims of a state.
@@ -42,20 +53,19 @@ export function StatusCards({
             className="absolute right-1.5 top-1.5 flex size-4 cursor-pointer items-center justify-center rounded-full border border-current text-[10px] font-semibold leading-none opacity-70 hover:opacity-100"
             aria-label={`What "${STATUS_LABELS[status]}" means`}
             popoverTarget={`status-help-${status}`}
+            onClick={(event) => placeUnder(event.currentTarget, event.currentTarget.nextElementSibling as HTMLElement)}
           >
             i
           </button>
-          {/* The browser closes it on Escape or a click elsewhere. */}
-          <div
+          {/* A popover, so the browser closes it on Escape or a click elsewhere; it has no backdrop. */}
+          <p
             id={`status-help-${status}`}
             popover="auto"
-            className="m-auto max-w-xs rounded-xl border border-zinc-300 bg-white p-4 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            role="tooltip"
+            className="fixed inset-auto m-0 w-56 rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs font-normal text-zinc-800 shadow-lg dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
           >
-            <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold">
-              <span className={`rounded-full px-2.5 py-0.5 text-xs ${STATUS_FILLS[status]}`}>{STATUS_LABELS[status]}</span>
-            </h3>
-            <p className="text-sm">{STATUS_HELP[status]}</p>
-          </div>
+            {STATUS_HELP[status]}
+          </p>
         </li>
       ))}
     </ul>
