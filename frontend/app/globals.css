@@ -17,6 +17,9 @@
   .badge {
     @apply inline-block rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-300;
   }
+  .badge-ok {
+    @apply bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300;
+  }
   .badge-warn {
     @apply bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300;
   }
