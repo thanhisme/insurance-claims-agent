@@ -30,6 +30,17 @@ export const AMOUNT_HEADINGS: Partial<Record<ClaimStatus, string>> = {
   paid: "Paid",
 };
 
+/** What each state means, in the words shown when a person asks. */
+export const STATUS_HELP: Record<ClaimStatus, string> = {
+  submitted: "Not decided yet. Run the agent on it to get a proposal, an automatic approval or a question about what is missing.",
+  waiting_approval: "The agent sent a proposal. A person with a high enough role has to approve it, change the amount or reject it.",
+  fraud_review: "Flagged as possible fraud, by two or more warning signals or in the sample data. Nothing can be paid while the flag is there.",
+  approved_unpaid: "A person approved it, but the money has not gone out: the payment was stopped or has not run yet.",
+  paid: "The money was paid. The claim is closed.",
+  rejected: "Turned down. The claim is closed and nothing is paid.",
+  withdrawn: "The customer took the claim back. The claim is closed.",
+};
+
 /** Line drawings on a 24 by 24 grid, so a state is told apart by more than its colour. */
 const ICON_PATHS: Record<ClaimStatus, string> = {
   submitted: "M4 13l3-8h10l3 8v6H4zm0 0h5l1 3h4l1-3h5", // inbox
