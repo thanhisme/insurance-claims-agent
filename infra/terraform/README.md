@@ -18,7 +18,7 @@ The state file stays on this machine and holds no secret: the function reads the
    ```
    REPO=$(terraform -chdir=infra/terraform output -raw image_repository)
    aws ecr get-login-password --region ap-southeast-1 | docker login --username AWS --password-stdin "${REPO%/*}"
-   docker build --platform linux/arm64 --provenance=false -f backend/Dockerfile -t "$REPO:latest" . && docker push "$REPO:latest"
+   docker build --platform linux/arm64 --provenance=false -f backend/Dockerfile -t "${REPO}:latest" . && docker push "${REPO}:latest"
    ```
 4. `terraform apply`, then put the `api_address` output in Vercel's `NEXT_PUBLIC_API_URL` and redeploy the page.
 5. A new version of the code: repeat steps 3 and 4.
