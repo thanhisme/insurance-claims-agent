@@ -27,6 +27,7 @@ def list_claims(account=Depends(current_account), state=Depends(get_state)):
     return [ClaimSummaryOut(claim_id=row.claim["claim_id"], incident_type=row.claim["incident_type"],
                             description=row.claim["description"], repair_quote_amount=int(row.claim["repair_quote_amount"]),
                             status=str(row.status), can_run=row.can_run, amount=row.amount,
+                            can_reject_flagged=row.can_reject_flagged,
                             details=ClaimDetailsOut.model_validate(row.claim))  # takes the fields it names, ignores the rest
             for row in rows]
 

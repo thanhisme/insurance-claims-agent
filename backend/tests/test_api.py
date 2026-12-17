@@ -225,9 +225,9 @@ def test_the_agent_can_approve_and_pay_a_small_clean_claim_through_the_api(clien
     assert [e["event_type"] for e in events] == ["auto_approved", "payment_issued"]
 
 
-def listed(client, claim_id=CLAIM):
-    """Read one claim as the list shows it to its adjuster."""
-    claims = client.get("/claims", headers=as_account(JUNIOR_OWNER)).json()
+def listed(client, claim_id=CLAIM, account_id=JUNIOR_OWNER):
+    """Read one claim as the list shows it to a person, by default its adjuster."""
+    claims = client.get("/claims", headers=as_account(account_id)).json()
     return next(c for c in claims if c["claim_id"] == claim_id)
 
 
@@ -288,3 +288,53 @@ def test_the_last_run_can_be_read_again_with_the_tokens_of_each_step(client):
 def test_the_last_run_is_empty_for_a_claim_never_run_and_hidden_from_others(client):
     assert client.get(f"/claims/{CLAIM}/last-run", headers=as_account(JUNIOR_OWNER)).json() is None
     assert client.get(f"/claims/{CLAIM}/last-run", headers=as_account(OTHER_JUNIOR)).status_code == 403
+
+
+def reject_flagged(client, account_id, claim_id=CLAIM, reason="Story does not hold"):
+    """Ask to reject a claim under fraud check.
+
+    Args:
+        client: the test client.
+        account_id: who asks (str).
+        claim_id: the claim (str).
+        reason: why (str).
+    Returns:
+        Response: the API's answer.
+    """
+    return client.post(f"/claims/{claim_id}/reject-flagged", json={"reason": reason}, headers=as_account(account_id))
+
+
+def test_only_a_manager_is_offered_and_may_reject_a_claim_under_fraud_check(client):
+    client.app.state.claims.repository.set_fraud_flag(CLAIM)
+    offered = {who: next(c for c in client.get("/claims", headers=as_account(who)).json() if c["claim_id"] == CLAIM)
+               for who in (JUNIOR_OWNER, MANAGER)}
+    assert not offered[JUNIOR_OWNER]["can_reject_flagged"] and offered[MANAGER]["can_reject_flagged"]
+    for who in (JUNIOR_OWNER, SENIOR, OTHER_JUNIOR):
+        assert reject_flagged(client, who).status_code == 403
+    assert listed(client)["status"] == "fraud_review"
+
+
+def test_a_manager_rejects_a_flagged_claim_once_and_it_closes_with_nothing_paid(client):
+    state = client.app.state.claims
+    state.repository.set_fraud_flag(CLAIM)
+    assert reject_flagged(client, MANAGER, reason="  ").status_code == 422
+    answer = reject_flagged(client, MANAGER).json()
+    assert (answer["outcome"], answer["approved_amount"], answer["payment"]) == ("fraud_rejected", 0, None)
+    row = listed(client)
+    assert (row["status"], row["can_run"], row["can_reject_flagged"]) == ("rejected", False, False)
+    assert state.payment_service.ledger.payment_for(CLAIM) is None
+    assert reject_flagged(client, MANAGER).status_code == 409
+    events = client.get(f"/claims/{CLAIM}/events", headers=as_account(MANAGER)).json()
+    assert [e for e in events if "Story does not hold" in e["detail"]]
+
+
+def test_a_claim_the_sample_tables_hold_under_fraud_check_can_be_rejected_too(client):
+    rows = client.get("/claims", headers=as_account(MANAGER)).json()
+    claim_id = next(c["claim_id"] for c in rows if c["status"] == "fraud_review")
+    assert reject_flagged(client, MANAGER, claim_id).status_code == 200
+    assert listed(client, claim_id, MANAGER)["status"] == "rejected"
+
+
+def test_a_claim_that_is_not_under_fraud_check_cannot_be_rejected_this_way(client):
+    assert reject_flagged(client, MANAGER).status_code == 409
+    assert listed(client)["status"] == "submitted"

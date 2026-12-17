@@ -22,8 +22,10 @@ def is_denial(decision):
     Args:
         decision: the person's decision (ReviewDecision).
     Returns:
-        bool: True when they rejected a proposed payment, or approved a proposed denial.
+        bool: True when they rejected a proposed payment or a claim under fraud check, or approved a proposed denial.
     """
+    if decision.outcome == ReviewOutcome.FRAUD_REJECTED:
+        return True
     if decision.outcome == ReviewOutcome.REJECTED:
         return decision.proposed_amount > 0
     return decision.approved_amount == 0 and decision.proposed_amount == 0
@@ -38,17 +40,17 @@ def current_status(overview, waiting, paid, decision):
         paid: the system issued a payment (bool).
         decision: the latest decision made in this system (ReviewDecision or None).
     Returns:
-        ClaimStatus: a claim the table already closed keeps that status. A denial that a person refused
+        ClaimStatus: a claim the table already closed keeps that status, but one under fraud check can still be rejected. A denial that a person refused
         is not a decision yet, so the claim counts as submitted.
     """
-    if overview.status != ClaimStatus.SUBMITTED:
+    if overview.status not in (ClaimStatus.SUBMITTED, ClaimStatus.FRAUD_REVIEW):
         return ClaimStatus(overview.status)
     if paid:
         return ClaimStatus.PAID
     # A person's "no" closes the claim, flagged or not, unless a newer proposal waits
     if not waiting and decision is not None and is_denial(decision):
         return ClaimStatus.REJECTED
-    if overview.fraud_flag:
+    if overview.fraud_flag or overview.status == ClaimStatus.FRAUD_REVIEW:
         return ClaimStatus.FRAUD_REVIEW
     if waiting:
         return ClaimStatus.WAITING_APPROVAL

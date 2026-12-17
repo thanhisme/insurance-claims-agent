@@ -4,10 +4,12 @@ from enum import StrEnum
 
 
 class ReviewOutcome(StrEnum):
-    """The person's answer. Modify is an approval with a changed amount, see ReviewDecision.modified."""
+    """The person's answer. Modify is an approval with a changed amount, see ReviewDecision.modified.
+    FRAUD_REJECTED turns down a claim under fraud check, which has no proposal."""
 
     APPROVED = "approved"
     REJECTED = "rejected"
+    FRAUD_REJECTED = "fraud_rejected"
 
 
 @dataclass(frozen=True)

@@ -41,6 +41,7 @@ class ClaimSummaryOut(BaseModel):
     repair_quote_amount: int
     status: str
     can_run: bool
+    can_reject_flagged: bool
     amount: Optional[int]
     details: ClaimDetailsOut
 

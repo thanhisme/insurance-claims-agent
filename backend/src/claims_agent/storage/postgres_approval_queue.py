@@ -11,6 +11,8 @@ INSERT_PROPOSAL = f"INSERT INTO pending_proposals ({PROPOSAL_COLUMNS}) VALUES (%
 DELETE_PROPOSAL = "DELETE FROM pending_proposals WHERE claim_id = %s"
 INSERT_DECISION = ("INSERT INTO review_decisions (claim_id, outcome, reviewer_id, reviewer_role, approved_amount, proposed_amount, reason, decided_at) "
                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s::timestamp)")
+LOCK_CLAIM = "SELECT pg_advisory_xact_lock(hashtext(%s))"  # held until the transaction ends
+SELECT_SAME_DECISION = "SELECT 1 FROM review_decisions WHERE claim_id = %s AND outcome = %s"
 SELECT_LATEST_DECISION = ("SELECT claim_id, outcome, reviewer_id, reviewer_role, approved_amount, proposed_amount, reason, decided_at "
                           "FROM review_decisions WHERE claim_id = %s ORDER BY decision_id DESC LIMIT 1")
 SELECT_ALL_LATEST_DECISIONS = ("SELECT DISTINCT ON (claim_id) claim_id, outcome, reviewer_id, reviewer_role, approved_amount, proposed_amount, "
@@ -55,8 +57,17 @@ class PostgresApprovalQueue:
             removed = connection.execute(DELETE_PROPOSAL, (claim_id,)).rowcount
             if removed == 0:
                 raise KeyError(claim_id)
-            connection.execute(INSERT_DECISION, (claim_id, str(decision.outcome), decision.reviewer_id, str(decision.reviewer_role),
-                                                 decision.approved_amount, decision.proposed_amount, decision.reason, decision.decided_at))
+            connection.execute(INSERT_DECISION, _decision_values(claim_id, decision))
+
+    def decide_without_proposal(self, claim_id, decision):
+        """See ApprovalQueue.decide_without_proposal. A lock on the claim makes two people deciding at once take turns."""
+        with self._database.connection() as connection:
+            connection.execute(LOCK_CLAIM, (claim_id,))
+            waiting = connection.execute(SELECT_ONE, (claim_id,)).fetchone()
+            same = connection.execute(SELECT_SAME_DECISION, (claim_id, str(decision.outcome))).fetchone()
+            if waiting or same:
+                raise ValueError(f"{claim_id} has a waiting proposal or was already decided this way")
+            connection.execute(INSERT_DECISION, _decision_values(claim_id, decision))
 
     def decision_for(self, claim_id):
         """See ApprovalQueue.decision_for."""
@@ -69,6 +80,19 @@ class PostgresApprovalQueue:
         with self._database.connection() as connection:
             rows = connection.execute(SELECT_ALL_LATEST_DECISIONS).fetchall()
         return {row[0]: _to_decision(row) for row in rows}
+
+
+def _decision_values(claim_id, decision):
+    """Lay out a decision in the column order of INSERT_DECISION.
+
+    Args:
+        claim_id: the claim (str).
+        decision: what the person decided (ReviewDecision).
+    Returns:
+        tuple: the values.
+    """
+    return (claim_id, str(decision.outcome), decision.reviewer_id, str(decision.reviewer_role), decision.approved_amount,
+            decision.proposed_amount, decision.reason, decision.decided_at)
 
 
 def _to_decision(row):
