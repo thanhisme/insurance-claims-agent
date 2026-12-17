@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { AssistantButton } from "@/components/AssistantButton";
 import { ClaimDetail, type DetailTab } from "@/components/ClaimDetail";
 import { ClaimInfo } from "@/components/ClaimInfo";
 import { ClaimTable } from "@/components/ClaimTable";
@@ -222,12 +223,10 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 bg-white px-5 py-3 dark:border-zinc-800 dark:bg-zinc-900">
         <h1 className="text-lg font-semibold">Claims agent</h1>
         <MainTabs view={view} onSelect={setView} />
-        {accountId && (
-          <button className="btn" aria-expanded={assistantOpen} onClick={() => setAssistantOpen((open) => !open)}>
-            {assistantOpen ? "Hide assistant" : "Assistant"}
-          </button>
-        )}
-        {identity}
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {accountId && <AssistantButton open={assistantOpen} onToggle={() => setAssistantOpen((open) => !open)} />}
+          {identity}
+        </div>
       </header>
       {/* On narrow screens the assistant comes first, so the answer is next to the button that opened it. */}
       <div className="flex flex-col-reverse md:min-h-0 md:flex-1 md:flex-row">

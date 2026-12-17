@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { AssistantGuide } from "@/components/AssistantGuide";
+import { AssistantIcon } from "@/components/AssistantIcon";
 import { ChatComposer } from "@/components/ChatComposer";
 import { ChatMessages, type Exchange } from "@/components/ChatMessages";
 import * as api from "@/lib/api";
@@ -9,7 +11,6 @@ import type { ShownClaims, View } from "@/lib/types";
 
 const SUGGESTIONS = ["Which claim has waited longest for approval?", "Filter the claims flagged as fraud"];
 const CLAIM_SUGGESTION = "Summarize this claim";
-const GREETING = "Ask me about your claims. I only read and filter; I cannot approve or pay.";
 
 /**
  * The read-only chat beside the page. Give it a new `key` per account so one person never sees another's answers.
@@ -60,10 +61,13 @@ export function CopilotPanel({
   return (
     <section className="card flex h-[70vh] flex-col !p-0 md:h-full md:rounded-none md:border-y-0 md:border-r-0">
       <header className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-        <h2 className="text-sm font-semibold">Assistant</h2>
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <AssistantIcon className="size-4.5" />
+          Assistant
+        </h2>
         {openClaimId && <p className="text-xs text-zinc-500">Open claim: {openClaimId}</p>}
       </header>
-      <ChatMessages exchanges={exchanges} greeting={GREETING} />
+      <ChatMessages exchanges={exchanges} intro={<AssistantGuide />} />
       <div className="flex flex-col gap-2 px-3 pb-3">
         <div className="flex flex-wrap gap-2">
           {suggestions.map((text) => (

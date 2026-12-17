@@ -27,24 +27,25 @@ function Typing() {
 /**
  * The conversation as chat bubbles: questions on the right, answers on the left, newest at the bottom.
  * @param exchanges - what was asked so far, oldest first.
- * @param greeting - the first bubble, shown before anything is asked.
+ * @param intro - stays above the conversation, for the person to scroll back to.
  */
-export function ChatMessages({ exchanges, greeting }: { exchanges: Exchange[]; greeting: string }) {
+export function ChatMessages({ exchanges, intro }: { exchanges: Exchange[]; intro: React.ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
 
   // Bring the newest question to the top once there is something new, so a long answer is read from its start.
   useEffect(() => {
     const box = list.current;
-    const newest = box?.lastElementChild;
+    const newest = exchanges.length > 0 ? box?.lastElementChild : null;
     if (box && newest) box.scrollTop += newest.getBoundingClientRect().top - box.getBoundingClientRect().top;
   }, [exchanges]);
 
   return (
     <div ref={list} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3" aria-live="polite">
-      {/* mt-auto keeps a short conversation at the bottom, next to where one types. */}
-      <div className={`${ASSISTANT_BUBBLE} mt-auto`}>{greeting}</div>
-      {exchanges.map((item) => (
-        <div key={item.id} className="flex flex-col gap-2">
+      {/* The box keeps its own height, so a long conversation scrolls instead of squeezing it. */}
+      <div className="shrink-0">{intro}</div>
+      {exchanges.map((item, index) => (
+        // mt-auto keeps a short conversation at the bottom, next to where one types.
+        <div key={item.id} className={`flex shrink-0 flex-col gap-2 ${index === 0 ? "mt-auto" : ""}`}>
           <p className={`${BUBBLE} self-end rounded-br-sm bg-blue-600 whitespace-pre-wrap text-white`}>{item.question}</p>
           <div
             className={`${ASSISTANT_BUBBLE} ${MARKDOWN_STYLE} ${item.failed ? "text-red-600 dark:text-red-400" : ""}`}

@@ -1,3 +1,4 @@
+import { HoverTip } from "@/components/HoverTip";
 import type { View } from "@/lib/types";
 
 const VIEWS = [
@@ -28,13 +29,7 @@ export function MainTabs({ view, onSelect }: { view: View; onSelect: (view: View
           >
             {item.label}
           </button>
-          <p
-            id={`view-help-${item.id}`}
-            role="tooltip"
-            className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 hidden w-56 -translate-x-1/2 rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-800 shadow-lg group-has-focus-visible:block group-hover:block dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-          >
-            {item.help}
-          </p>
+          <HoverTip id={`view-help-${item.id}`}>{item.help}</HoverTip>
         </div>
       ))}
     </nav>
