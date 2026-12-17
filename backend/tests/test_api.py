@@ -223,3 +223,32 @@ def test_the_agent_can_approve_and_pay_a_small_clean_claim_through_the_api(clien
     assert body["proposal"] is None and body["tool_calls"][1]["name"] == ToolName.AUTO_APPROVE_CLAIM
     events = client.get(f"/claims/{claim}/events", headers=as_account(JUNIOR_OWNER)).json()
     assert [e["event_type"] for e in events] == ["auto_approved", "payment_issued"]
+
+
+def listed(client, claim_id=CLAIM):
+    """Read one claim as the list shows it to its adjuster."""
+    claims = client.get("/claims", headers=as_account(JUNIOR_OWNER)).json()
+    return next(c for c in claims if c["claim_id"] == claim_id)
+
+
+def test_the_list_follows_a_claim_from_new_to_waiting_to_paid_and_stops_offering_a_run(client):
+    assert (listed(client)["status"], listed(client)["can_run"]) == ("submitted", True)
+    client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
+    assert (listed(client)["status"], listed(client)["can_run"]) == ("waiting_approval", False)
+    client.post(f"/proposals/{CLAIM}/approve", headers=as_account(JUNIOR_OWNER))
+    assert (listed(client)["status"], listed(client)["can_run"]) == ("paid", False)
+
+
+def test_a_run_that_cannot_change_anything_is_refused_before_the_model_is_called(client):
+    client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
+    client.app.state.claims.model_factory = lambda: pytest.fail("the model must not be called")
+    for path in (f"/claims/{CLAIM}/run-agent", f"/claims/{CLAIM}/run-agent/stream"):
+        assert client.post(path, headers=as_account(JUNIOR_OWNER)).status_code == 409
+
+
+def test_a_flagged_claim_a_person_rejected_is_listed_as_rejected(client):
+    client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
+    client.app.state.claims.repository.set_fraud_flag(CLAIM)
+    assert (listed(client, CLAIM)["status"], listed(client, CLAIM)["can_run"]) == ("fraud_review", False)
+    client.post(f"/proposals/{CLAIM}/reject", json={"reason": "Quote too high"}, headers=as_account(MANAGER))
+    assert (listed(client)["status"], listed(client)["can_run"]) == ("rejected", False)

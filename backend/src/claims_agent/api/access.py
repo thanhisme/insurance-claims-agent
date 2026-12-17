@@ -22,17 +22,3 @@ def require_claim_access(state, account, claim_id):
     if result.outcome == Outcome.DENY and result.rule_id == Rule.UNKNOWN_CLAIM:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Claim not found")
     raise HTTPException(status.HTTP_403_FORBIDDEN, "This claim is assigned to someone else")
-
-
-def can_see_claim(state, account, claim_id):
-    """Tell whether this person may look at the claim, without raising.
-
-    Args:
-        state: the shared state (AppState).
-        account: the caller (Account).
-        claim_id: the claim (str).
-    Returns:
-        bool: True when the gate allows reading it.
-    """
-    result = SessionGuard(account.identity, state.repository).authorize(ToolName.GET_CLAIM_DETAILS, claim_id)
-    return result.outcome == Outcome.ALLOW

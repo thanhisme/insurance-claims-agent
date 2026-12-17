@@ -1,12 +1,15 @@
 """Routes about claims: list, run the agent, read the audit trail."""
 from fastapi import APIRouter, Depends
 
-from claims_agent.api.access import can_see_claim, require_claim_access
+from claims_agent.api.access import require_claim_access
 from claims_agent.api.auth import current_account, get_state
 from claims_agent.api.converters import cited_clauses_out, evidence_record_out, proposal_out, retrieved_clauses_out
+from claims_agent.api.run_rules import require_open_claim
 from claims_agent.api.schemas import ClaimSummaryOut, ConversationEntryOut, EventOut, EvidenceRecordOut, MessageIn, RunResultOut, ToolCallOut, TraceSummaryOut
 from claims_agent.agent.claim_session import ask_about_claim, run_claim_agent
 from claims_agent.agent.conversation import conversation_entries
+from claims_agent.dashboard.claim_status import agent_may_run
+from claims_agent.dashboard.visible_claims import visible_claims
 from claims_agent.run_trace.evidence_recording import recording_evidence
 from claims_agent.run_trace.usage import RunKind
 from claims_agent.run_trace.usage_recording import recording_usage
@@ -16,10 +19,12 @@ router = APIRouter()
 
 @router.get("/claims", response_model=list[ClaimSummaryOut])
 def list_claims(account=Depends(current_account), state=Depends(get_state)):
-    """List the submitted claims this person may see."""
+    """List the submitted claims this person may see, each with where it stands now."""
+    visible = visible_claims(state.repository, state.approval_queue, state.payment_service.ledger, account.identity)
     return [ClaimSummaryOut(claim_id=c["claim_id"], incident_type=c["incident_type"], description=c["description"],
-                            repair_quote_amount=int(c["repair_quote_amount"]))
-            for c in state.repository.list_submitted_claims() if can_see_claim(state, account, c["claim_id"])]
+                            repair_quote_amount=int(c["repair_quote_amount"]), status=str(visible[c["claim_id"]].status),
+                            can_run=agent_may_run(visible[c["claim_id"]].status, visible[c["claim_id"]].waiting))
+            for c in state.repository.list_submitted_claims() if c["claim_id"] in visible]
 
 
 @router.post("/claims/{claim_id}/run-agent", response_model=RunResultOut)
@@ -39,10 +44,13 @@ def run_agent_on_claim(state, account, claim_id, extra_callbacks=()):
         extra_callbacks: LangChain callbacks added to the trace handlers for this run (sequence).
     Returns:
         ClaimRunResult: what the run produced.
+    Raises:
+        HTTPException: 409 when the claim is closed or waits for a person.
     """
     with state.claim_locks.lock_for(claim_id), recording_usage(state.usage_log, RunKind.CLAIM_RUN, account.identity.user_id,
                                                               claim_id) as usage, recording_evidence(
             state.evidence_log, state.policy, RunKind.CLAIM_RUN, account.identity.user_id, claim_id) as evidence:
+        require_open_claim(state, claim_id)  # inside the lock, so a second click cannot slip past the first run
         return run_claim_agent(state.model_factory(), state.repository, state.audit_log, state.approval_queue,
                                account.identity, claim_id, state.policy, state.clause_index,
                                [*state.trace_callbacks(), usage, *extra_callbacks], state.run_limits, state.checkpointer,

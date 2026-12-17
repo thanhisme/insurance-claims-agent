@@ -23,6 +23,8 @@ class ClaimSummaryOut(BaseModel):
     incident_type: str
     description: str
     repair_quote_amount: int
+    status: str
+    can_run: bool
 
 
 class ToolCallOut(BaseModel):

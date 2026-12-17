@@ -14,11 +14,13 @@ class VisibleClaim:
         overview: the claim's bookkeeping facts (ClaimOverview).
         status: where the claim stands now (ClaimStatus).
         decision: the latest decision made in this system (ReviewDecision or None).
+        waiting: a proposal waits for a person (bool).
     """
 
     overview: ClaimOverview
     status: ClaimStatus
     decision: object
+    waiting: bool
 
 
 def visible_claims(repository, approval_queue, payment_ledger, identity):
@@ -37,5 +39,5 @@ def visible_claims(repository, approval_queue, payment_ledger, identity):
     paid = {payment.claim_id for payment in payment_ledger.all_payments()}
     decisions = approval_queue.latest_decisions()
     return {c.claim_id: VisibleClaim(c, current_status(c, c.claim_id in waiting, c.claim_id in paid, decisions.get(c.claim_id)),
-                                     decisions.get(c.claim_id))
+                                     decisions.get(c.claim_id), c.claim_id in waiting)
             for c in overviews}
