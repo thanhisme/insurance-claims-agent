@@ -68,13 +68,17 @@ export function CopilotPanel({
 
   const suggestions = openClaimId ? [CLAIM_SUGGESTION, ...SUGGESTIONS] : SUGGESTIONS;
   return (
-    <section className="card">
+    <section className="card flex h-full flex-col lg:rounded-none lg:border-y-0 lg:border-r-0">
       <h2 className="card-title">Assistant</h2>
       <p className="mb-3 text-xs text-zinc-500">
         It only reads and filters; it cannot approve or pay.
         {openClaimId && <> Open claim: {openClaimId}.</>}
       </p>
-      <ul ref={history} className="mb-3 flex max-h-[50vh] flex-col gap-3 overflow-y-auto" aria-live="polite">
+      <ul
+        ref={history}
+        className="mb-3 flex max-h-[50vh] flex-col gap-3 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1"
+        aria-live="polite"
+      >
         {exchanges.map((item) => (
           <li key={item.id} className="text-sm">
             <p className="font-semibold">{item.question}</p>
