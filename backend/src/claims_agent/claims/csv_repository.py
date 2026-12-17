@@ -4,6 +4,7 @@ from datetime import date
 from pathlib import Path
 
 from claims_agent.claims.claim_overview import ClaimOverview, PastDecision
+from claims_agent.claims.customer_claims import CustomerClaim, CustomerClaims
 from claims_agent.claims.in_memory_fraud_flags import InMemoryFraudFlags
 from claims_agent.claims.customer_profile import CustomerProfile, PastClaim, RECENT_CLAIMS_SHOWN
 from claims_agent.claims.fraud_signals import FraudFacts, PAID_CLAIMS_WINDOW_DAYS
@@ -73,6 +74,17 @@ class CsvClaimRepository:
     def list_submitted_claims(self):
         """See ClaimRepository.list_submitted_claims."""
         return [self.get_claim(claim_id) for claim_id, row in sorted(self._claims.items()) if row["status"] == SUBMITTED_STATUS]
+
+    def get_customer_claims(self, customer_id):
+        """See ClaimRepository.get_customer_claims."""
+        customer = self._customers[customer_id]
+        policy_ids = {policy_id for policy_id, policy in self._policies.items() if policy["customer_id"] == customer_id}
+        paid = {p["claim_id"]: int(p["amount"]) for p in self._payments}
+        own = sorted((c for c in self._claims.values() if c["policy_id"] in policy_ids),
+                     key=lambda c: (c["incident_date"], c["claim_id"]), reverse=True)
+        return CustomerClaims(customer["full_name"], tuple(
+            CustomerClaim(c["claim_id"], c["incident_date"], c["reported_date"], c["incident_type"], paid.get(c["claim_id"]))
+            for c in own))
 
     def claim_overviews(self):
         """See ClaimRepository.claim_overviews."""

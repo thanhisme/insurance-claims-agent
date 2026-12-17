@@ -213,3 +213,21 @@ class CopilotReplyOut(BaseModel):
     tool_names: list[str]
     stop_reason: Optional[str]
     trace: Optional[TraceSummaryOut]
+
+
+class MyClaimOut(BaseModel):
+    """One claim as its customer sees it."""
+
+    claim_id: str
+    incident_date: str
+    reported_date: str
+    incident_type: str
+    status: str
+    paid_amount: Optional[int]
+
+
+class MyClaimsOut(BaseModel):
+    """A customer's own claims."""
+
+    full_name: str
+    claims: list[MyClaimOut]

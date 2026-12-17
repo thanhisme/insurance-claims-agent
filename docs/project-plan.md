@@ -105,6 +105,7 @@ D numbers are kept for reference. The numbers missing here (D05, D06, D09 to D13
 | D28 | The Q&A assistant only reads, summarizes and filters. No approve or pay | Less risk and work |
 | D29 | No handling deadline or automatic escalation. The dashboard only shows waiting time | Out of demo scope |
 | D31 | The customer form has: incident type, incident date, description, parts cost, labour cost, quote, garage, police report number, whether a third party is involved, licence expiry, whether alcohol was present, vehicle use purpose, and the related policy. Parts depreciation rounds half up | Taken from the existing sample data |
+| D38 | Customers do not submit, edit or add to claims: the demo works on the sample claims only. A customer signs in and sees, for their own claims, the status and the amount paid. Why a claim is still in review (waiting, fraud) is not shown. The form of D31 and journeys J1 and J6 are out of the demo (2026-12-17) | Keep the scope small |
 
 ---
 

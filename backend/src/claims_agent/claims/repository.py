@@ -69,6 +69,17 @@ class ClaimRepository(Protocol):
         """
 
 
+    def get_customer_claims(self, customer_id):
+        """Return one customer's claims, for that customer's own status page.
+
+        Args:
+            customer_id: for example "C01" (str).
+        Returns:
+            CustomerClaims: the name and the claims of every policy of this customer.
+        Raises:
+            KeyError: if the customer does not exist.
+        """
+
     def claim_overviews(self):
         """Return the bookkeeping facts of every claim, for the dashboard.
 
