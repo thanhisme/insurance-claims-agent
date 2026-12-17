@@ -4,6 +4,8 @@ Each `0N_*.py` file checks one thing for decisions D12, D13 and D32 to D36 (`doc
 Supabase, Langfuse, OpenRouter and the project owner's keys. No file reads `data/golden/` or calls Claude. Test inputs that
 represent customer text come from `data/experiment_samples.json`. **The 2026-12-15 results below were measured on the earlier non-English samples. The samples and the sample data are English now and the experiments have not been repeated, so the cached embeddings (`openrouter_embedding_cache.json`, `../vector_cache.json`) no longer match the text.**
 
+**This file is a record of 2026-12-15.** Since then Supabase sign-in was built and used on the real project, and the backend runs on AWS Lambda instead of Fargate (decisions D12 and D36 in `../README.md`).
+
 ## How to run
 
 1. Create a Python 3.12 environment: `uv venv --python 3.12 .venv-infra && uv pip install --python .venv-infra/bin/python -r docs/rnd/infra/requirements.txt`

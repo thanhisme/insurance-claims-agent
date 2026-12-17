@@ -62,6 +62,8 @@ Note on total loss: clause DK-6.3 waives only the per-claim limit, but here the 
 | Request information | Ask the customer to supplement information | none | Ask the customer to supplement |
 | Suspected fraud | Flag as fraud, no payment | manager | Flag fraud |
 
+In the demo a request for information is only recorded (nothing is sent to the customer), and a flagged claim has no further action on the screens.
+
 ## 6. Fraud signs
 
 | Code | Condition | How it is determined |
