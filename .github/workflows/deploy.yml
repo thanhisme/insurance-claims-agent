@@ -1,0 +1,84 @@
+# Tests main, then puts it on AWS Lambda and Vercel. A part is skipped until its repository variable is set.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"] # nothing that runs changes, so no runner minutes are spent
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, and a running one is never cut off half way
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  backend:
+    needs: tests
+    if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-24.04-arm # Lambda runs the image on arm64, so it is built on arm64
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # to prove to AWS which repository and branch this is
+    env:
+      AWS_REGION: ap-southeast-1
+      FUNCTION: claims-agent-api
+      REPOSITORY: claims-agent-backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: registry
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Name the image
+        run: echo "IMAGE=${{ steps.registry.outputs.registry }}/$REPOSITORY" >> "$GITHUB_ENV"
+      - name: Reuse the clause vectors of the running image
+        # Git does not keep them; without them each new server asks the provider for them again
+        run: |
+          if docker pull "$IMAGE:latest" && holder=$(docker create "$IMAGE:latest"); then
+            docker cp "$holder:/app/data/cache/clause_vectors.json" data/cache/ || echo "The running image has no clause vectors"
+          fi
+      - name: Build and push
+        # Without provenance, because Lambda refuses the extra manifest
+        run: |
+          docker build --platform linux/arm64 --provenance=false -f backend/Dockerfile -t "$IMAGE:latest" .
+          docker push "$IMAGE:latest"
+      - name: Point the function at the new image
+        # By digest, as Terraform does, so a later plan sees no difference
+        run: |
+          image_by_digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:latest")
+          aws lambda update-function-code --function-name "$FUNCTION" --image-uri "$image_by_digest" > /dev/null
+          aws lambda wait function-updated --function-name "$FUNCTION"
+      - name: Check that the new server answers
+        run: |
+          address=$(aws lambda get-function-url-config --function-name "$FUNCTION" --query FunctionUrl --output text)
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 --max-time 60 "${address}health"
+
+  web:
+    needs: backend # the page may use something only the new API has
+    if: vars.VERCEL_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build and publish on Vercel
+        working-directory: frontend
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }} # given to this step only
+        # A fixed version, so a new release of the tool never receives the token unreviewed
+        run: npx --yes vercel@69.4.0 deploy --prod --yes --token="$VERCEL_TOKEN"
