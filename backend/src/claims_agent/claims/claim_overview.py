@@ -13,6 +13,7 @@ class ClaimOverview:
         fraud_flag: flagged in the table or by the system (bool).
         assigned_to: adjuster id, None when unassigned (str or None).
         reported_date: the day the customer reported it (date).
+        table_paid_amount: VND paid before this system ran, None when the sample tables hold no payment (int or None).
     """
 
     claim_id: str
@@ -20,6 +21,7 @@ class ClaimOverview:
     fraud_flag: bool
     assigned_to: str
     reported_date: date
+    table_paid_amount: int = None
 
 
 @dataclass(frozen=True)

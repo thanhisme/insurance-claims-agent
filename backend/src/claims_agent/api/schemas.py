@@ -25,6 +25,7 @@ class ClaimSummaryOut(BaseModel):
     repair_quote_amount: int
     status: str
     can_run: bool
+    amount: Optional[int]
 
 
 class ToolCallOut(BaseModel):

@@ -61,13 +61,14 @@ def current_status(overview, waiting, paid, decision):
 CLOSED_STATUSES = frozenset({ClaimStatus.PAID, ClaimStatus.REJECTED, ClaimStatus.WITHDRAWN})
 
 
-def agent_may_run(status, waiting):
+def agent_may_run(overview, status, waiting):
     """Tell whether another agent run could still change the claim, so no model call is wasted.
 
     Args:
+        overview: the claim's bookkeeping facts (ClaimOverview).
         status: where the claim stands (ClaimStatus).
         waiting: a proposal waits for a person (bool); a flagged claim can wait while its status is fraud review.
     Returns:
-        bool: False when the claim is closed or waits for a person.
+        bool: False when the claim is closed or waits for a person, or left "submitted" before this system ran.
     """
-    return not waiting and status not in CLOSED_STATUSES
+    return overview.status == ClaimStatus.SUBMITTED and not waiting and status not in CLOSED_STATUSES

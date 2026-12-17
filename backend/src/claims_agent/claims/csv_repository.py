@@ -16,7 +16,6 @@ PAID_STATUS = "paid"  # only a paid claim counts toward F2
 REJECTED_STATUS = "rejected"
 FRAUD_REVIEW_STATUS = "fraud_review"
 WITHDRAWN_STATUS = "withdrawn"  # a withdrawn claim does not make a later one a duplicate
-SUBMITTED_STATUS = "submitted"  # claims in this status have not been handled yet
 HIDDEN_CLAIM_FIELDS = frozenset({"status", "fraud_flag", "assigned_adjuster_id"})  # internal state the agent does not need
 
 
@@ -71,10 +70,6 @@ class CsvClaimRepository:
         claim = self._claims[claim_id]
         return {key: value for key, value in claim.items() if key not in HIDDEN_CLAIM_FIELDS}
 
-    def list_submitted_claims(self):
-        """See ClaimRepository.list_submitted_claims."""
-        return [self.get_claim(claim_id) for claim_id, row in sorted(self._claims.items()) if row["status"] == SUBMITTED_STATUS]
-
     def get_customer_claims(self, customer_id):
         """See ClaimRepository.get_customer_claims."""
         customer = self._customers[customer_id]
@@ -89,8 +84,9 @@ class CsvClaimRepository:
     def claim_overviews(self):
         """See ClaimRepository.claim_overviews."""
         added = self._fraud_flags.flagged_ids()
+        paid = {p["claim_id"]: int(p["amount"]) for p in self._payments}
         return [ClaimOverview(claim_id, row["status"], row["fraud_flag"] == "1" or claim_id in added,
-                              row["assigned_adjuster_id"] or None, date.fromisoformat(row["reported_date"]))
+                              row["assigned_adjuster_id"] or None, date.fromisoformat(row["reported_date"]), paid.get(claim_id))
                 for claim_id, row in sorted(self._claims.items())]
 
     def past_decisions(self):

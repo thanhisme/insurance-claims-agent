@@ -239,6 +239,16 @@ def test_the_list_follows_a_claim_from_new_to_waiting_to_paid_and_stops_offering
     assert (listed(client)["status"], listed(client)["can_run"]) == ("paid", False)
 
 
+def test_the_list_holds_the_claims_closed_before_this_system_ran_and_offers_no_run_on_them(client):
+    claims = client.get("/claims", headers=as_account(MANAGER)).json()
+    by_status = {status: [c for c in claims if c["status"] == status] for status in {c["status"] for c in claims}}
+    counts = client.get("/dashboard", headers=as_account(MANAGER)).json()["status_counts"]
+    assert {status: len(found) for status, found in by_status.items()} == {status: n for status, n in counts.items() if n}
+    assert len(claims) == 120 and len(by_status["paid"]) == 21
+    assert all(c["amount"] > 0 and not c["can_run"] for c in by_status["paid"])
+    assert not any(c["can_run"] for status, found in by_status.items() if status != "submitted" for c in found)
+
+
 def test_a_run_that_cannot_change_anything_is_refused_before_the_model_is_called(client):
     client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
     client.app.state.claims.model_factory = lambda: pytest.fail("the model must not be called")

@@ -17,13 +17,6 @@ class ClaimRepository(Protocol):
             KeyError: if the claim does not exist.
         """
 
-    def list_submitted_claims(self):
-        """List the claims that still wait for handling.
-
-        Returns:
-            list[dict[str, str]]: the agent-visible details of each submitted claim, in id order.
-        """
-
     def get_payout_inputs(self, claim_id):
         """Return the facts the payout formula needs.
 
@@ -81,7 +74,7 @@ class ClaimRepository(Protocol):
         """
 
     def claim_overviews(self):
-        """Return the bookkeeping facts of every claim, for the dashboard.
+        """Return the bookkeeping facts of every claim, for the dashboard and the work queue.
 
         Returns:
             list[ClaimOverview]: one per claim, in id order.

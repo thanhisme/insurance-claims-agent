@@ -19,5 +19,5 @@ def require_open_claim(state, claim_id):
     waiting = state.approval_queue.pending_for(claim_id) is not None
     paid = state.payment_service.ledger.payment_for(claim_id) is not None
     now = current_status(overview, waiting, paid, state.approval_queue.decision_for(claim_id))
-    if not agent_may_run(now, waiting):
+    if not agent_may_run(overview, now, waiting):
         raise HTTPException(status.HTTP_409_CONFLICT, NOTHING_TO_RUN)

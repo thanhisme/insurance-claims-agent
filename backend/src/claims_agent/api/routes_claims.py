@@ -8,8 +8,7 @@ from claims_agent.api.run_rules import require_open_claim
 from claims_agent.api.schemas import ClaimSummaryOut, ConversationEntryOut, EventOut, EvidenceRecordOut, MessageIn, RunResultOut, ToolCallOut, TraceSummaryOut
 from claims_agent.agent.claim_session import ask_about_claim, run_claim_agent
 from claims_agent.agent.conversation import conversation_entries
-from claims_agent.dashboard.claim_status import agent_may_run
-from claims_agent.dashboard.visible_claims import visible_claims
+from claims_agent.dashboard.work_queue import work_queue
 from claims_agent.run_trace.evidence_recording import recording_evidence
 from claims_agent.run_trace.usage import RunKind
 from claims_agent.run_trace.usage_recording import recording_usage
@@ -19,12 +18,12 @@ router = APIRouter()
 
 @router.get("/claims", response_model=list[ClaimSummaryOut])
 def list_claims(account=Depends(current_account), state=Depends(get_state)):
-    """List the submitted claims this person may see, each with where it stands now."""
-    visible = visible_claims(state.repository, state.approval_queue, state.payment_service.ledger, account.identity)
-    return [ClaimSummaryOut(claim_id=c["claim_id"], incident_type=c["incident_type"], description=c["description"],
-                            repair_quote_amount=int(c["repair_quote_amount"]), status=str(visible[c["claim_id"]].status),
-                            can_run=agent_may_run(visible[c["claim_id"]].status, visible[c["claim_id"]].waiting))
-            for c in state.repository.list_submitted_claims() if c["claim_id"] in visible]
+    """List the claims this person may see, each with where it stands now."""
+    rows = work_queue(state.repository, state.approval_queue, state.payment_service.ledger, account.identity)
+    return [ClaimSummaryOut(claim_id=row.claim["claim_id"], incident_type=row.claim["incident_type"],
+                            description=row.claim["description"], repair_quote_amount=int(row.claim["repair_quote_amount"]),
+                            status=str(row.status), can_run=row.can_run, amount=row.amount)
+            for row in rows]
 
 
 @router.post("/claims/{claim_id}/run-agent", response_model=RunResultOut)
