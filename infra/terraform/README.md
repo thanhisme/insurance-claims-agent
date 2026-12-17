@@ -21,7 +21,7 @@ The state file stays on this machine and holds no secret: the function reads the
    docker build --platform linux/arm64 --provenance=false -f backend/Dockerfile -t "${REPO}:latest" . && docker push "${REPO}:latest"
    ```
 4. `terraform apply`, then put the `api_address` output in Vercel's `NEXT_PUBLIC_API_URL` and redeploy the page.
-5. A new version of the backend: repeat step 3 and `terraform apply`, and do it before deploying a page that needs it.
+5. A new version of the backend: run the workflow below, or repeat step 3 and `terraform apply`. The API goes first when the page needs something new from it.
 6. Remove everything with `terraform destroy` when the demo is over (the parameters of step 1 are deleted by hand).
 
 ## Deploy from GitHub
@@ -53,4 +53,4 @@ What to know:
 - The first request after a quiet period waits for a new copy to start.
 - Lambda may run several copies, and the per-claim locks live in one copy's memory: two people running the agent on the same claim at the same moment are not kept apart. A claim is still paid at most once, because the database refuses a second payment.
 - Each copy opens its own database connections, and the Supabase session pooler allows only a few.
-- The clause vectors are saved in the database by the first copy that finds them missing, which makes one embedding request.
+- The clause vectors are saved in the database by the first copy that finds them missing, which makes one embedding request; if that request fails, the copy does not start.
