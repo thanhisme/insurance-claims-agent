@@ -1,17 +1,9 @@
 import { STATUS_FILLS, STATUS_HELP, STATUS_ORDER, StatusIcon } from "@/components/statusStyles";
 import { STATUS_LABELS } from "@/lib/format";
+import { placeUnder } from "@/lib/placeUnder";
 import type { ClaimStatus } from "@/lib/types";
 
 const TIP_WIDTH = 224; // pixels, the same as the w-56 class of the tooltip
-const TIP_GAP = 8; // space kept to the button above and to the window edges
-
-/** Put a tooltip just under its button, moved inwards when it would leave the window. */
-function placeUnder(button: HTMLElement, tip: HTMLElement) {
-  const anchor = button.getBoundingClientRect();
-  const left = Math.min(Math.max(anchor.right - TIP_WIDTH, TIP_GAP), window.innerWidth - TIP_WIDTH - TIP_GAP);
-  tip.style.left = `${left}px`;
-  tip.style.top = `${anchor.bottom + TIP_GAP}px`;
-}
 
 /**
  * One coloured card per state with its number of claims; each card opens that state, its "i" shows a tooltip on click.
@@ -53,7 +45,7 @@ export function StatusCards({
             className="absolute right-1.5 top-1.5 flex size-4 cursor-pointer items-center justify-center rounded-full border border-current text-[10px] font-semibold leading-none opacity-70 hover:opacity-100"
             aria-label={`What "${STATUS_LABELS[status]}" means`}
             popoverTarget={`status-help-${status}`}
-            onClick={(event) => placeUnder(event.currentTarget, event.currentTarget.nextElementSibling as HTMLElement)}
+            onClick={(event) => placeUnder(event.currentTarget, event.currentTarget.nextElementSibling as HTMLElement, TIP_WIDTH)}
           >
             i
           </button>
