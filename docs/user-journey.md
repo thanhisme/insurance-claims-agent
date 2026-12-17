@@ -38,7 +38,7 @@ Describes how each user moves through the system, to understand the business req
 - **Steps:**
   1. A claim above 50 million or a total loss waits for the manager, in Needs approval.
   2. The manager picks Approve, Reject or Modify as in J3.
-  3. A suspected-fraud claim (2 or more signs) is grouped under Fraud check. Even the manager cannot pay it, and there is no action to remove the flag (D24). The demo offers no action on such a claim: it stays open.
+  3. A suspected-fraud claim (2 or more signs) is grouped under Fraud check. Even the manager cannot pay it, and there is no action to remove the flag (D24): the manager rejects it with a reason, or leaves it open.
 
 ### J5. Rejected claim
 - **Who:** the AI assistant proposes, a junior adjuster confirms before the customer is told.

@@ -36,7 +36,7 @@ Build from the repository root with `docker build -f backend/Dockerfile -t claim
 Endpoints:
 - Claims: `GET /claims` (every claim the caller may see, with status, amount, what was submitted and whether the agent may run), `GET /claims/{id}/last-run`, `GET /claims/{id}/events`, `GET /claims/{id}/evidence`.
 - Agent: `POST /claims/{id}/run-agent`, `POST /claims/{id}/run-agent/stream` (live events), `POST /claims/{id}/messages` (send `text`, up to 2000 characters) and `GET /claims/{id}/conversation`; the web page does not use the last two. Running the agent on a claim that is closed or waits for a person answers 409 without calling the model.
-- Review: `GET /proposals`, `POST /proposals/{id}/approve` (send `amount` to modify), `POST /proposals/{id}/reject`.
+- Review: `GET /proposals`, `POST /proposals/{id}/approve` (send `amount` to modify), `POST /proposals/{id}/reject`, and `POST /claims/{id}/reject-flagged` (manager only, for a claim under fraud check).
 - Screens: `GET /dashboard`, `POST /copilot/ask`.
 - People: `GET /me`, `GET /accounts` (`header` mode only), and for customers `GET /my/claims`. `GET /health` needs no sign-in.
 

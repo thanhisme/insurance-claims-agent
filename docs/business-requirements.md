@@ -143,7 +143,6 @@ Customers submitting or editing claims (demo, section 14), customers uploading p
 | The assistant finds similar past claims (FR1) | Not built. Past claims are used for the yearly limit, claim frequency, the customer's history and reviewer habits |
 | A person can talk with the assistant about one claim over several turns (FR4) | The system can, but the screens offer no place for it |
 | Reviewer habits grow with each decision (section 7) | Habits come from the past decisions of the sample data only |
-| Suspected fraud is handled by the manager (section 3) | The claim is flagged and can never be paid, but the screens offer no action on it |
 | The dashboard shows a quality score per version of the AI's instructions | Not shown |
 | The Q&A assistant holds a conversation | It answers each question on its own |
 | The first step appears within 2 seconds | Only while the system is awake; the first request after a quiet period takes several seconds |
