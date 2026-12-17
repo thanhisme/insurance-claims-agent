@@ -84,6 +84,7 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
             raise ToolException(TOO_BIG_FOR_ADJUSTER_MESSAGE)
         try:
             cited = clauses_for_proposal(policy, decision, primary_rule, result, clause_refs, basis.other_rules)
+            from_rules = clauses_for_proposal(policy, decision, primary_rule, result, (), basis.other_rules)
         except ValueError as error:
             raise ToolException(str(error)) from error
         payout = 0 if decision == ApprovalDecision.DENY else result.payout
@@ -99,7 +100,7 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
         request = ApprovalRequest(claim_id, str(decision), payout, str(required_approver(decision, payout)), primary_rule,
                                   cited, explanation, identity.user_id, clock())
         queue.submit(request)
-        _note_cited(evidence, cited)
+        _note_cited(evidence, cited, from_rules)
         audit_log.record(AuditEvent(claim_id, EventType.SUBMITTED_FOR_APPROVAL, identity.user_id, request.submitted_at,
                                     f"{request.decision} {request.payout}, approver {request.approver_role}: {primary_rule}"))
         if flags:
@@ -111,17 +112,18 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
                                         args_schema=SubmitForApprovalArguments, handle_tool_error=True)
 
 
-def _note_cited(evidence, clause_ids):
+def _note_cited(evidence, clause_ids, by_system=()):
     """Note a proposal's clauses when this run keeps evidence.
 
     Args:
         evidence: the run's collector (RunEvidence or None).
         clause_ids: the cited ids (iterable[str]).
+        by_system: those of them that code added from the rules it applied (iterable[str]).
     Returns:
         None
     """
     if evidence is not None:
-        evidence.add_cited(clause_ids)
+        evidence.add_cited(clause_ids, by_system)
 
 
 def _summary(request, status):

@@ -97,7 +97,7 @@ def build_auto_approve_claim_tool(repository, queue, audit_log, identity, policy
         queue.resolve(claim_id, ReviewDecision(claim_id, ReviewOutcome.APPROVED, SYSTEM_IDENTITY.user_id, SYSTEM_IDENTITY.role,
                                                result.payout, result.payout, f"automatic: {explanation}", now))
         if evidence is not None:
-            evidence.add_cited(cited)
+            evidence.add_cited(cited, by_system=cited)
         audit_log.record(AuditEvent(claim_id, EventType.AUTO_APPROVED, SYSTEM_IDENTITY.user_id, now,
                                     f"approved {result.payout} by {AUTO_APPROVE_RULE}, requested by {identity.user_id}"))
         payment = pay_approved(claim_id)

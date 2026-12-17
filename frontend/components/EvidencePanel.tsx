@@ -1,9 +1,9 @@
-import type { CitedClause, EvidenceRecord, RetrievedClause } from "@/lib/types";
+import type { CitedClause, EvidenceRecord, PolicyClause, RetrievedClause } from "@/lib/types";
 
 const KIND_LABELS: Record<string, string> = { claim_run: "Agent run", chat: "Message to the agent" };
 
 /** One clause; its wording opens on demand. */
-function Clause({ clause, note }: { clause: CitedClause; note?: string }) {
+function Clause({ clause, note }: { clause: PolicyClause; note?: string }) {
   return (
     <details>
       <summary className="cursor-pointer text-sm">
@@ -30,6 +30,12 @@ function Searches({ clauses }: { clauses: RetrievedClause[] }) {
   ));
 }
 
+/** Where a cited clause came from, when the agent's searches below do not show it. */
+function citedNote(clause: CitedClause, lookedUp: Set<string>) {
+  if (clause.by_system) return "added by system rules";
+  return lookedUp.has(clause.clause_id) ? undefined : "not from a search";
+}
+
 /** What one run cited and retrieved. */
 function Run({ record }: { record: EvidenceRecord }) {
   const lookedUp = new Set(record.retrieved_clauses.map((clause) => clause.clause_id));
@@ -40,7 +46,7 @@ function Run({ record }: { record: EvidenceRecord }) {
           <h3 className="mt-2 text-xs font-semibold text-zinc-500">Decision rests on</h3>
           <p className="text-xs text-zinc-500">The system adds the clauses of the rules it applied.</p>
           {record.cited_clauses.map((clause) => (
-            <Clause key={clause.clause_id} clause={clause} note={lookedUp.has(clause.clause_id) ? undefined : "not from a search"} />
+            <Clause key={clause.clause_id} clause={clause} note={citedNote(clause, lookedUp)} />
           ))}
         </>
       )}

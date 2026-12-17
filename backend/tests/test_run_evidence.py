@@ -56,11 +56,18 @@ def test_a_proposal_cites_its_clauses_even_without_a_search(client):  # noqa: F8
     assert all(c["text"] for c in body["cited_clauses"])
 
 
+def test_the_clauses_of_the_rules_are_told_apart_from_the_models_own(client):  # noqa: F811
+    prepare(client, agent_replies())  # this model adds DK-1.1, which no rule of the claim rests on
+    cited = {c["clause_id"]: c["by_system"] for c in run(client)["cited_clauses"]}
+    assert cited.pop("DK-1.1") is False and cited and all(cited.values())
+
+
 def test_an_automatic_approval_cites_its_clauses(client):  # noqa: F811
     prepare(client, [tool_call_reply(ToolName.AUTO_APPROVE_CLAIM, {"claim_id": SMALL_CLEAN_CLAIM, "explanation": "Clean."}),
                      AIMessage(content="Approved and paid.")])
     body = run(client, SMALL_CLEAN_CLAIM, "A03")
     assert "DK-6.1" in [c["clause_id"] for c in body["cited_clauses"]]
+    assert all(c["by_system"] for c in body["cited_clauses"])
 
 
 def test_each_run_carries_only_its_own_evidence(client):  # noqa: F811
