@@ -88,15 +88,21 @@ class TraceSummaryOut(BaseModel):
     cost_usd: Optional[float] = None  # None when the model has no known price
 
 
-class CitedClauseOut(BaseModel):
-    """A policy clause a proposal or an automatic approval rests on."""
+class ClauseOut(BaseModel):
+    """A policy clause with its wording."""
 
     clause_id: str
     title: str
     text: str
 
 
-class RetrievedClauseOut(CitedClauseOut):
+class CitedClauseOut(ClauseOut):
+    """A policy clause a proposal or an automatic approval rests on."""
+
+    by_system: bool = False  # code added it from the rules it applied
+
+
+class RetrievedClauseOut(ClauseOut):
     """A policy clause a search gave back, with what was searched for and how close it was."""
 
     query: str

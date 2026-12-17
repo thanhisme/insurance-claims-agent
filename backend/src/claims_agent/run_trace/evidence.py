@@ -11,11 +11,13 @@ class CitedClause:
         clause_id: for example "DK-6.1" (str).
         title: the clause's title (str).
         text: the clause text as it was at the time of the run (str).
+        by_system: True when code put the clause there because of the rules it applied, not the model (bool).
     """
 
     clause_id: str
     title: str
     text: str
+    by_system: bool = False
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,7 @@ class RunEvidence:
     def __init__(self):
         self._retrieved = []
         self._cited = []
+        self._by_system = set()
 
     def add_retrieved(self, query, matches):
         """Note what a search found.
@@ -55,15 +58,17 @@ class RunEvidence:
         """
         self._retrieved.extend(RetrievedClause(m.clause.clause_id, m.clause.title, m.clause.content, query, m.score) for m in matches)
 
-    def add_cited(self, clause_ids):
+    def add_cited(self, clause_ids, by_system=()):
         """Note the clauses a proposal or an automatic approval rests on.
 
         Args:
             clause_ids: ids of clauses that exist (iterable[str]).
+            by_system: those of them that code added from the rules it applied (iterable[str]).
         Returns:
             None
         """
         self._cited.extend(clause_ids)
+        self._by_system.update(by_system)
 
     @property
     def retrieved(self):
@@ -74,6 +79,11 @@ class RunEvidence:
     def cited_ids(self):
         """The cited clause ids without repeats, in the order first cited (tuple[str])."""
         return tuple(dict.fromkeys(self._cited))
+
+    @property
+    def system_ids(self):
+        """The cited clause ids that code added from the rules it applied (frozenset[str])."""
+        return frozenset(self._by_system)
 
 
 def cited_clauses(policy, evidence):
@@ -86,7 +96,7 @@ def cited_clauses(policy, evidence):
         tuple[CitedClause]: one per cited clause.
     """
     clauses = [policy.get(clause_id) for clause_id in evidence.cited_ids]
-    return tuple(CitedClause(c.clause_id, c.title, c.content) for c in clauses)
+    return tuple(CitedClause(c.clause_id, c.title, c.content, c.clause_id in evidence.system_ids) for c in clauses)
 
 
 @dataclass(frozen=True)

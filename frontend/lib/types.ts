@@ -41,9 +41,12 @@ export type ClaimSummary = {
   details: ClaimDetails;
 };
 
-export type CitedClause = { clause_id: string; title: string; text: string };
+export type PolicyClause = { clause_id: string; title: string; text: string };
 
-export type RetrievedClause = CitedClause & { query: string; score: number };
+/** `by_system`: code added it because of the rules it applied, not the model. */
+export type CitedClause = PolicyClause & { by_system: boolean };
+
+export type RetrievedClause = PolicyClause & { query: string; score: number };
 
 export type EvidenceRecord = {
   occurred_at: string;
