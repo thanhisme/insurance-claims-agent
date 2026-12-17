@@ -5,6 +5,8 @@ Describes how each user moves through the system, to understand the business req
 ## 1. The journeys
 
 ### J1. Customer submits a claim
+**Not built in the demo (D38):** claims come from the sample data; a customer only views status.
+
 - **Who:** the customer. Submits only, does not talk to the AI assistant directly.
 - **Steps:**
   1. The customer fills in the form: fixed fields (incident type, date, police report number, licence expiry, whether alcohol was present, vehicle use purpose, ...) and one free-text description box. The field list is convention D31. No file upload.
@@ -43,6 +45,8 @@ Describes how each user moves through the system, to understand the business req
 - **Steps:** the assistant proposes a rejection with the reason and the related clauses. The person presses **Reject** to confirm the rejection, or **Modify** to change their mind and enter an amount (D19). Only then is the customer told.
 
 ### J6. Missing information
+**Customer part not built in the demo (D38):** nothing can be added by the customer.
+
 - **Who:** the AI assistant, then the customer.
 - **Steps:** the assistant states exactly which information is missing (for example the police report number). The customer supplements it and the claim is processed again.
 

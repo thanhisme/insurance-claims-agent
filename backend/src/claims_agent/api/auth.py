@@ -4,8 +4,10 @@ from fastapi import Depends, Header, HTTPException, Request, status
 from claims_agent.api.supabase_tokens import InvalidToken, SigningKeysUnavailable
 
 ACCOUNT_HEADER = "X-Account-Id"
+CUSTOMER_HEADER = "X-Customer-Id"
 TOKEN_HEADER = "Authorization"
 TOKEN_PREFIX = "Bearer "
+NOT_A_CUSTOMER = "This sign-in is not linked to a customer"
 
 
 def get_state(request: Request):
@@ -38,27 +40,51 @@ def current_account(authorization: str = Header(default="", alias=TOKEN_HEADER),
         if account is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unknown or missing account")
         return account
-    account = state.accounts.get(_verified_account_id(authorization, state.token_verifier))
+    account = state.accounts.get(_verified_id(authorization, state.token_verifier.account_id))
     if account is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This sign-in is not linked to an active account")
     return account
 
 
-def _verified_account_id(authorization, verifier):
-    """Read the account id from the Authorization header.
+def current_customer_id(authorization: str = Header(default="", alias=TOKEN_HEADER),
+                        x_customer_id: str = Header(default="", alias=CUSTOMER_HEADER), state=Depends(get_state)):
+    """Find the customer that is calling; a request can never name another customer once people sign in.
+
+    Args:
+        authorization: "Bearer <access token>", used when the app verifies tokens.
+        x_customer_id: a customer id such as "C01", used only when the app has no token verifier.
+        state: the shared state.
+    Returns:
+        str: the customer id; the caller must still check that the customer exists.
+    Raises:
+        HTTPException: 401 when the caller cannot be identified, 403 when the sign-in is not a customer's,
+            503 when tokens cannot be checked right now.
+    """
+    if state.token_verifier is None:
+        if not x_customer_id:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unknown or missing customer")
+        return x_customer_id
+    customer_id = _verified_id(authorization, state.token_verifier.customer_id)
+    if not customer_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, NOT_A_CUSTOMER)
+    return customer_id
+
+
+def _verified_id(authorization, read_id):
+    """Read an id from the access token in the Authorization header.
 
     Args:
         authorization: the header value (str).
-        verifier: checks the token (SupabaseTokenVerifier).
+        read_id: verifies a token and returns the id in it (SupabaseTokenVerifier.account_id or .customer_id).
     Returns:
-        str: the account id, "" when the token names none.
+        str: the id, "" when the token names none.
     Raises:
         HTTPException: 401 for a missing or untrusted token, 503 when the signing keys cannot be downloaded.
     """
     if not authorization.startswith(TOKEN_PREFIX):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in first")
     try:
-        return verifier.account_id(authorization.removeprefix(TOKEN_PREFIX))
+        return read_id(authorization.removeprefix(TOKEN_PREFIX))
     except InvalidToken:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Your sign-in is not valid or has expired") from None
     except SigningKeysUnavailable:
