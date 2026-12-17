@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { CustomerPage } from "@/components/CustomerPage";
 import { SignInForm } from "@/components/SignInForm";
+import { UserMenu } from "@/components/UserMenu";
 import { Workspace } from "@/components/Workspace";
 import * as api from "@/lib/api";
 import { describeError } from "@/lib/errors";
@@ -65,16 +66,7 @@ export function SignedInApp({ client }: { client: SupabaseClient }) {
     <Workspace
       key={accountId}
       accountId={accountId}
-      identity={
-        <div className="flex items-center gap-3 text-sm">
-          <span>
-            {name} ({role})
-          </span>
-          <button className="btn" onClick={signOut}>
-            Sign out
-          </button>
-        </div>
-      }
+      identity={<UserMenu label={`${name} (${role})`} onSignOut={signOut} />}
     />
   );
 }

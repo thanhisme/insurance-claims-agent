@@ -45,12 +45,30 @@ def current_status(overview, waiting, paid, decision):
         return ClaimStatus(overview.status)
     if paid:
         return ClaimStatus.PAID
+    # A person's "no" closes the claim, flagged or not, unless a newer proposal waits
+    if not waiting and decision is not None and is_denial(decision):
+        return ClaimStatus.REJECTED
     if overview.fraud_flag:
         return ClaimStatus.FRAUD_REVIEW
     if waiting:
         return ClaimStatus.WAITING_APPROVAL
     if decision is None:
         return ClaimStatus.SUBMITTED
-    if is_denial(decision):
-        return ClaimStatus.REJECTED
     return ClaimStatus.APPROVED_UNPAID if decision.outcome == ReviewOutcome.APPROVED else ClaimStatus.SUBMITTED
+
+
+# Nothing is left for the agent to do on these
+CLOSED_STATUSES = frozenset({ClaimStatus.PAID, ClaimStatus.REJECTED, ClaimStatus.WITHDRAWN})
+
+
+def agent_may_run(overview, status, waiting):
+    """Tell whether another agent run could still change the claim, so no model call is wasted.
+
+    Args:
+        overview: the claim's bookkeeping facts (ClaimOverview).
+        status: where the claim stands (ClaimStatus).
+        waiting: a proposal waits for a person (bool); a flagged claim can wait while its status is fraud review.
+    Returns:
+        bool: False when the claim is closed or waits for a person, or left "submitted" before this system ran.
+    """
+    return overview.status == ClaimStatus.SUBMITTED and not waiting and status not in CLOSED_STATUSES

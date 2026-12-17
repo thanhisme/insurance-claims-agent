@@ -5,6 +5,7 @@ from fastapi.responses import StreamingResponse
 from claims_agent.api.access import require_claim_access
 from claims_agent.api.auth import current_account, get_state
 from claims_agent.api.routes_claims import run_agent_on_claim, run_result_out
+from claims_agent.api.run_rules import require_open_claim
 from claims_agent.streaming.event_callback import RunEventCallback
 from claims_agent.streaming.event_stream import stream_events
 from claims_agent.streaming.run_events import RunEvent, RunEventType
@@ -19,9 +20,10 @@ router = APIRouter()
 def stream_agent_run(claim_id: str, account=Depends(current_account), state=Depends(get_state)):
     """Let the agent handle the claim and send what it does as server-sent events.
 
-    A refusal (401, 403, 404) is an ordinary error answer, sent before any event.
+    A refusal (401, 403, 404, 409) is an ordinary error answer, sent before any event.
     """
     require_claim_access(state, account, claim_id)
+    require_open_claim(state, claim_id)
 
     def work(emit):
         """Run the agent, then send the answer, the waiting proposal and the whole result."""

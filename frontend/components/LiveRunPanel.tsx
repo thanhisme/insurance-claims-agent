@@ -33,11 +33,10 @@ function Step({ step }: { step: RunEvent }) {
 }
 
 /** What the agent is doing right now, step by step. Stays on screen when a run fails. */
-export function LiveRunPanel({ claimId, steps, running }: { claimId: string; steps: RunEvent[]; running: boolean }) {
+export function LiveRunPanel({ steps, running }: { steps: RunEvent[]; running: boolean }) {
   const current = steps.findLast((step) => step.type === "thinking");
   return (
-    <section className="card">
-      <h2 className="card-title">Agent run on {claimId}</h2>
+    <div>
       <ol className="flex flex-col gap-1">
         {steps
           .filter((step) => step.type !== "thinking")
@@ -50,6 +49,6 @@ export function LiveRunPanel({ claimId, steps, running }: { claimId: string; ste
       <p role="status" className="mt-2 text-sm text-zinc-500">
         {running ? <span className="animate-pulse">{current?.data.text ?? "Connecting"}…</span> : "The run stopped here."}
       </p>
-    </section>
+    </div>
   );
 }

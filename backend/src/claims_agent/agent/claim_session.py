@@ -12,6 +12,19 @@ from claims_agent.tools.guarded_tools import build_guarded_tools
 
 
 @dataclass(frozen=True)
+class TokenUse:
+    """What one model call used.
+
+    Args:
+        input_tokens: tokens sent to the model (int >= 0).
+        output_tokens: tokens the model produced (int >= 0).
+    """
+
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True)
 class ToolCallRecord:
     """A tool call the agent made, for showing what it did.
 
@@ -19,11 +32,14 @@ class ToolCallRecord:
         name: the tool's name (str).
         arguments: what the model passed (dict).
         output: what the tool gave back, possibly a BLOCKED text (str).
+        tokens: what the model call that asked for this tool used (TokenUse); None when the provider did not say, and
+            on the second and later tools of one model call, so that adding the steps up gives the run.
     """
 
     name: str
     arguments: dict
     output: str
+    tokens: TokenUse = None
 
 
 @dataclass(frozen=True)
@@ -36,6 +52,7 @@ class ClaimRunResult:
         stop_reason: the cap that ended the run (StopReason), None when the agent finished by itself.
         trace: the steps, time, tokens and cost of the run (RunTrace), None when not recorded.
         evidence: the policy clauses this run retrieved and cited (RunEvidence).
+        answer_tokens: what the model call that wrote the answer used (TokenUse or None).
     """
 
     answer: str
@@ -43,6 +60,7 @@ class ClaimRunResult:
     stop_reason: object = None
     trace: object = None
     evidence: RunEvidence = field(default_factory=RunEvidence)
+    answer_tokens: TokenUse = None
 
 
 def run_claim_agent(model, repository, audit_log, approval_queue, identity, claim_id, policy, clause_index=None, callbacks=(),
@@ -110,17 +128,37 @@ def ask_about_claim(model, repository, audit_log, approval_queue, identity, clai
     thread_id = thread_id_for_claim(claim_id) if checkpointer is not None else None
     recorder = RunRecorder()
     reply = ask_agent(agent, question, [*callbacks, recorder], thread_id)
-    return ClaimRunResult(reply["answer"], _tool_call_records(reply["run_messages"]), reply["stop_reason"], recorder.trace(), evidence)
+    run = reply["run_messages"]
+    return ClaimRunResult(reply["answer"], tool_call_records(run), reply["stop_reason"], recorder.trace(), evidence,
+                          answer_tokens(run))
 
 
-def _tool_call_records(messages):
-    """Pair each tool call with its result.
+def tool_call_records(messages):
+    """Pair each tool call with its result and with what its model call used.
 
     Args:
-        messages: the whole conversation (list[BaseMessage]).
+        messages: the messages of a run (list[BaseMessage]).
     Returns:
         list[ToolCallRecord]: one per tool call, in order.
     """
     outputs = {m.tool_call_id: str(m.content) for m in messages if isinstance(m, ToolMessage)}
-    return [ToolCallRecord(call["name"], call["args"], outputs.get(call["id"], ""))
-            for m in messages if isinstance(m, AIMessage) for call in m.tool_calls]
+    return [ToolCallRecord(call["name"], call["args"], outputs.get(call["id"], ""), _token_use(m) if position == 0 else None)
+            for m in messages if isinstance(m, AIMessage) for position, call in enumerate(m.tool_calls)]
+
+
+def answer_tokens(messages):
+    """Say what writing the answer used.
+
+    Args:
+        messages: the messages of a run (list[BaseMessage]).
+    Returns:
+        TokenUse or None: of the last message when it is the model's words; None when the run ended on a tool.
+    """
+    last = messages[-1] if messages else None
+    return _token_use(last) if isinstance(last, AIMessage) and not last.tool_calls else None
+
+
+def _token_use(message):
+    """The token counts the provider put on a model message (TokenUse or None)."""
+    usage = message.usage_metadata
+    return TokenUse(usage["input_tokens"], usage["output_tokens"]) if usage else None

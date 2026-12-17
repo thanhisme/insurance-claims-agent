@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { AccountPicker } from "@/components/AccountPicker";
+import { UserMenu } from "@/components/UserMenu";
 import { Workspace } from "@/components/Workspace";
 import * as api from "@/lib/api";
 import { describeError } from "@/lib/errors";
@@ -34,7 +35,12 @@ export function PickerApp() {
       key={accountId}
       accountId={accountId}
       startupError={problem}
-      identity={<AccountPicker accounts={accounts} value={accountId} onChange={choose} />}
+      identity={
+        <div className="flex items-center gap-3">
+          <AccountPicker accounts={accounts} value={accountId} onChange={choose} />
+          <UserMenu label="Settings" />
+        </div>
+      }
     />
   );
 }

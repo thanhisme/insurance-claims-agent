@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* The theme is chosen in the app (lib/themeScript.ts), so `dark:` follows the attribute instead of the system. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Native controls and scrollbars follow too. */
+:root {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 /* Reusable pieces that many components share. */
 @layer components {
   .card {

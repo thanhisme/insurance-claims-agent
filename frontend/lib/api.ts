@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { Account, AuditEvent, ClaimSummary, CopilotReply, Dashboard, Decision, EvidenceRecord, MyClaims, Proposal, View } from "./types";
+import type { Account, AuditEvent, ClaimSummary, CopilotReply, Dashboard, Decision, EvidenceRecord, MyClaims, Proposal, RunResult, View } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const ACCOUNT_HEADER = "X-Account-Id";
@@ -80,6 +80,7 @@ export const listClaims = (account: string) => call<ClaimSummary[]>("/claims", a
 export const getDashboard = (account: string) => call<Dashboard>("/dashboard", account);
 export const listProposals = (account: string) => call<Proposal[]>("/proposals", account);
 export const listEvents = (account: string, claimId: string) => call<AuditEvent[]>(`/claims/${claimId}/events`, account);
+export const getLastRun = (account: string, claimId: string) => call<RunResult | null>(`/claims/${claimId}/last-run`, account);
 export const listEvidence = (account: string, claimId: string) =>
   call<EvidenceRecord[]>(`/claims/${claimId}/evidence`, account);
 export const approve = (account: string, claimId: string, amount?: number) =>

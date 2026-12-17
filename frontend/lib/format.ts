@@ -33,12 +33,12 @@ export function formatDuration(seconds: number): string {
 
 /** How each claim status is written on screen. */
 export const STATUS_LABELS: Record<ClaimStatus, string> = {
-  submitted: "Submitted",
-  waiting_approval: "Waiting for approval",
-  approved_unpaid: "Approved, not paid",
+  submitted: "New",
+  waiting_approval: "Needs approval",
+  approved_unpaid: "Awaiting payment",
   paid: "Paid",
   rejected: "Rejected",
-  fraud_review: "Fraud review",
+  fraud_review: "Fraud check",
   withdrawn: "Withdrawn",
 };
 

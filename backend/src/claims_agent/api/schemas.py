@@ -16,6 +16,22 @@ class AccountOut(BaseModel):
     role: str
 
 
+class ClaimDetailsOut(BaseModel):
+    """What was submitted with a claim, shown when a person opens it."""
+
+    policy_id: str
+    incident_date: str
+    reported_date: str
+    repair_parts_amount: int
+    repair_labor_amount: int
+    repair_garage: str
+    police_report_number: str
+    third_party_involved: bool
+    driver_license_valid_until: str
+    driver_alcohol_involved: bool
+    vehicle_used_for: str
+
+
 class ClaimSummaryOut(BaseModel):
     """A claim as shown in a list."""
 
@@ -23,6 +39,17 @@ class ClaimSummaryOut(BaseModel):
     incident_type: str
     description: str
     repair_quote_amount: int
+    status: str
+    can_run: bool
+    amount: Optional[int]
+    details: ClaimDetailsOut
+
+
+class TokenUseOut(BaseModel):
+    """What one model call used."""
+
+    input_tokens: int
+    output_tokens: int
 
 
 class ToolCallOut(BaseModel):
@@ -31,6 +58,7 @@ class ToolCallOut(BaseModel):
     name: str
     arguments: dict
     output: str
+    tokens: Optional[TokenUseOut] = None  # of the model call that asked for it
 
 
 class ProposalOut(BaseModel):
@@ -55,7 +83,7 @@ class TraceSummaryOut(BaseModel):
     blocked_calls: int
     input_tokens: int
     output_tokens: int
-    seconds: float
+    seconds: Optional[float]  # None for a run read back later, its time is not stored
     cost_usd: Optional[float] = None  # None when the model has no known price
 
 
@@ -94,6 +122,7 @@ class RunResultOut(BaseModel):
     trace: Optional[TraceSummaryOut] = None
     retrieved_clauses: list[RetrievedClauseOut] = []  # noted by code from the searches of this run, not from the answer
     cited_clauses: list[CitedClauseOut] = []
+    answer_tokens: Optional[TokenUseOut] = None
 
 
 class MessageIn(BaseModel):
