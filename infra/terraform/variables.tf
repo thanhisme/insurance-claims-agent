@@ -1,5 +1,5 @@
 variable "name" {
-  description = "Name used for the service and as a prefix of everything else."
+  description = "Name used for the function and as a prefix of everything else."
   type        = string
   default     = "claims-agent"
 }
@@ -16,27 +16,16 @@ variable "image_tag" {
   default     = "latest"
 }
 
-variable "cpu_architecture" {
-  description = "ARM64 or X86_64; must match the machine that builds the image (ARM64 for Apple silicon)."
-  type        = string
-  default     = "ARM64"
-
-  validation {
-    condition     = contains(["ARM64", "X86_64"], var.cpu_architecture)
-    error_message = "cpu_architecture must be ARM64 or X86_64."
-  }
-}
-
-variable "cpu" {
-  description = "CPU units of the task (1024 is one vCPU)."
-  type        = number
-  default     = 512
-}
-
 variable "memory" {
-  description = "Memory of the task in MiB; the server used about 125 MiB when idle."
+  description = "Memory of the function in MB. Lambda gives CPU in proportion, so more memory also starts faster; 1769 MB is one vCPU."
   type        = number
-  default     = 1024
+  default     = 2048
+}
+
+variable "timeout_seconds" {
+  description = "Longest a request may take; an agent run is capped at 90 seconds by the server itself."
+  type        = number
+  default     = 300
 }
 
 variable "supabase_url" {
@@ -72,7 +61,7 @@ variable "llm_model" {
 }
 
 variable "secret_names" {
-  description = "Environment variables whose values are kept in Parameter Store under /<name>/. Terraform only points at them, so no value enters its state. Every name listed must exist there before the service starts."
+  description = "Environment variables whose values are kept in Parameter Store under /<name>/. Terraform only points at them, so no value enters its state. Every name listed must exist there before the function starts."
   type        = set(string)
   default     = ["SUPABASE_DB_URL", "GEMINI_API_KEY", "OPENROUTER_API_KEY"]
 }

@@ -98,8 +98,11 @@ class ClauseIndex:
                 pass  # a damaged cache is just made again
         vectors = self._embedder.embed([self._clause_text(c) for c in self._clauses])
         if self._cache_path:
-            self._cache_path.parent.mkdir(parents=True, exist_ok=True)
-            self._cache_path.write_text(json.dumps({"fingerprint": fingerprint, "vectors": vectors}), encoding="utf-8")
+            try:
+                self._cache_path.parent.mkdir(parents=True, exist_ok=True)
+                self._cache_path.write_text(json.dumps({"fingerprint": fingerprint, "vectors": vectors}), encoding="utf-8")
+            except OSError:
+                pass  # a read-only disk only means the vectors are made again next start
         return vectors
 
 

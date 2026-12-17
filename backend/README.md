@@ -31,11 +31,12 @@ Then open http://localhost:8000/docs. Every call except `/health` needs a sign-i
 
 ## Container image
 
-Build from the repository root with `docker build -f backend/Dockerfile -t claims-backend .`. `.dockerignore` lets in only the code, the lock file, `data/csv` and the guardrail keywords, so no `.env` file or evaluation answer ends up in the image. The server listens on port 8000, runs as an ordinary user and as one process (the per-claim locks live in memory). Settings and keys are given as environment variables when the container starts; `GET /health` is the health check.
+Build from the repository root with `docker build -f backend/Dockerfile -t claims-backend .`. `.dockerignore` lets in only the code, the lock file, `data/csv` and the guardrail keywords, so no `.env` file or evaluation answer ends up in the image; the only cached file taken is `data/cache/clause_vectors.json`, when it exists. The image also holds the Lambda Web Adapter, which does nothing outside AWS Lambda (`../infra/terraform/`). The server listens on port 8000, runs as an ordinary user and as one process (the per-claim locks live in memory). Settings are given as environment variables when the container starts; keys too, or `CLAIMS_SECRET_PARAMETERS` lists AWS Parameter Store names that are read at start. `GET /health` is the health check.
 
 Endpoints: `GET /claims`, `POST /claims/{id}/run-agent`, `POST /claims/{id}/messages` (send `text`, up to 2000 characters), `GET /claims/{id}/conversation`, `GET /claims/{id}/events`, `GET /claims/{id}/evidence`, `GET /proposals`, `POST /proposals/{id}/approve` (send `amount` to modify), `POST /proposals/{id}/reject`, and for customers `GET /my/claims`.
 
 Layout (`src/claims_agent/`):
+- `secret_parameters.py`: reads keys from AWS Parameter Store into the environment at start.
 - `config.py`: model settings from the environment, with the variable names and defaults as named constants.
 - `roles.py`, `tool_names.py`, `decisions.py`: enums for roles, tool names, decisions and approver roles, so no code compares against a bare string.
 - `identity.py`: who is calling.

@@ -3,7 +3,7 @@ output "image_repository" {
   value       = aws_ecr_repository.backend.repository_url
 }
 
-output "api_addresses" {
+output "api_address" {
   description = "The https address of the API; put it in NEXT_PUBLIC_API_URL on Vercel."
-  value       = aws_ecs_express_gateway_service.backend.ingress_paths[*].endpoint
+  value       = trimsuffix(aws_lambda_function_url.backend.function_url, "/")
 }
