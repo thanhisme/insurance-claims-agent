@@ -19,7 +19,7 @@ Settings are in `.env.example`; copy it to `.env.local`. They are read when the 
 ## What a person sees
 
 - **Sign-in:** email and password. There is no sign-up: an administrator creates the accounts.
-- **Work queue:** a coloured card per status, each with a count and an explanation, over the table of claims in that status. An open claim has four tabs: Claim (what was submitted, and the Approve / Modify / Reject form when a proposal waits for this person, or for a manager the Reject form on a claim under fraud check), Agent run (each step with its tool input and output, tokens, cost and time, kept after a reload), Clauses and History. "Run agent" is offered only where a run can change something.
+- **Work queue:** a coloured card per status, each with a count and an explanation, over the table of claims in that status. An open claim has four tabs: Claim (what was submitted, and the Approve / Modify / Reject form when a proposal waits for this person, or for a manager the Reject form on a claim under fraud check), Agent run (each step with its tool input and output, tokens, cost and time, kept after a reload), Clauses and History. Clauses lists what each run cited and what its searches found; a cited clause reads "added by system rules" when the system added it, and "not from a search" when the agent cited it without finding it in that run. "Run agent" is offered only where a run can change something.
 - **Reports:** the status cards, the decision figures, the approval queue and the AI use per day.
 - **Assistant** (chat-bubble button): asks about the queue, summarizes the open claim or filters claims; a filtered list shows on Reports. It only reads, and it answers each question on its own.
 - **Guide** (`/guide`, no sign-in needed): what the app is, a short tour, the sample accounts, the statuses and who can approve what.
@@ -43,6 +43,6 @@ Checks: `npm run lint`, `npx tsc --noEmit`, `npm run build`.
 
 1. In the Vercel project set `NEXT_PUBLIC_API_URL` (the https address of the API, see `../infra/terraform/README.md`), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 2. If the API changed, deploy it first: the page may rely on what the new version returns.
-3. The deploy workflow, started by hand, publishes the page after the API, once GitHub is set up (see "Automatic deploy from GitHub" in `../infra/terraform/README.md`). By hand: `npx vercel deploy --prod` from a copy of this folder that is linked to the project.
+3. The deploy workflow, started by hand, publishes the page after the API, once GitHub is set up (see "Deploy from GitHub" in `../infra/terraform/README.md`). By hand: `npx vercel deploy --prod` from a copy of this folder that is linked to the project.
 
 The API accepts browser calls only from the address given to it as `web_origin`, so preview addresses cannot call it.

@@ -8,18 +8,18 @@ A demo AI agent for motor-vehicle insurance claims: it reads a claim, checks it 
 ## How it is put together
 
 ```
-web page (Next.js, on Vercel)  ->  API (FastAPI + LangChain, one AWS Lambda)  ->  Supabase (sign-in, Postgres)
+web page (Next.js, on Vercel)  ->  API (FastAPI + LangChain, one AWS Lambda)  ->  Supabase (sign-in, Postgres with pgvector)
                                                         |
                                                         +-> Gemini (model), OpenRouter (clause search)
 ```
 
-The claim data is read from `data/csv/`; what happens in the app (proposals, decisions, payments, conversations, audit) is saved in Postgres.
+The claim data is read from `data/csv/`; what happens in the app (proposals, decisions, payments, conversations, audit) and the vectors of the policy clauses are saved in Postgres.
 
 ## Run it on your machine
 
 1. Backend on port 8000: see `backend/README.md`.
 2. Web page on port 3000: see `frontend/README.md`.
-3. Deploying: `infra/terraform/README.md` (API) and `frontend/README.md` (web page).
+3. Deploying: the `deploy` workflow on GitHub, started by hand, puts the API and then the web page online. Its setup and the steps from your own machine are in `infra/terraform/README.md` (API) and `frontend/README.md` (web page).
 
 ## Reading order
 
@@ -28,7 +28,7 @@ The claim data is read from `data/csv/`; what happens in the app (proposals, dec
 3. `docs/user-journey.md`: how each person uses the system.
 4. `docs/project-plan.md`: goals, scope, agreed conventions and the state of each phase.
 5. `docs/rnd/README.md`: technical decisions and what was built. `docs/rnd/coverage_survey.ipynb` shows which cases cover each rule.
-6. `data/csv/`: 11 tables. `data/schema.sql`: PostgreSQL DDL of the data set. `data/clauses/`: policy clauses as markdown for RAG.
+6. `data/csv/`: 11 tables. `data/schema.sql`: PostgreSQL DDL of the data set. `data/clauses/`: the policy clauses as markdown. The app reads the same text from `data/csv/policy_clauses.csv`, so a change to a clause is made in both.
 
 ## Commands
 
@@ -60,7 +60,7 @@ docs/rnd/   R&D: README.md (main file), coverage-survey notebook and experiment 
 data/csv/   11 data tables (claims, policies, ...)
 data/eval/  ground truth for daily tuning of the agent
 data/golden/ ground truth for the final exam, must NOT be viewed or tuned against (golden.sha256 locks it)
-data/clauses/  policy clauses for RAG
+data/clauses/  policy clauses as markdown (same text as data/csv/policy_clauses.csv)
 backend/  Python 3.12 backend (see backend/README.md)
 frontend/ Next.js web app (see frontend/README.md)
 infra/terraform/  the AWS side of the deployment (see infra/terraform/README.md)
