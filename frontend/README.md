@@ -43,6 +43,6 @@ Checks: `npm run lint`, `npx tsc --noEmit`, `npm run build`.
 
 1. In the Vercel project set `NEXT_PUBLIC_API_URL` (the https address of the API, see `../infra/terraform/README.md`), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 2. If the API changed, deploy it first: the page may rely on what the new version returns.
-3. A push to `main` deploys the page after the API, once GitHub is set up (see "Automatic deploy from GitHub" in `../infra/terraform/README.md`). By hand: `npx vercel deploy --prod` from a copy of this folder that is linked to the project.
+3. The deploy workflow, started by hand, publishes the page after the API, once GitHub is set up (see "Automatic deploy from GitHub" in `../infra/terraform/README.md`). By hand: `npx vercel deploy --prod` from a copy of this folder that is linked to the project.
 
 The API accepts browser calls only from the address given to it as `web_origin`, so preview addresses cannot call it.
