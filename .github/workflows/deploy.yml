@@ -41,12 +41,6 @@ jobs:
         uses: aws-actions/amazon-ecr-login@v2
       - name: Name the image
         run: echo "IMAGE=${{ steps.registry.outputs.registry }}/$REPOSITORY" >> "$GITHUB_ENV"
-      - name: Reuse the clause vectors of the running image
-        # Git does not keep them; without them each new server asks the provider for them again
-        run: |
-          if docker pull "$IMAGE:latest" && holder=$(docker create "$IMAGE:latest"); then
-            docker cp "$holder:/app/data/cache/clause_vectors.json" data/cache/ || echo "The running image has no clause vectors"
-          fi
       - name: Build and push
         # Without provenance, because Lambda refuses the extra manifest
         run: |
