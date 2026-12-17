@@ -32,19 +32,21 @@ function Searches({ clauses }: { clauses: RetrievedClause[] }) {
 
 /** What one run cited and retrieved. */
 function Run({ record }: { record: EvidenceRecord }) {
+  const lookedUp = new Set(record.retrieved_clauses.map((clause) => clause.clause_id));
   return (
     <div className="flex flex-col gap-1">
       {record.cited_clauses.length > 0 && (
         <>
-          <h3 className="mt-2 text-xs font-semibold text-zinc-500">Cited for the decision</h3>
+          <h3 className="mt-2 text-xs font-semibold text-zinc-500">Decision rests on</h3>
+          <p className="text-xs text-zinc-500">The system adds the clauses of the rules it applied.</p>
           {record.cited_clauses.map((clause) => (
-            <Clause key={clause.clause_id} clause={clause} />
+            <Clause key={clause.clause_id} clause={clause} note={lookedUp.has(clause.clause_id) ? undefined : "not from a search"} />
           ))}
         </>
       )}
       {record.retrieved_clauses.length > 0 && (
         <>
-          <h3 className="mt-3 text-xs font-semibold text-zinc-500">Retrieved by search</h3>
+          <h3 className="mt-3 text-xs font-semibold text-zinc-500">Looked up by the agent</h3>
           <Searches clauses={record.retrieved_clauses} />
         </>
       )}
@@ -53,10 +55,9 @@ function Run({ record }: { record: EvidenceRecord }) {
 }
 
 /** The policy clauses behind a claim, newest run first, so a decision can be traced to the wording it used. */
-export function EvidencePanel({ claimId, records }: { claimId: string; records: EvidenceRecord[] }) {
+export function EvidencePanel({ records }: { records: EvidenceRecord[] }) {
   return (
-    <section className="card">
-      <h2 className="card-title">Policy clauses behind {claimId}</h2>
+    <div>
       {records.length === 0 ? (
         <p className="text-sm text-zinc-500">No clause has been looked up or cited yet.</p>
       ) : (
@@ -73,6 +74,6 @@ export function EvidencePanel({ claimId, records }: { claimId: string; records: 
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }

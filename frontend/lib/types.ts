@@ -15,6 +15,20 @@ export type MyClaim = {
 
 export type MyClaims = { full_name: string; claims: MyClaim[] };
 
+export type ClaimDetails = {
+  policy_id: string;
+  incident_date: string;
+  reported_date: string;
+  repair_parts_amount: number;
+  repair_labor_amount: number;
+  repair_garage: string;
+  police_report_number: string;
+  third_party_involved: boolean;
+  driver_license_valid_until: string;
+  driver_alcohol_involved: boolean;
+  vehicle_used_for: string;
+};
+
 export type ClaimSummary = {
   claim_id: string;
   incident_type: string;
@@ -23,6 +37,7 @@ export type ClaimSummary = {
   status: ClaimStatus;
   can_run: boolean;
   amount: number | null;
+  details: ClaimDetails;
 };
 
 export type CitedClause = { clause_id: string; title: string; text: string };

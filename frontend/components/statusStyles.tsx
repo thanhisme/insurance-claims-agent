@@ -22,6 +22,14 @@ export const STATUS_FILLS: Record<ClaimStatus, string> = {
   withdrawn: "bg-zinc-300 text-zinc-950",
 };
 
+/** What the money on a claim means in each state; states without an entry show none. */
+export const AMOUNT_HEADINGS: Partial<Record<ClaimStatus, string>> = {
+  waiting_approval: "Proposed",
+  fraud_review: "Proposed",
+  approved_unpaid: "Approved",
+  paid: "Paid",
+};
+
 /** Line drawings on a 24 by 24 grid, so a state is told apart by more than its colour. */
 const ICON_PATHS: Record<ClaimStatus, string> = {
   submitted: "M4 13l3-8h10l3 8v6H4zm0 0h5l1 3h4l1-3h5", // inbox

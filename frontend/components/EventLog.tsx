@@ -1,10 +1,9 @@
 import type { AuditEvent } from "@/lib/types";
 
 /** The audit trail of one claim, oldest first. */
-export function EventLog({ claimId, events }: { claimId: string; events: AuditEvent[] }) {
+export function EventLog({ events }: { events: AuditEvent[] }) {
   return (
-    <section className="card">
-      <h2 className="card-title">History of {claimId}</h2>
+    <div>
       {events.length === 0 ? (
         <p className="text-sm text-zinc-500">Nothing has happened yet.</p>
       ) : (
@@ -21,6 +20,6 @@ export function EventLog({ claimId, events }: { claimId: string; events: AuditEv
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }

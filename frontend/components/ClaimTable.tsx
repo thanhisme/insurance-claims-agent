@@ -1,14 +1,6 @@
-import { STATUS_FILLS } from "@/components/statusStyles";
+import { AMOUNT_HEADINGS, STATUS_FILLS } from "@/components/statusStyles";
 import { formatVnd, STATUS_LABELS } from "@/lib/format";
 import type { ClaimStatus, ClaimSummary } from "@/lib/types";
-
-/** What the money on a claim means in each state; states without money have no such column. */
-const AMOUNT_HEADINGS: Partial<Record<ClaimStatus, string>> = {
-  waiting_approval: "Proposed",
-  fraud_review: "Proposed",
-  approved_unpaid: "Approved",
-  paid: "Paid",
-};
 
 /**
  * The claims of one state as a table.
@@ -16,14 +8,16 @@ const AMOUNT_HEADINGS: Partial<Record<ClaimStatus, string>> = {
  * @param claims - the claims in that state.
  * @param busyClaimId - the claim the agent is working on, null when idle; all run buttons wait for it.
  * @param openClaimId - the claim shown beside the table, its row is marked.
+ * @param decidable - ids of the claims this person can decide, offered for review.
  * @param onRun - let the agent handle a claim; offered only where the claim says it can still change.
- * @param onSelect - show the history of a claim.
+ * @param onSelect - open a claim beside the table.
  */
 export function ClaimTable({
   status,
   claims,
   busyClaimId,
   openClaimId,
+  decidable,
   onRun,
   onSelect,
 }: {
@@ -31,11 +25,12 @@ export function ClaimTable({
   claims: ClaimSummary[];
   busyClaimId: string | null;
   openClaimId: string | null;
+  decidable: Set<string>;
   onRun: (claimId: string) => void;
   onSelect: (claimId: string) => void;
 }) {
   const amountHeading = AMOUNT_HEADINGS[status];
-  const runnable = claims.some((claim) => claim.can_run);
+  const actions = claims.some((claim) => claim.can_run || decidable.has(claim.claim_id));
   return (
     <section className="card @container min-w-0 md:flex md:min-h-0 md:flex-col">
       <h2 className="card-title">
@@ -54,7 +49,7 @@ export function ClaimTable({
                 <th className="py-1 pr-3 font-medium">Incident</th>
                 <th className="hidden py-1 pr-3 text-right font-medium @xl:table-cell">Quote</th>
                 {amountHeading && <th className="py-1 pr-3 text-right font-medium">{amountHeading}</th>}
-                {runnable && <th className="py-1 font-medium">
+                {actions && <th className="py-1 font-medium">
                   <span className="sr-only">Action</span>
                 </th>}
               </tr>
@@ -84,11 +79,15 @@ export function ClaimTable({
                       {claim.amount === null ? "–" : formatVnd(claim.amount)}
                     </td>
                   )}
-                  {runnable && (
+                  {actions && (
                     <td className="py-2 text-right">
                       {claim.can_run ? (
                         <button className="btn btn-primary whitespace-nowrap" disabled={busyClaimId !== null} onClick={() => onRun(claim.claim_id)}>
                           {busyClaimId === claim.claim_id ? "Working…" : "Run agent"}
+                        </button>
+                      ) : decidable.has(claim.claim_id) ? (
+                        <button className="btn whitespace-nowrap" onClick={() => onSelect(claim.claim_id)}>
+                          Review
                         </button>
                       ) : (
                         <span className="text-xs text-zinc-500">With a person</span>
