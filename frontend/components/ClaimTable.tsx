@@ -1,71 +1,98 @@
-import { useState } from "react";
-
+import { STATUS_FILLS } from "@/components/statusStyles";
 import { formatVnd, STATUS_LABELS } from "@/lib/format";
 import type { ClaimStatus, ClaimSummary } from "@/lib/types";
 
-/** The tabs, in the order work flows. Withdrawn claims never reach this list. */
-const TABS: ClaimStatus[] = ["submitted", "waiting_approval", "fraud_review", "approved_unpaid", "paid", "rejected"];
+/** What the money on a claim means in each state; states without money have no such column. */
+const AMOUNT_HEADINGS: Partial<Record<ClaimStatus, string>> = {
+  waiting_approval: "Proposed",
+  fraud_review: "Proposed",
+  approved_unpaid: "Approved",
+  paid: "Paid",
+};
 
 /**
- * The claims this person may see, one status at a time.
- * @param claims - every claim of the work list, each with its status.
+ * The claims of one state as a table.
+ * @param status - the state shown.
+ * @param claims - the claims in that state.
  * @param busyClaimId - the claim the agent is working on, null when idle; all run buttons wait for it.
  * @param onRun - let the agent handle a claim; offered only where the claim says it can still change.
  * @param onSelect - show the history of a claim.
  */
-export function ClaimList({
+export function ClaimTable({
+  status,
   claims,
   busyClaimId,
   onRun,
   onSelect,
 }: {
+  status: ClaimStatus;
   claims: ClaimSummary[];
   busyClaimId: string | null;
   onRun: (claimId: string) => void;
   onSelect: (claimId: string) => void;
 }) {
-  const [tab, setTab] = useState<ClaimStatus>("submitted");
-  const shown = claims.filter((claim) => claim.status === tab);
+  const amountHeading = AMOUNT_HEADINGS[status];
+  const runnable = claims.some((claim) => claim.can_run);
   return (
-    <section className="card">
+    <section className="card min-w-0">
       <h2 className="card-title">
-        Claims <span className="count">{claims.length}</span>
+        <span className={`rounded-full px-3 py-0.5 ${STATUS_FILLS[status]}`}>{STATUS_LABELS[status]}</span>
+        <span className="count">{claims.length}</span>
       </h2>
-      <div className="mb-3 flex flex-wrap gap-2">
-        {TABS.map((status) => (
-          <button
-            key={status}
-            className={`btn ${tab === status ? "btn-primary" : ""}`}
-            aria-pressed={tab === status}
-            onClick={() => setTab(status)}
-          >
-            {STATUS_LABELS[status]} <span className="tabular-nums opacity-70">{claims.filter((c) => c.status === status).length}</span>
-          </button>
-        ))}
-      </div>
-      {shown.length === 0 && <p className="text-sm text-zinc-500">No claim has this status.</p>}
-      {/* Keyed by tab, so each tab starts at its top. */}
-      <ul key={tab} className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto pr-1">
-        {shown.map((claim) => (
-          <li key={claim.claim_id} className="item">
-            <div className="flex flex-wrap items-center gap-2">
-              <button className="cursor-pointer font-semibold hover:underline" onClick={() => onSelect(claim.claim_id)}>
-                {claim.claim_id}
-              </button>
-              <span className="badge">{claim.incident_type}</span>
-              <span className="text-xs text-zinc-500">quote {formatVnd(claim.repair_quote_amount)}</span>
-            </div>
-            <p className="my-1.5 text-sm">{claim.description}</p>
-            {claim.can_run ? (
-              <button className="btn btn-primary" disabled={busyClaimId !== null} onClick={() => onRun(claim.claim_id)}>
-                {busyClaimId === claim.claim_id ? "Agent is working…" : "Run agent"}
-              </button>
-            ) : (
-              claim.status === "fraud_review" && <p className="text-xs text-zinc-500">Waiting for a person to decide.</p>
-            )}
-          </li>
-        ))}
-      </ul>
+      {claims.length === 0 ? (
+        <p className="text-sm text-zinc-500">No claim is here.</p>
+      ) : (
+        // Keyed by state, so each state starts at its top.
+        <div key={status} className="max-h-[70vh] overflow-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="sticky top-0 bg-white text-xs text-zinc-500 dark:bg-zinc-900">
+              <tr>
+                <th className="py-1 pr-3 font-medium">Claim</th>
+                <th className="py-1 pr-3 font-medium">Incident</th>
+                <th className="py-1 pr-3 text-right font-medium">Quote</th>
+                {amountHeading && <th className="py-1 pr-3 text-right font-medium">{amountHeading}</th>}
+                {runnable && <th className="py-1 font-medium">
+                  <span className="sr-only">Action</span>
+                </th>}
+              </tr>
+            </thead>
+            <tbody>
+              {claims.map((claim) => (
+                <tr key={claim.claim_id} className="border-t border-zinc-200 align-top dark:border-zinc-800">
+                  <td className="whitespace-nowrap py-2 pr-3">
+                    <button className="cursor-pointer font-semibold underline-offset-2 hover:underline" onClick={() => onSelect(claim.claim_id)}>
+                      {claim.claim_id}
+                    </button>
+                  </td>
+                  <td className="min-w-48 py-2 pr-3">
+                    <span className="badge">{claim.incident_type}</span>
+                    <p className="mt-1 line-clamp-2" title={claim.description}>
+                      {claim.description}
+                    </p>
+                  </td>
+                  <td className="whitespace-nowrap py-2 pr-3 text-right tabular-nums">{formatVnd(claim.repair_quote_amount)}</td>
+                  {amountHeading && (
+                    <td className="whitespace-nowrap py-2 pr-3 text-right tabular-nums">
+                      {claim.amount === null ? "–" : formatVnd(claim.amount)}
+                    </td>
+                  )}
+                  {runnable && (
+                    <td className="py-2 text-right">
+                      {claim.can_run ? (
+                        <button className="btn btn-primary whitespace-nowrap" disabled={busyClaimId !== null} onClick={() => onRun(claim.claim_id)}>
+                          {busyClaimId === claim.claim_id ? "Working…" : "Run agent"}
+                        </button>
+                      ) : (
+                        <span className="text-xs text-zinc-500">With a person</span>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

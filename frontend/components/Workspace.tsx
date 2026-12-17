@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { ClaimList } from "@/components/ClaimList";
+import { ClaimTable } from "@/components/ClaimTable";
 import { CopilotPanel } from "@/components/CopilotPanel";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import { EventLog } from "@/components/EventLog";
@@ -11,19 +11,21 @@ import { LiveRunPanel } from "@/components/LiveRunPanel";
 import { ProposalList } from "@/components/ProposalList";
 import { RunResultPanel } from "@/components/RunResultPanel";
 import { ShownClaimsCard } from "@/components/ShownClaimsCard";
+import { StatusCards } from "@/components/StatusCards";
+import { STATUS_ORDER } from "@/components/statusStyles";
 import * as api from "@/lib/api";
 import { describeError } from "@/lib/errors";
 import { describeDecision } from "@/lib/format";
 import { followAgentRun } from "@/lib/runStream";
-import type { AuditEvent, ClaimSummary, Decision, EvidenceRecord, Proposal, RunEvent, RunResult, ShownClaims, View } from "@/lib/types";
+import type { AuditEvent, ClaimStatus, ClaimSummary, Decision, EvidenceRecord, Proposal, RunEvent, RunResult, ShownClaims, View } from "@/lib/types";
 
 const VIEWS = [
-  { id: "claims", label: "Claims" },
-  { id: "dashboard", label: "Dashboard" },
+  { id: "claims", label: "Work queue" },
+  { id: "dashboard", label: "Reports" },
 ] as const satisfies readonly { id: View; label: string }[];
 
 /**
- * Work on claims or look at the dashboard as one account.
+ * Work through the queue or read the reports as one account.
  * Give it `key={accountId}`, so nothing loaded for one person is ever shown to the next.
  * @param accountId - the account in use, "" when none is chosen yet.
  * @param identity - the header control that shows or changes who is signed in.
@@ -31,6 +33,7 @@ const VIEWS = [
  */
 export function Workspace({ accountId, identity, startupError = "" }: { accountId: string; identity: ReactNode; startupError?: string }) {
   const [view, setView] = useState<View>("claims");
+  const [status, setStatus] = useState<ClaimStatus>("submitted");
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [shown, setShown] = useState<ShownClaims | null>(null);
   const [claims, setClaims] = useState<ClaimSummary[]>([]);
@@ -118,7 +121,15 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
     setView("dashboard");
   };
 
+  const openStatus = (chosen: ClaimStatus) => {
+    setStatus(chosen);
+    setView("claims");
+  };
+
   const openClaim = (claimId: string) => {
+    // The table shows one state at a time, so move to the one holding this claim.
+    const found = claims.find((claim) => claim.claim_id === claimId);
+    if (found) setStatus(found.status);
     setView("claims");
     showHistory(claimId);
   };
@@ -130,6 +141,10 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
       await refresh(accountId);
       await showHistory(claimId);
     });
+
+  const counts = Object.fromEntries(
+    STATUS_ORDER.map((item) => [item, claims.filter((claim) => claim.status === item).length]),
+  ) as Record<ClaimStatus, number>;
 
   return (
     // On wide screens the page fills the window, so the assistant beside it can run from the header to the bottom.
@@ -158,7 +173,7 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
       {/* On narrow screens the assistant comes first, so the answer is next to the button that opened it. */}
       <div className="flex flex-col-reverse lg:min-h-0 lg:flex-1 lg:flex-row">
         <div className="min-w-0 flex-1 lg:overflow-y-auto">
-          <main className="mx-auto max-w-6xl p-5">
+          <main className="@container mx-auto max-w-7xl p-5">
             {(error || startupError) && (
               <p className="mb-5 rounded-lg bg-red-100 px-3 py-2 text-red-800 dark:bg-red-950 dark:text-red-300">
                 {error || startupError}
@@ -173,26 +188,35 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
             {accountId && view === "dashboard" && (
               <div className="flex flex-col gap-5">
                 {shown && <ShownClaimsCard shown={shown} onOpen={openClaim} onClear={() => setShown(null)} />}
-                <DashboardPanel key={accountId} accountId={accountId} onError={showError} />
+                <DashboardPanel key={accountId} accountId={accountId} onError={showError} onOpenStatus={openStatus} />
               </div>
             )}
             {accountId && view === "claims" && (
-              <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
-                <ClaimList claims={claims} busyClaimId={busyClaimId} onRun={runAgent} onSelect={showHistory} />
-                {/* On narrow screens the decisions come first, above the long claim list. */}
-                <div className="order-first flex flex-col gap-5 md:order-none">
-                  {liveRun && (
-                    <LiveRunPanel claimId={liveRun.claimId} steps={liveRun.steps} running={busyClaimId !== null} />
-                  )}
-                  <ProposalList
-                    proposals={proposals}
-                    onApprove={(claimId, amount) => decide(claimId, () => api.approve(accountId, claimId, amount))}
-                    onReject={(claimId, reason) => decide(claimId, () => api.reject(accountId, claimId, reason))}
-                    onShowClauses={showHistory}
+              <div className="flex flex-col gap-5">
+                <StatusCards counts={counts} selected={status} onSelect={setStatus} />
+                <div className="grid grid-cols-1 items-start gap-5 @5xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                  <ClaimTable
+                    status={status}
+                    claims={claims.filter((claim) => claim.status === status)}
+                    busyClaimId={busyClaimId}
+                    onRun={runAgent}
+                    onSelect={showHistory}
                   />
-                  {runResult && <RunResultPanel claimId={runResult.claimId} result={runResult.result} />}
-                  {history && <EvidencePanel claimId={history.claimId} records={history.evidence} />}
-                  {history && <EventLog claimId={history.claimId} events={history.events} />}
+                  {/* On narrow screens the decisions come first, above the long claim table. */}
+                  <div className="order-first flex min-w-0 flex-col gap-5 @5xl:order-none">
+                    {liveRun && (
+                      <LiveRunPanel claimId={liveRun.claimId} steps={liveRun.steps} running={busyClaimId !== null} />
+                    )}
+                    <ProposalList
+                      proposals={proposals}
+                      onApprove={(claimId, amount) => decide(claimId, () => api.approve(accountId, claimId, amount))}
+                      onReject={(claimId, reason) => decide(claimId, () => api.reject(accountId, claimId, reason))}
+                      onShowClauses={showHistory}
+                    />
+                    {runResult && <RunResultPanel claimId={runResult.claimId} result={runResult.result} />}
+                    {history && <EvidencePanel claimId={history.claimId} records={history.evidence} />}
+                    {history && <EventLog claimId={history.claimId} events={history.events} />}
+                  </div>
                 </div>
               </div>
             )}
