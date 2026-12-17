@@ -1,11 +1,10 @@
 """Finds the policy clauses closest in meaning to a question. The clause vectors are made once and kept in a file."""
-import hashlib
 import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
 
-CACHE_FORMAT_VERSION = 1  # change when the cache layout changes, so old files are not read as new ones
+from claims_agent.rag.clause_documents import clause_fingerprint, embedded_text
 
 
 @dataclass(frozen=True)
@@ -62,33 +61,13 @@ class ClauseIndex:
         scored = [ClauseMatch(clause, _cosine(query_vector, vector)) for clause, vector in zip(self._clauses, self._vectors)]
         return sorted(scored, key=lambda match: match.score, reverse=True)[:top_k]
 
-    def _fingerprint(self):
-        """A hash of the model name and the clause texts, so a changed clause or model makes the cache stale.
-
-        Returns:
-            str: hex digest.
-        """
-        text = json.dumps([CACHE_FORMAT_VERSION, self._embedder.model_name, [self._clause_text(c) for c in self._clauses]])
-        return hashlib.sha256(text.encode()).hexdigest()
-
-    @staticmethod
-    def _clause_text(clause):
-        """The text that is embedded for a clause.
-
-        Args:
-            clause: the clause (Clause).
-        Returns:
-            str: its id, title and content.
-        """
-        return f"{clause.clause_id} {clause.title}. {clause.content}"
-
     def _load_or_build_vectors(self):
         """Read the vectors from the cache file, or make and save them.
 
         Returns:
             list[list[float]]: one vector per clause, in table order.
         """
-        fingerprint = self._fingerprint()
+        fingerprint = clause_fingerprint(self._embedder.model_name, self._clauses)
         if self._cache_path and self._cache_path.exists():
             try:
                 saved = json.loads(self._cache_path.read_text(encoding="utf-8"))
@@ -96,7 +75,7 @@ class ClauseIndex:
                     return saved["vectors"]
             except (ValueError, KeyError, TypeError):
                 pass  # a damaged cache is just made again
-        vectors = self._embedder.embed([self._clause_text(c) for c in self._clauses])
+        vectors = self._embedder.embed([embedded_text(c) for c in self._clauses])
         if self._cache_path:
             try:
                 self._cache_path.parent.mkdir(parents=True, exist_ok=True)

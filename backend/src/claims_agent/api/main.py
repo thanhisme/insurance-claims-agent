@@ -47,7 +47,7 @@ def create_default_app():
     sign_in = load_sign_in_settings()
     token_verifier = SupabaseTokenVerifier(sign_in.supabase_url) if sign_in.mode == SignInMode.SUPABASE else None
     policy = PolicyClauses(data_dir)
-    clause_index = build_clause_search(load_embedding_settings(), policy)
+    clause_index = build_clause_search(load_embedding_settings(), policy, stores.database)
     habit_memory = build_habit_memory(load_memory_settings(), data_dir, stores.database)
     state = AppState(repository=stores.repository, audit_log=stores.audit_log, approval_queue=stores.approval_queue,
                      review_service=ReviewService(stores.approval_queue, stores.audit_log, stores.repository),

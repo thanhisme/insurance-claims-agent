@@ -2,21 +2,26 @@
 from claims_agent.rag.clause_index import ClauseIndex
 from claims_agent.rag.embedders import HashingEmbedder, OpenRouterEmbedder
 from claims_agent.rag.settings import EmbeddingProvider
+from claims_agent.storage.postgres_clause_index import PostgresClauseIndex
 
 
-def build_clause_search(settings, policy):
-    """Create the clause index for the chosen provider.
+def build_clause_search(settings, policy, database=None):
+    """Create the clause search for the chosen provider and storage.
 
     Args:
         settings: which provider and model (EmbeddingSettings).
         policy: the clauses (PolicyClauses).
+        database: where the state is kept (Database or None). With one, the vectors are saved there and the search uses
+            meaning and words; without one they are kept in a file or in memory and the search uses meaning only.
     Returns:
-        ClauseIndex or None: None when the provider is NONE, so the agent gets no search tool.
+        PostgresClauseIndex, ClauseIndex or None: None when the provider is NONE, so the agent gets no search tool.
     Raises:
         EmbeddingError: if the clause vectors must be made and the provider fails.
     """
     if settings.provider == EmbeddingProvider.NONE:
         return None
-    if settings.provider == EmbeddingProvider.HASHING:
-        return ClauseIndex(policy, HashingEmbedder())
-    return ClauseIndex(policy, OpenRouterEmbedder(settings.api_key, settings.model), settings.cache_path)
+    hashing = settings.provider == EmbeddingProvider.HASHING
+    embedder = HashingEmbedder() if hashing else OpenRouterEmbedder(settings.api_key, settings.model)
+    if database is not None:
+        return PostgresClauseIndex(policy, embedder, database)
+    return ClauseIndex(policy, embedder, None if hashing else settings.cache_path)
