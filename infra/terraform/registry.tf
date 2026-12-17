@@ -1,6 +1,7 @@
 # Where the backend image is pushed.
 resource "aws_ecr_repository" "backend" {
-  name = "${var.name}-backend"
+  name         = "${var.name}-backend"
+  force_delete = true # so `terraform destroy` also removes the pushed images
 
   image_scanning_configuration {
     scan_on_push = true

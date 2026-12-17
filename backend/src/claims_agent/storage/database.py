@@ -10,6 +10,8 @@ SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 POOL_MIN_SIZE = 1
 POOL_MAX_SIZE = 4  # the Supabase session pooler allows few connections on the free plan
 POOL_OPEN_TIMEOUT_SECONDS = 30
+# A sleeping server (AWS Lambda) wakes with connections the database has already closed, so each one is tried first
+CHECK_CONNECTION = ConnectionPool.check_connection
 CHECKPOINT_POOL_MAX_SIZE = 3
 VECTOR_TYPE_SCHEMAS = ("extensions", "public")  # where pgvector's `vector` type may live; a missing schema in a search path is ignored
 
@@ -30,7 +32,8 @@ class Database:
         self._checkpoint_pool = None
         self._saver = None
         self._vector_pool = None
-        self._pool = ConnectionPool(url, min_size=POOL_MIN_SIZE, max_size=POOL_MAX_SIZE, configure=self._use_schema, open=False)
+        self._pool = ConnectionPool(url, min_size=POOL_MIN_SIZE, max_size=POOL_MAX_SIZE, configure=self._use_schema, open=False,
+                                    check=CHECK_CONNECTION)
         self._pool.open(wait=True, timeout=POOL_OPEN_TIMEOUT_SECONDS)
 
     def _use_schema(self, connection):
@@ -66,7 +69,7 @@ class Database:
                 connection.commit()
 
             self._vector_pool = ConnectionPool(self._url, min_size=1, max_size=CHECKPOINT_POOL_MAX_SIZE,
-                                               configure=use_schema_and_vector_type, open=False)
+                                               configure=use_schema_and_vector_type, open=False, check=CHECK_CONNECTION)
             self._vector_pool.open(wait=True, timeout=POOL_OPEN_TIMEOUT_SECONDS)
         return self._vector_pool
 
@@ -83,7 +86,7 @@ class Database:
         if self._checkpoint_pool is None:
             self._checkpoint_pool = ConnectionPool(
                 self._url, min_size=1, max_size=CHECKPOINT_POOL_MAX_SIZE, configure=self._use_schema, open=False,
-                kwargs={"autocommit": True, "row_factory": dict_row})
+                kwargs={"autocommit": True, "row_factory": dict_row}, check=CHECK_CONNECTION)
             self._checkpoint_pool.open(wait=True, timeout=POOL_OPEN_TIMEOUT_SECONDS)
             self._saver = PostgresSaver(self._checkpoint_pool)
             self._saver.setup()

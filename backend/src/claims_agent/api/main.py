@@ -20,6 +20,7 @@ from claims_agent.memory.settings import load_memory_settings
 from claims_agent.observability import build_trace_callbacks
 from claims_agent.rag.clause_search import build_clause_search
 from claims_agent.rag.settings import load_embedding_settings
+from claims_agent.secret_parameters import load_secret_parameters
 from claims_agent.storage.settings import load_storage_settings
 from claims_agent.storage.stores import build_stores
 
@@ -39,6 +40,7 @@ def create_default_app():
         EmbeddingError: if the clause vectors must be made and the provider fails.
         ValueError: if a CLAIMS_SIGN_IN, CLAIMS_LLM_*, CLAIMS_RUN_*, CLAIMS_EMBEDDING_*, CLAIMS_MEMORY or storage variable is invalid.
     """
+    load_secret_parameters()  # first, because the settings below read the keys
     data_dir = Path(os.environ.get(ENV_DATA_DIR, DEFAULT_DATA_DIR))
     stores = build_stores(load_storage_settings(), data_dir)
     settings = load_llm_settings()

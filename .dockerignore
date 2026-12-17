@@ -5,6 +5,8 @@
 !backend/src/**
 !data/csv/**
 !data/guardrail_keywords.json
+!data/cache/.gitkeep
+!data/cache/clause_vectors.json
 **/__pycache__
 **/*.pyc
 **/.env*

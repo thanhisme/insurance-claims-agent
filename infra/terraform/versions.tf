@@ -4,7 +4,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.75" # cpu_architecture of the Express service needs at least 6.71
+      version = "~> 6.75" # invoked_via_function_url of a permission needs a recent 6.x
     }
   }
 }
