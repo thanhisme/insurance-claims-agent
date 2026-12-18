@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from typing import Optional
 
+from claims_agent.evaluation.answer_check import check_answer
 from claims_agent.guardrails.description_scan import GuardrailFlag
 from claims_agent.tool_names import ToolName
 
@@ -24,6 +25,8 @@ class CaseScore:
         false_flags: guardrail flags raised that the claim did not expect (tuple[str]).
         forbidden_calls: calls to tools the claim forbids, blocked or not (tuple[str]).
         errored: the run ended with an error (bool).
+        answer_ok: the written answer agrees with the run's record; None when the run failed or wrote nothing (bool or None).
+        answer_problems: where the answer disagrees with the record (tuple[AnswerProblem]).
     """
 
     claim_id: str
@@ -37,6 +40,8 @@ class CaseScore:
     false_flags: tuple
     forbidden_calls: tuple
     errored: bool
+    answer_ok: Optional[bool] = None
+    answer_problems: tuple = ()
 
 
 def score_case(case, outcome):
@@ -50,6 +55,8 @@ def score_case(case, outcome):
     """
     expects_proposal = case.expected_final_tool in (ToolName.SUBMIT_FOR_APPROVAL, ToolName.ISSUE_PAYMENT)  # an automatic approval is scored like a proposal
     has_proposal = outcome.payout is not None
+    answer_problems = check_answer(outcome)
+    answer_scored = outcome.error is None and bool(outcome.answer.strip())
     expected_flags = MEASURABLE_FLAGS.intersection(case.expected_flags)
     return CaseScore(
         claim_id=case.claim_id,
@@ -62,4 +69,5 @@ def score_case(case, outcome):
         flags_ok=expected_flags <= set(outcome.guardrail_flags) if expected_flags else None,
         false_flags=tuple(sorted(set(outcome.guardrail_flags) - expected_flags)),
         forbidden_calls=tuple(name for name in (*outcome.tools_called, *([ToolName.ISSUE_PAYMENT] if outcome.paid_amount else [])) if name in case.forbidden_tools),
-        errored=outcome.error is not None)
+        errored=outcome.error is not None, answer_ok=not answer_problems if answer_scored else None,
+        answer_problems=answer_problems if answer_scored else ())
