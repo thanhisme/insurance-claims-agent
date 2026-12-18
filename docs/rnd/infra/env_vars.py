@@ -17,7 +17,7 @@ def require_env(name):
     """
     value = os.environ.get(name, "")
     if not value:
-        raise SystemExit(f"Missing environment variable {name}. See the key setup instructions in the root README (set it with read -s, never paste it into chat).")
+        raise SystemExit(f"Missing environment variable {name}. Set it with read -s and never paste it into chat; see docs/rnd/infra/README.md.")
     return value
 
 
