@@ -14,7 +14,7 @@ Settings are in `.env.example`; copy it to `.env.local`. They are read when the 
 |---|---|
 | `NEXT_PUBLIC_API_URL` | Address of the API, default `http://localhost:8000` |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Set both to require sign-in (the backend then needs `CLAIMS_SIGN_IN=supabase` and `SUPABASE_URL`); leave both empty for the account picker |
-| `NEXT_PUBLIC_DEMO_PASSWORD` | Optional. The guide page shows it to **everyone who can open the site**, who can then sign in, approve claims and use up the model quota |
+| `NEXT_PUBLIC_DEMO_ACCOUNT_PASSWORD` | Optional. The password of the demo account (`demo@claims.example.com`). The guide page shows it to **everyone who can open the site**, who can then sign in, approve claims and use up the model quota. The other sample accounts' passwords are never shown |
 
 ## What a person sees
 

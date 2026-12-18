@@ -10,11 +10,12 @@ export const metadata: Metadata = {
   description: "What the claims agent does, how to use it and which sample accounts to sign in with",
 };
 
-// Set only when whoever runs the app wants every visitor to be able to sign in with the sample accounts.
-const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
+// Set only when whoever runs the app wants every visitor to be able to sign in with the demo account.
+// The other sample accounts keep their passwords private.
+const DEMO_ACCOUNT_PASSWORD = process.env.NEXT_PUBLIC_DEMO_ACCOUNT_PASSWORD;
 
 const TOUR = [
-  "Sign in with a sample account. The manager sees every claim, so start there.",
+  "Sign in with the demo account or another sample account. A manager sees every claim, so start there.",
   "On the Work queue, choose the New card and open a claim.",
   "Press Run agent and watch each step as it happens.",
   "Read the outcome, then open the Clauses tab to see which policy clauses it rests on.",
@@ -30,8 +31,10 @@ const ROLES = [
   { role: "Customer", sees: "Only their own claims and where each stands", approves: "Nothing" },
 ];
 
+const DEMO_ACCOUNT = { email: "demo@claims.example.com", name: "Demo Manager", role: "Manager" };
+
 const SAMPLE_ACCOUNTS = [
-  { email: "demo@claims.example.com", name: "Demo Manager", role: "Manager" },
+  DEMO_ACCOUNT,
   { email: "a03@claims.example.com", name: "Nguyen Thu Hang", role: "Manager" },
   { email: "a02@claims.example.com", name: "Pham Quoc Viet", role: "Senior adjuster" },
   { email: "a05@claims.example.com", name: "Do Hai Long", role: "Senior adjuster" },
@@ -115,12 +118,14 @@ export default function GuidePage() {
       <Section title="Sample accounts">
         <Table headings={["Email", "Name", "Role"]} rows={SAMPLE_ACCOUNTS.map((a) => [a.email, a.name, a.role])} />
         <p className="mt-3">
-          {DEMO_PASSWORD ? (
+          {DEMO_ACCOUNT_PASSWORD ? (
             <>
-              Password for all of them: <code className="rounded bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800">{DEMO_PASSWORD}</code>
+              Password of {DEMO_ACCOUNT.email}:{" "}
+              <code className="rounded bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800">{DEMO_ACCOUNT_PASSWORD}</code>. For the other accounts,
+              ask the person who shared this app with you.
             </>
           ) : (
-            "For the password, ask the person who shared this app with you."
+            "For the passwords, ask the person who shared this app with you."
           )}
         </p>
       </Section>
