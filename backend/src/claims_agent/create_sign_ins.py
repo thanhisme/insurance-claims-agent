@@ -1,12 +1,13 @@
 """Creates the Supabase sign-ins of staff or customers and links each to its account or customer id.
 
 An administrator runs it on their own machine: `uv run python -m claims_agent.create_sign_ins` for the staff,
-with `--customers C01 C02` for those customers.
+with `--customers C01 C02` for those customers. `--email-name A06=demo` gives a person an email other than their id.
 It needs SUPABASE_URL and SUPABASE_SECRET_KEY, and asks for each password so none is written anywhere.
 """
 import argparse
 import getpass
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,6 +24,7 @@ USERS_PATH = "/admin/users"
 DEFAULT_EMAIL_DOMAIN = "claims.example.com"
 MIN_PASSWORD_LENGTH = 12  # the app will be on the internet
 USERS_PER_PAGE = 200
+EMAIL_NAME = re.compile(r"[a-z0-9._-]+")
 DATA_DIR = Path(__file__).resolve().parents[3] / "data" / "csv"
 
 
@@ -164,7 +166,26 @@ def _refusal(response):
     return f"Supabase answered {response.status_code} {message}".strip()
 
 
-def create_sign_ins(client, people, ask_password, email_domain=DEFAULT_EMAIL_DOMAIN, say=print):
+def parse_email_names(pairs):
+    """Read the `ID=name` pairs given with --email-name.
+
+    Args:
+        pairs: texts such as "A06=demo" (iterable of str); the name is lower case letters, digits, dots, dashes or underscores.
+    Returns:
+        dict[str, str]: the name to use in the email, by upper-case person id.
+    Raises:
+        ValueError: if a pair is not written like that.
+    """
+    names = {}
+    for pair in pairs:
+        person_id, _, name = pair.partition("=")
+        if not person_id.strip() or not EMAIL_NAME.fullmatch(name):
+            raise ValueError(f"--email-name takes ID=name, with a name of lower case letters, digits, dots, dashes or underscores: {pair!r}")
+        names[person_id.strip().upper()] = name
+    return names
+
+
+def create_sign_ins(client, people, ask_password, email_domain=DEFAULT_EMAIL_DOMAIN, say=print, email_names=None):
     """Ask a password for each person and save their sign-in; an empty password skips the person.
 
     Args:
@@ -173,13 +194,20 @@ def create_sign_ins(client, people, ask_password, email_domain=DEFAULT_EMAIL_DOM
         ask_password: takes a prompt and returns the typed password (callable).
         email_domain: each email is the person's id in lower case at this domain (str).
         say: shows one line of progress (callable).
+        email_names: the name to use in the email instead of the id, by person id (dict[str, str] or None).
     Returns:
         None
     Raises:
+        ValueError: if email_names names someone who is not in `people`; nothing is asked or saved then.
         SetupError: if Supabase refuses; sign-ins already saved stay saved.
     """
+    people = list(people)
+    email_names = email_names or {}
+    unknown = sorted(set(email_names) - {person.person_id for person in people})
+    if unknown:
+        raise ValueError(f"--email-name names {', '.join(unknown)}, who is not among the sign-ins to create")
     for person in people:
-        email = f"{person.person_id.lower()}@{email_domain}"
+        email = f"{email_names.get(person.person_id, person.person_id.lower())}@{email_domain}"
         prompt = f"Password for {email} ({person.description}), Enter to skip: "
         password = ask_password(prompt)
         while password and len(password) < MIN_PASSWORD_LENGTH:
@@ -202,12 +230,14 @@ def main():
     parser = argparse.ArgumentParser(description="Create the sign-ins in Supabase.")
     parser.add_argument("--email-domain", default=DEFAULT_EMAIL_DOMAIN, help="domain of the sign-in emails")
     parser.add_argument("--customers", nargs="+", metavar="ID", help="create these customers instead of the staff")
+    parser.add_argument("--email-name", action="append", default=[], metavar="ID=name",
+                        help="use this name in the person's email instead of the id, for example A06=demo")
     options = parser.parse_args()
     try:
         people = (customer_sign_ins(CsvClaimRepository(DATA_DIR), options.customers) if options.customers
                   else staff_sign_ins(load_accounts(DATA_DIR).values()))
         with admin_client(os.environ.get(ENV_SUPABASE_URL, ""), os.environ.get(ENV_SECRET_KEY, "")) as client:
-            create_sign_ins(client, people, getpass.getpass, options.email_domain)
+            create_sign_ins(client, people, getpass.getpass, options.email_domain, email_names=parse_email_names(options.email_name))
     except (ValueError, SetupError, httpx.HTTPError) as error:
         raise SystemExit(str(error)) from None
 

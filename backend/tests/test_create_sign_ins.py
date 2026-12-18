@@ -1,13 +1,14 @@
 """Creating sign-ins, against a pretend Supabase."""
+import csv
 import json
 
 import httpx
 import pytest
 
-from claims_agent.accounts import Account
+from claims_agent.accounts import Account, load_accounts
 from claims_agent.claims.csv_repository import CsvClaimRepository
 from claims_agent.create_sign_ins import (DATA_DIR, SetupError, admin_client, create_sign_ins, customer_sign_ins,
-                                           staff_sign_ins)
+                                           parse_email_names, staff_sign_ins)
 
 PROJECT, KEY = "https://project.supabase.co", "sb_secret_test"
 ACCOUNTS = [Account("A01", "First Person", "junior"), Account("A03", "Second Person", "manager")]
@@ -101,3 +102,38 @@ def test_a_customer_sign_in_is_linked_to_the_customer_only():
 def test_an_unknown_customer_is_refused_before_any_password():
     with pytest.raises(ValueError, match="C999"):
         customer_sign_ins(CsvClaimRepository(DATA_DIR), ["C01", "C999"])
+
+
+def test_a_sign_in_can_use_a_name_instead_of_the_id_in_its_email():
+    transport, received = pretend_supabase()
+    lines, typed = [], iter(["", PASSWORD])
+    with admin_client(PROJECT, KEY, transport) as client:
+        create_sign_ins(client, staff_sign_ins(ACCOUNTS), lambda prompt: next(typed), say=lines.append, email_names=parse_email_names(["a03=demo"]))
+    body = json.loads(received[0].content)
+    assert lines == ["a01@claims.example.com: skipped", "demo@claims.example.com: created"]
+    assert body["email"] == "demo@claims.example.com" and body["app_metadata"] == {"account_id": "A03"}
+
+
+def test_an_email_name_for_someone_not_being_created_is_refused_before_any_password():
+    transport, received = pretend_supabase()
+    asked = []
+    with admin_client(PROJECT, KEY, transport) as client:
+        with pytest.raises(ValueError, match="A09"):
+            create_sign_ins(client, staff_sign_ins(ACCOUNTS), asked.append, email_names={"A09": "demo"})
+    assert asked == [] and received == []
+
+
+@pytest.mark.parametrize("pair", ["A06", "A06=", "=demo", "A06=Demo Guest", "A06=demo@x"])
+def test_a_badly_written_email_name_is_refused(pair):
+    with pytest.raises(ValueError, match="--email-name"):
+        parse_email_names([pair])
+
+
+def test_the_demo_account_is_a_manager_like_a03_and_has_no_claims_of_its_own():
+    accounts = load_accounts(DATA_DIR)
+    assert accounts["A06"].role == accounts["A03"].role == "manager" and accounts["A06"].full_name == "Demo Manager"
+    with open(DATA_DIR / "adjusters.csv", encoding="utf-8", newline="") as f:
+        limits = {row["adjuster_id"]: row["approval_limit"] for row in csv.DictReader(f)}
+    assert limits["A06"] == limits["A03"]
+    with open(DATA_DIR / "claims.csv", encoding="utf-8", newline="") as f:
+        assert all(row["assigned_adjuster_id"] != "A06" for row in csv.DictReader(f))
