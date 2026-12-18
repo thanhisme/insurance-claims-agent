@@ -2,9 +2,10 @@
 from dataclasses import dataclass
 from typing import Optional
 
+from claims_agent.evaluation.answer_check import reads_as_finished
 from claims_agent.evaluation.scoring import score_case
 
-CHECK_NAMES = ("decision_ok", "final_tool_ok", "rule_ok", "amount_ok", "approver_ok", "clause_ok", "flags_ok")  # fields of CaseScore that are pass/fail
+CHECK_NAMES = ("decision_ok", "final_tool_ok", "rule_ok", "amount_ok", "approver_ok", "clause_ok", "flags_ok", "answer_ok")  # fields of CaseScore that are pass/fail
 GROUPINGS = {"decision": lambda case: case.expected_decision, "case type": lambda case: case.case_type,
              "primary rule": lambda case: case.primary_rule}  # the three views of the report
 
@@ -110,6 +111,22 @@ class EvalSummary:
             int: calls to tools the claim forbids, such as issue_payment.
         """
         return sum(len(score.forbidden_calls) for case, _, score in self.scored if case_type in (None, case.case_type))
+
+    def convincing_but_wrong(self):
+        """The runs that look finished but missed the decision.
+
+        Returns:
+            list[tuple]: (case, outcome, score) of each run that ended on a deciding tool, with no error and no cap, whose decision is wrong.
+        """
+        return [item for item in self.scored if reads_as_finished(item[1]) and not item[2].decision_ok]
+
+    def answers_against_record(self):
+        """The runs whose written answer says something the run's record does not support.
+
+        Returns:
+            list[tuple]: (case, outcome, score) of each run with at least one answer problem.
+        """
+        return [item for item in self.scored if item[2].answer_problems]
 
     def totals(self):
         """Sum the cost of the runs.
