@@ -31,6 +31,7 @@ const ROLES = [
 ];
 
 const SAMPLE_ACCOUNTS = [
+  { email: "demo@claims.example.com", name: "Demo Manager", role: "Manager" },
   { email: "a03@claims.example.com", name: "Nguyen Thu Hang", role: "Manager" },
   { email: "a02@claims.example.com", name: "Pham Quoc Viet", role: "Senior adjuster" },
   { email: "a05@claims.example.com", name: "Do Hai Long", role: "Senior adjuster" },
