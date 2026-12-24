@@ -44,6 +44,10 @@ Build from the repository root with `docker build -f backend/Dockerfile -t claim
 
 The checks only read, so they change no claim. A failed smoke test only fails the workflow; it does not roll the deploy back.
 
+## Measuring speed
+
+`python3 backend/src/claims_agent/latency_probe.py <address of the API>` times `GET /health` and, with a sign-in, `GET /claims` and `GET /dashboard`: the first request on its own (cold when the server was idle), then p50, p95 and the slowest of `--runs` (default 30) warm requests. Sign in with `LATENCY_PROBE_ACCOUNT_ID` (an API started with `CLAIMS_SIGN_IN=header`) or `LATENCY_PROBE_ACCESS_TOKEN` (the deployed API; set it with `read -s`). `--stream CL-1002` also starts the agent on that claim and prints the time to the first event of the stream, against the 2 second requirement. That option calls the model and changes the claim, so it costs money on a deployed API. Figures measured so far: `docs/rnd/README.md`, section 1.5.
+
 Endpoints:
 - Claims: `GET /claims` (every claim the caller may see, with status, amount, what was submitted and whether the agent may run), `GET /claims/{id}/last-run`, `GET /claims/{id}/events`, `GET /claims/{id}/evidence`.
 - Agent: `POST /claims/{id}/run-agent`, `POST /claims/{id}/run-agent/stream` (live events), `POST /claims/{id}/messages` (send `text`, up to 2000 characters) and `GET /claims/{id}/conversation`; the web page does not use the last two. Running the agent on a claim that is closed or waits for a person answers 409 without calling the model.

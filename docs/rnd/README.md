@@ -79,6 +79,25 @@ Point to re-check in R&D: there are two copies of the rules (`rules_engine.py` a
 
 ---
 
+### 1.5 Performance: what was measured (2026-12-24)
+
+Tool: `backend/src/claims_agent/latency_probe.py` (how to run it is in `backend/README.md`). It reports the first request of a route on its own (a cold server when it was idle) and then p50, p95 and the slowest of 100 warm requests, and with `--stream CLAIM` the time to the first event of an agent run.
+
+Measured on a developer laptop, the API and the local throw-away Postgres on the same machine, scripted model (no network, no model cost):
+
+| Route | Memory stores: p50 / p95 | Postgres stores: p50 / p95 |
+|---|---|---|
+| `GET /health` | 0 / 0 ms | 0 / 0 ms |
+| `GET /claims` (43 claims) | 1 / 1 ms | 4 / 5 ms |
+| `GET /dashboard` | 1 / 1 ms | 4 / 5 ms |
+| First event of a streamed run (one run) | 22 ms | 4 ms |
+| Whole scripted run (one run) | 31 ms | 53 ms |
+
+Process start to the first answer of `/health`: 0.5 s here. What this shows and does not show:
+1. The server's own work is a few milliseconds. The first event of the stream is sent before the model is called (a test holds the model back and reads the event meanwhile), so the 2 second requirement depends only on the network and the hosting service, not on the model.
+2. The first useful step after that, the first tool call, waits for the model. That time is in each run's trace (`seconds`); no real model was called for this measurement, so it is **not measured yet**.
+3. Not measured yet: the deployed API (Lambda cold start, Supabase round trips from Singapore). The first request after a quiet period waits for a start, about 9 seconds on the health check on 2026-12-17 (D12). To measure it, run the probe against the function address after the function has been idle for about 15 minutes (the first line is the cold figure), then again at once (warm). The routes that need a sign-in need an access token in `LATENCY_PROBE_ACCESS_TOKEN`. `--stream` there calls the real model.
+
 ## 2. Technical decisions
 
 D07, D20, D22, D25 are the technical versions of the business decisions with the same numbers in `project-plan.md`. `Open` means not settled.
