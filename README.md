@@ -46,7 +46,7 @@ data/
   cache/            files made while running (not in git)
 docs/               business documents: requirements, rules, user journey, plan
 docs/rnd/           technical decisions, rule specification (rules_engine.py), coverage survey and experiments
-.github/workflows/  tests.yml (tests) and deploy.yml (deploy, started by hand)
+.github/workflows/  tests.yml (tests), checks.yml (library vulnerabilities, Terraform syntax) and deploy.yml (deploy, started by hand)
 requirements.txt    libraries of the experiment notebooks in docs/rnd/
 ```
 

@@ -1,0 +1,55 @@
+# Known-vulnerability scan of the libraries and a syntax check of the Terraform files.
+# Kept apart from tests.yml so a newly published advisory cannot block a deployment.
+# No keys, no model calls, no cloud access.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # New advisories appear without any change here, so look again every Monday
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  libraries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      # Looks up the exact versions in uv.lock in the public OSV database. Pillow (GHSA-rr9w-vmjp-9cg9) comes
+      # only through nemoguardrails -> fastembed, which is not used for images here. The ignore ends by itself
+      # once a fixed version exists, so the scan fails then and the library gets upgraded.
+      - name: Python libraries have no known vulnerability
+        working-directory: backend
+        run: >-
+          uv audit --locked --preview-features audit-command
+          --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Web app libraries have no known vulnerability
+        working-directory: frontend
+        run: npm audit
+
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4.0.1
+      - name: Files follow the standard layout
+        run: terraform fmt -check -recursive
+      # Downloads the provider named in the lock file; no backend, no account access
+      - run: terraform init -backend=false -input=false
+      - name: Configuration is valid
+        run: terraform validate
