@@ -135,8 +135,6 @@ def test_a_failed_run_does_not_keep_the_claim_locked(client):  # noqa: F811
     assert client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)).status_code == 200
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: a failure that is not an HTTPException answers a bare text/plain 500, with no message "
-                                       "for the page to show (the assistant on the page uses /copilot/ask)")
 @pytest.mark.parametrize("route,body", [(f"/claims/{CLAIM}/run-agent", None), (f"/claims/{CLAIM}/messages", {"text": "What is missing?"}),
                                         ("/copilot/ask", COPILOT_QUESTION)])
 def test_a_model_failure_on_a_plain_route_answers_with_a_message_the_page_can_show(failing_client, route, body):

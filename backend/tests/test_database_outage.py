@@ -118,13 +118,14 @@ def empty_tables(database):
         connection.execute(f"TRUNCATE {TABLES} RESTART IDENTITY")
 
 
-def cut_each_call(app, prepare, act):
+def cut_each_call(app, prepare, act, repeat=None):
     """Do one request again and again, each time losing the connection at a later store call, and write down what is left.
 
     Args:
         app: the `app` fixture's tuple.
         prepare: puts the claim in the state the request needs, with a healthy database (callable taking the client).
-        act: the request, which is also what the person repeats (callable taking the client, returning the response).
+        act: the request (callable taking the client, returning the response).
+        repeat: what the person does after the failure (callable like `act`); the same request when None.
     Returns:
         list[Try]: one for each store call the request makes, in order.
     """
@@ -140,7 +141,7 @@ def cut_each_call(app, prepare, act):
         if not reached:
             return tries
         stored = left_behind(stores)
-        retry = act(client)
+        retry = (repeat or act)(client)
         tries.append(Try(failed_call, response.status_code, stored, retry.status_code, left_behind(stores)))
     raise AssertionError("the request never ended")
 
@@ -157,6 +158,12 @@ def run_agent(client):
 def approve(client):
     """Approve the waiting proposal as the owner."""
     return client.post(f"/proposals/{CLAIM}/approve", headers=as_account(JUNIOR_OWNER))
+
+
+def finish_approval(client):
+    """What a person does after an approval failed: press approve again, or retry the payment when nothing waits any more."""
+    answer = approve(client)
+    return answer if answer.status_code != 409 else client.post(f"/claims/{CLAIM}/retry-payment", headers=as_account(JUNIOR_OWNER))
 
 
 def reject(client):
@@ -185,16 +192,12 @@ def test_a_lost_connection_during_a_run_never_leaves_two_proposals_and_the_perso
         assert each.stored_after_retry["waiting"], each
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: if the connection is lost after the decision is stored and before the payment, the claim "
-                                       "stays approved and unpaid, and pressing approve again only answers 409")
-def test_an_approval_cut_short_can_be_finished_by_pressing_approve_again(app):
-    unfinished = [each.failed_call for each in cut_each_call(app, run_agent, approve)
-                  if each.stored_after_retry["paid"] != [PROPOSED_AMOUNT]]
-    assert unfinished == []
+def test_an_approval_cut_short_can_be_finished_and_is_paid_once(app):
+    tries = cut_each_call(app, run_agent, approve, finish_approval)
+    assert any(each.stored["decision"] and not each.stored["paid"] for each in tries)  # the cases the retry is for
+    assert [each.failed_call for each in tries if each.stored_after_retry["paid"] != [PROPOSED_AMOUNT]] == []
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: every store call is its own transaction, so a decision, a proposal or a payment can be "
-                                       "stored without its audit event when the connection is lost between the two writes")
 @pytest.mark.parametrize("prepare,act", [(run_agent, approve), (run_agent, reject), (nothing, run_agent)])
 def test_nothing_is_stored_without_its_audit_event(app, prepare, act):
     def lacks_an_event(each):
@@ -206,8 +209,6 @@ def test_nothing_is_stored_without_its_audit_event(app, prepare, act):
     assert [each.failed_call for each in cut_each_call(app, prepare, act) if lacks_an_event(each)] == []
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: a failure that is not an HTTPException answers a bare text/plain 500, with no message "
-                                       "for the page to show")
 def test_a_database_failure_on_a_plain_route_answers_with_a_message_the_page_can_show(app):
     client, _, breaker, _ = app
     breaker.start_counting(fail_on=1)
