@@ -1,0 +1,2131 @@
+{
+  "components": {
+    "schemas": {
+      "AccountOut": {
+        "description": "A person who can sign in.",
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "full_name",
+          "role"
+        ],
+        "title": "AccountOut",
+        "type": "object"
+      },
+      "ApproveIn": {
+        "description": "Body of an approval; leave `amount` out to approve the proposed amount, or set it to modify.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "title": "ApproveIn",
+        "type": "object"
+      },
+      "CitedClauseOut": {
+        "description": "A policy clause a proposal or an automatic approval rests on.",
+        "properties": {
+          "by_system": {
+            "default": false,
+            "title": "By System",
+            "type": "boolean"
+          },
+          "clause_id": {
+            "title": "Clause Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clause_id",
+          "title",
+          "text"
+        ],
+        "title": "CitedClauseOut",
+        "type": "object"
+      },
+      "ClaimDetailsOut": {
+        "description": "What was submitted with a claim, shown when a person opens it.",
+        "properties": {
+          "driver_alcohol_involved": {
+            "title": "Driver Alcohol Involved",
+            "type": "boolean"
+          },
+          "driver_license_valid_until": {
+            "title": "Driver License Valid Until",
+            "type": "string"
+          },
+          "incident_date": {
+            "title": "Incident Date",
+            "type": "string"
+          },
+          "police_report_number": {
+            "title": "Police Report Number",
+            "type": "string"
+          },
+          "policy_id": {
+            "title": "Policy Id",
+            "type": "string"
+          },
+          "repair_garage": {
+            "title": "Repair Garage",
+            "type": "string"
+          },
+          "repair_labor_amount": {
+            "title": "Repair Labor Amount",
+            "type": "integer"
+          },
+          "repair_parts_amount": {
+            "title": "Repair Parts Amount",
+            "type": "integer"
+          },
+          "reported_date": {
+            "title": "Reported Date",
+            "type": "string"
+          },
+          "third_party_involved": {
+            "title": "Third Party Involved",
+            "type": "boolean"
+          },
+          "vehicle_used_for": {
+            "title": "Vehicle Used For",
+            "type": "string"
+          }
+        },
+        "required": [
+          "policy_id",
+          "incident_date",
+          "reported_date",
+          "repair_parts_amount",
+          "repair_labor_amount",
+          "repair_garage",
+          "police_report_number",
+          "third_party_involved",
+          "driver_license_valid_until",
+          "driver_alcohol_involved",
+          "vehicle_used_for"
+        ],
+        "title": "ClaimDetailsOut",
+        "type": "object"
+      },
+      "ClaimSummaryOut": {
+        "description": "A claim as shown in a list.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "can_reject_flagged": {
+            "title": "Can Reject Flagged",
+            "type": "boolean"
+          },
+          "can_run": {
+            "title": "Can Run",
+            "type": "boolean"
+          },
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/ClaimDetailsOut"
+          },
+          "incident_type": {
+            "title": "Incident Type",
+            "type": "string"
+          },
+          "repair_quote_amount": {
+            "title": "Repair Quote Amount",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "incident_type",
+          "description",
+          "repair_quote_amount",
+          "status",
+          "can_run",
+          "can_reject_flagged",
+          "amount",
+          "details"
+        ],
+        "title": "ClaimSummaryOut",
+        "type": "object"
+      },
+      "ConversationEntryOut": {
+        "description": "One line of a claim's saved conversation.",
+        "properties": {
+          "speaker": {
+            "title": "Speaker",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "speaker",
+          "text"
+        ],
+        "title": "ConversationEntryOut",
+        "type": "object"
+      },
+      "CopilotQuestionIn": {
+        "description": "A question for the Q&A assistant, with what the person is looking at.",
+        "properties": {
+          "claim_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Id"
+          },
+          "question": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "view": {
+            "$ref": "#/components/schemas/CopilotView"
+          }
+        },
+        "required": [
+          "question",
+          "view"
+        ],
+        "title": "CopilotQuestionIn",
+        "type": "object"
+      },
+      "CopilotReplyOut": {
+        "description": "The assistant's answer.",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "shown_claims": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShownClaimsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason"
+          },
+          "tool_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tool Names",
+            "type": "array"
+          },
+          "trace": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraceSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "answer",
+          "shown_claims",
+          "tool_names",
+          "stop_reason",
+          "trace"
+        ],
+        "title": "CopilotReplyOut",
+        "type": "object"
+      },
+      "CopilotView": {
+        "description": "The pages of the app the assistant can be asked from.",
+        "enum": [
+          "claims",
+          "dashboard"
+        ],
+        "title": "CopilotView",
+        "type": "string"
+      },
+      "DashboardOut": {
+        "description": "The figures of the operations dashboard, over the claims the caller may see.",
+        "properties": {
+          "approved_by_person": {
+            "title": "Approved By Person",
+            "type": "integer"
+          },
+          "auto_approved": {
+            "title": "Auto Approved",
+            "type": "integer"
+          },
+          "average_days_to_decision": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Days To Decision"
+          },
+          "blocked_actions": {
+            "title": "Blocked Actions",
+            "type": "integer"
+          },
+          "decided": {
+            "title": "Decided",
+            "type": "integer"
+          },
+          "guardrail_flags": {
+            "title": "Guardrail Flags",
+            "type": "integer"
+          },
+          "modified_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modified Share"
+          },
+          "queue": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingProposalOut"
+            },
+            "title": "Queue",
+            "type": "array"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "status_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Status Counts",
+            "type": "object"
+          },
+          "usage_by_day": {
+            "items": {
+              "$ref": "#/components/schemas/DayUsageOut"
+            },
+            "title": "Usage By Day",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status_counts",
+          "decided",
+          "auto_approved",
+          "approved_by_person",
+          "rejected",
+          "modified_share",
+          "average_days_to_decision",
+          "guardrail_flags",
+          "queue",
+          "blocked_actions",
+          "usage_by_day"
+        ],
+        "title": "DashboardOut",
+        "type": "object"
+      },
+      "DayUsageOut": {
+        "description": "What the model was used for on one day.",
+        "properties": {
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "model_calls": {
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "runs",
+          "model_calls",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd"
+        ],
+        "title": "DayUsageOut",
+        "type": "object"
+      },
+      "DecisionOut": {
+        "description": "A person's decision; `payment` is set when the decision was an approval.",
+        "properties": {
+          "approved_amount": {
+            "title": "Approved Amount",
+            "type": "integer"
+          },
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "decided_at": {
+            "title": "Decided At",
+            "type": "string"
+          },
+          "modified": {
+            "title": "Modified",
+            "type": "boolean"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "payment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proposed_amount": {
+            "title": "Proposed Amount",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reviewer_id": {
+            "title": "Reviewer Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "outcome",
+          "reviewer_id",
+          "approved_amount",
+          "proposed_amount",
+          "modified",
+          "reason",
+          "decided_at"
+        ],
+        "title": "DecisionOut",
+        "type": "object"
+      },
+      "EventOut": {
+        "description": "One line of a claim's audit trail.",
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "occurred_at": {
+            "title": "Occurred At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_type",
+          "actor",
+          "occurred_at",
+          "detail"
+        ],
+        "title": "EventOut",
+        "type": "object"
+      },
+      "EvidenceRecordOut": {
+        "description": "The clauses one run on a claim retrieved and cited.",
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "cited_clauses": {
+            "items": {
+              "$ref": "#/components/schemas/CitedClauseOut"
+            },
+            "title": "Cited Clauses",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "occurred_at": {
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "retrieved_clauses": {
+            "items": {
+              "$ref": "#/components/schemas/RetrievedClauseOut"
+            },
+            "title": "Retrieved Clauses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "occurred_at",
+          "actor",
+          "kind",
+          "retrieved_clauses",
+          "cited_clauses"
+        ],
+        "title": "EvidenceRecordOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "MessageIn": {
+        "description": "What a person says to the agent about a claim.",
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "MessageIn",
+        "type": "object"
+      },
+      "MyClaimOut": {
+        "description": "One claim as its customer sees it.",
+        "properties": {
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "incident_date": {
+            "title": "Incident Date",
+            "type": "string"
+          },
+          "incident_type": {
+            "title": "Incident Type",
+            "type": "string"
+          },
+          "paid_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Amount"
+          },
+          "reported_date": {
+            "title": "Reported Date",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "incident_date",
+          "reported_date",
+          "incident_type",
+          "status",
+          "paid_amount"
+        ],
+        "title": "MyClaimOut",
+        "type": "object"
+      },
+      "MyClaimsOut": {
+        "description": "A customer's own claims.",
+        "properties": {
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/MyClaimOut"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "claims"
+        ],
+        "title": "MyClaimsOut",
+        "type": "object"
+      },
+      "PaymentOut": {
+        "description": "What happened when the approved amount was paid.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "amount",
+          "message"
+        ],
+        "title": "PaymentOut",
+        "type": "object"
+      },
+      "ProposalOut": {
+        "description": "A proposal waiting for a person.",
+        "properties": {
+          "approver_role": {
+            "title": "Approver Role",
+            "type": "string"
+          },
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "clause_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Clause Refs",
+            "type": "array"
+          },
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "payout": {
+            "title": "Payout",
+            "type": "integer"
+          },
+          "primary_rule": {
+            "title": "Primary Rule",
+            "type": "string"
+          },
+          "submitted_at": {
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "submitted_by": {
+            "title": "Submitted By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "decision",
+          "payout",
+          "approver_role",
+          "primary_rule",
+          "clause_refs",
+          "explanation",
+          "submitted_by",
+          "submitted_at"
+        ],
+        "title": "ProposalOut",
+        "type": "object"
+      },
+      "RejectIn": {
+        "description": "Body of a rejection.",
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RejectIn",
+        "type": "object"
+      },
+      "RetrievedClauseOut": {
+        "description": "A policy clause a search gave back, with what was searched for and how close it was.",
+        "properties": {
+          "clause_id": {
+            "title": "Clause Id",
+            "type": "string"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clause_id",
+          "title",
+          "text",
+          "query",
+          "score"
+        ],
+        "title": "RetrievedClauseOut",
+        "type": "object"
+      },
+      "RunResultOut": {
+        "description": "What one agent run produced.",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "answer_tokens": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TokenUseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cited_clauses": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CitedClauseOut"
+            },
+            "title": "Cited Clauses",
+            "type": "array"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "retrieved_clauses": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RetrievedClauseOut"
+            },
+            "title": "Retrieved Clauses",
+            "type": "array"
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/ToolCallOut"
+            },
+            "title": "Tool Calls",
+            "type": "array"
+          },
+          "trace": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraceSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "answer",
+          "tool_calls",
+          "proposal"
+        ],
+        "title": "RunResultOut",
+        "type": "object"
+      },
+      "ShownClaimsOut": {
+        "description": "The claim list the assistant puts on the page.",
+        "properties": {
+          "claim_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Claim Ids",
+            "type": "array"
+          },
+          "fraud_flagged": {
+            "title": "Fraud Flagged",
+            "type": "boolean"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "status",
+          "fraud_flagged",
+          "claim_ids"
+        ],
+        "title": "ShownClaimsOut",
+        "type": "object"
+      },
+      "TokenUseOut": {
+        "description": "What one model call used.",
+        "properties": {
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "input_tokens",
+          "output_tokens"
+        ],
+        "title": "TokenUseOut",
+        "type": "object"
+      },
+      "ToolCallOut": {
+        "description": "A tool call the agent made.",
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "output": {
+            "title": "Output",
+            "type": "string"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TokenUseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "arguments",
+          "output"
+        ],
+        "title": "ToolCallOut",
+        "type": "object"
+      },
+      "TraceSummaryOut": {
+        "description": "What one run cost in calls, tokens, time and money.",
+        "properties": {
+          "blocked_calls": {
+            "title": "Blocked Calls",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "model_calls": {
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "tool_calls": {
+            "title": "Tool Calls",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model_calls",
+          "tool_calls",
+          "blocked_calls",
+          "input_tokens",
+          "output_tokens",
+          "seconds"
+        ],
+        "title": "TraceSummaryOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "WaitingProposalOut": {
+        "description": "A proposal in the person's queue.",
+        "properties": {
+          "approver_role": {
+            "title": "Approver Role",
+            "type": "string"
+          },
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "payout": {
+            "title": "Payout",
+            "type": "integer"
+          },
+          "waiting_seconds": {
+            "title": "Waiting Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "claim_id",
+          "decision",
+          "payout",
+          "approver_role",
+          "waiting_seconds"
+        ],
+        "title": "WaitingProposalOut",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Claims agent API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/accounts": {
+      "get": {
+        "description": "List the accounts for the development picker; hidden once people sign in, so staff names are not public.",
+        "operationId": "list_accounts_accounts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccountOut"
+                  },
+                  "title": "Response List Accounts Accounts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Accounts"
+      }
+    },
+    "/claims": {
+      "get": {
+        "description": "List the claims this person may see, each with where it stands now.",
+        "operationId": "list_claims_claims_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClaimSummaryOut"
+                  },
+                  "title": "Response List Claims Claims Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Claims"
+      }
+    },
+    "/claims/{claim_id}/conversation": {
+      "get": {
+        "description": "Show what was said so far in the conversation of a claim this person may see, so a reloaded page can continue.",
+        "operationId": "claim_conversation_claims__claim_id__conversation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConversationEntryOut"
+                  },
+                  "title": "Response Claim Conversation Claims  Claim Id  Conversation Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Claim Conversation"
+      }
+    },
+    "/claims/{claim_id}/events": {
+      "get": {
+        "description": "Show the audit trail of a claim this person may see.",
+        "operationId": "claim_events_claims__claim_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EventOut"
+                  },
+                  "title": "Response Claim Events Claims  Claim Id  Events Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Claim Events"
+      }
+    },
+    "/claims/{claim_id}/evidence": {
+      "get": {
+        "description": "Show which policy clauses each run on a claim retrieved and cited, oldest first.",
+        "operationId": "claim_evidence_claims__claim_id__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EvidenceRecordOut"
+                  },
+                  "title": "Response Claim Evidence Claims  Claim Id  Evidence Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Claim Evidence"
+      }
+    },
+    "/claims/{claim_id}/last-run": {
+      "get": {
+        "description": "Show the last run on a claim again after a reload, without calling the model; null when it was never run.\n\nThe clauses of the run are read from /claims/{claim_id}/evidence, so their lists are empty here.",
+        "operationId": "claim_last_run_claims__claim_id__last_run_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RunResultOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Claim Last Run Claims  Claim Id  Last Run Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Claim Last Run"
+      }
+    },
+    "/claims/{claim_id}/messages": {
+      "post": {
+        "description": "Say something to the agent in the conversation of this claim, for example \"what is missing in this claim?\".\n\nOn a claim that is closed or waits for a person the agent can only look and answer; it has no tool that writes.",
+        "operationId": "send_message_claims__claim_id__messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Message"
+      }
+    },
+    "/claims/{claim_id}/reject-flagged": {
+      "post": {
+        "description": "Reject a claim under fraud check that has no proposal (manager only). Nothing is paid.",
+        "operationId": "reject_flagged_claims__claim_id__reject_flagged_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Flagged"
+      }
+    },
+    "/claims/{claim_id}/run-agent": {
+      "post": {
+        "description": "Let the agent handle the claim for this person. May take several seconds because it calls the model.",
+        "operationId": "run_agent_claims__claim_id__run_agent_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Agent"
+      }
+    },
+    "/claims/{claim_id}/run-agent/stream": {
+      "post": {
+        "description": "Let the agent handle the claim and send what it does as server-sent events.\n\nA refusal (401, 403, 404, 409) is an ordinary error answer, sent before any event.",
+        "operationId": "stream_agent_run_claims__claim_id__run_agent_stream_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stream Agent Run"
+      }
+    },
+    "/copilot/ask": {
+      "post": {
+        "description": "Answer a question with what this person may see; nothing is changed.\n\nThe claim open on the page is checked like any other claim (403, 404) before the model hears of it.",
+        "operationId": "ask_copilot_ask_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopilotQuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopilotReplyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask"
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "description": "Give the figures over the claims this person may see.",
+        "operationId": "dashboard_dashboard_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dashboard"
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Tell that the server is up (used by the load balancer's health check).",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/me": {
+      "get": {
+        "description": "Tell the caller which account and role they are signed in as.",
+        "operationId": "signed_in_account_me_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Signed In Account"
+      }
+    },
+    "/my/claims": {
+      "get": {
+        "description": "List the calling customer's claims with their status and the amount paid.",
+        "operationId": "my_claims_my_claims_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Customer-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Customer-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyClaimsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Claims"
+      }
+    },
+    "/proposals": {
+      "get": {
+        "description": "List the proposals this person may decide.",
+        "operationId": "list_proposals_proposals_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProposalOut"
+                  },
+                  "title": "Response List Proposals Proposals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Proposals"
+      }
+    },
+    "/proposals/{claim_id}/approve": {
+      "post": {
+        "description": "Approve the proposal (send an `amount` to modify it) and pay the approved amount.\n\nRefusals of the approval come back as 4xx with a `code`. A payment the gate stops is not an error: the decision\nstays and `payment.status` says why nothing was paid.",
+        "operationId": "approve_proposals__claim_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve"
+      }
+    },
+    "/proposals/{claim_id}/reject": {
+      "post": {
+        "description": "Reject the proposal with a reason.",
+        "operationId": "reject_proposals__claim_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Account-Id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Account-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject"
+      }
+    }
+  }
+}

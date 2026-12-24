@@ -37,7 +37,11 @@ Settings are in `.env.example`; copy it to `.env.local`. They are read when the 
 
 The guide page repeats the sample accounts, the approval limits and the auto-approve limit as text: change it when `data/csv/adjusters.csv` or `backend/src/claims_agent/gate/limits.py` change.
 
-Checks: `npm run lint`, `npx tsc --noEmit`, `npm run build`.
+Checks: `npm run lint`, `npx tsc --noEmit`, `npm test` (Vitest; the unit tests sit next to the code as `lib/*.test.ts`), `npm run build`.
+
+## Matching the API
+
+`lib/types.ts` is written by hand. `lib/contract.ts` checks it against the API: `lib/openapi.json` is the API's own description, `lib/api-schema.d.ts` is made from it, and `npx tsc --noEmit` fails when a type in `types.ts` asks for a field the API no longer sends or sends with another type. After changing a route or a schema in the backend, update both files: `cd backend && uv run python -m claims_agent.api.openapi_snapshot ../frontend/lib/openapi.json`, then `cd frontend && npm run schema`. A backend test and the CI fail when `openapi.json` is out of date. The events of the run stream (`RunEvent`) and the bodies the web app sends are not in this check.
 
 ## Browser tests
 
