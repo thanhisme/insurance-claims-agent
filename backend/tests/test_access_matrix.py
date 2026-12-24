@@ -28,6 +28,7 @@ CLAIM_ROUTES = [
     ("GET", "/claims/{claim_id}/events", None),
     ("GET", "/claims/{claim_id}/evidence", None),
     ("POST", "/claims/{claim_id}/reject-flagged", BODIES["reason"]),
+    ("POST", "/claims/{claim_id}/retry-payment", None),
 ]
 # Routes of the signed-in staff that name no claim in the path.
 STAFF_ROUTES = [
