@@ -107,13 +107,52 @@ def close_unanswered_tool_calls(agent, config):
     return len(open_calls)
 
 
+class ClaimLock:
+    """The lock of one claim: a thread lock for this process and, when a database is given, a database lock for every other copy.
+
+    Args:
+        claim_id: the claim (str).
+        database: where the lock between copies is held (Database or None). None locks this process only.
+    """
+
+    def __init__(self, claim_id, database=None):
+        self._key = f"{THREAD_PREFIX}{claim_id}"
+        self._database = database
+        self._thread_lock = threading.Lock()
+        self._database_lock = None  # only touched while the thread lock is held
+
+    def __enter__(self):
+        """Wait for the other threads of this process, then for the other copies of the app."""
+        self._thread_lock.acquire()
+        try:
+            if self._database is not None:
+                self._database_lock = self._database.hold_lock(self._key)
+                self._database_lock.__enter__()
+        except BaseException:
+            self._thread_lock.release()
+            raise
+        return self
+
+    def __exit__(self, *error):
+        """Let go of both locks."""
+        try:
+            if self._database_lock is not None:
+                holder, self._database_lock = self._database_lock, None
+                holder.__exit__(*error)
+        finally:
+            self._thread_lock.release()
+
+
 class ClaimLocks:
     """One lock per claim, so two requests on the same claim run one after the other and never write one thread at once.
 
-    Locks live in this process only; with several server processes a database lock would be needed.
+    Args:
+        database: gives the lock a reach over every copy of the app that shares it (Database or None). Without it the lock
+            holds in this process only, which is enough for one server process.
     """
 
-    def __init__(self):
+    def __init__(self, database=None):
+        self._database = database
         self._guard = threading.Lock()
         self._locks = {}
 
@@ -123,7 +162,9 @@ class ClaimLocks:
         Args:
             claim_id: the claim (str).
         Returns:
-            threading.Lock: the same lock for the same claim id.
+            ClaimLock: the same lock for the same claim id.
         """
         with self._guard:
-            return self._locks.setdefault(claim_id, threading.Lock())
+            if claim_id not in self._locks:
+                self._locks[claim_id] = ClaimLock(claim_id, self._database)
+            return self._locks[claim_id]

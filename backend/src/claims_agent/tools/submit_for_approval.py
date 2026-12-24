@@ -99,7 +99,13 @@ def build_submit_for_approval_tool(repository, queue, audit_log, identity, polic
                 explanation = f"{explanation} {suggestion_sentence(suggestion)}"
         request = ApprovalRequest(claim_id, str(decision), payout, str(required_approver(decision, payout)), primary_rule,
                                   cited, explanation, identity.user_id, clock())
-        queue.submit(request)
+        try:
+            queue.submit(request)
+        except ValueError:  # another run submitted between our check and this write
+            waiting = queue.pending_for(claim_id)
+            if waiting is None:
+                raise
+            return _summary(waiting, ALREADY_PENDING_STATUS)
         _note_cited(evidence, cited, from_rules)
         audit_log.record(AuditEvent(claim_id, EventType.SUBMITTED_FOR_APPROVAL, identity.user_id, request.submitted_at,
                                     f"{request.decision} {request.payout}, approver {request.approver_role}: {primary_rule}"))

@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
 from claims_agent.accounts import load_accounts
+from claims_agent.agent.conversation import ClaimLocks
 from claims_agent.api.app import create_app
 from claims_agent.api.state import AppState
 from claims_agent.claims.audit_log import EventType
@@ -101,7 +102,7 @@ def start_instance(settings):
                      payment_service=PaymentService(stores.repository, queue, stores.payment_ledger, stores.audit_log),
                      accounts=load_accounts(DATA_DIR), policy=PolicyClauses(DATA_DIR),
                      model_factory=lambda: ScriptedChatModel(replies=agent_replies()), trace_callbacks=lambda: [],
-                     checkpointer=stores.checkpointer, database=stores.database)
+                     checkpointer=stores.checkpointer, database=stores.database, claim_locks=ClaimLocks(stores.database))
     return TestClient(create_app(state), raise_server_exceptions=False), stores, queue
 
 
@@ -201,17 +202,15 @@ def event_types(stores):
 
 
 def race_two_runs(copies):
-    """Both copies run the agent on CLAIM after both checked that no proposal waits.
+    """Both copies run the agent on CLAIM at the same moment.
 
     Args:
         copies: the two copies (Copies).
     Returns:
-        tuple: (the two responses, MeetingPoint that says whether both really met).
+        list: the two responses.
     """
-    meeting = copies.arm_both("submit")
-    answers = race(lambda: copies.first.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)),
-                   lambda: copies.second.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)))
-    return answers, meeting
+    return race(lambda: copies.first.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)),
+                lambda: copies.second.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)))
 
 
 def race_two_decisions(copies, second_action):
@@ -232,18 +231,22 @@ def race_two_decisions(copies, second_action):
     return answers, meeting
 
 
-def test_two_copies_running_the_agent_at_once_leave_one_proposal(copies):
-    answers, meeting = race_two_runs(copies)
-    assert meeting.met, "both runs must have checked the claim before either one wrote"
+def test_two_copies_running_the_agent_at_once_take_turns_and_leave_one_proposal(copies):
+    answers = race_two_runs(copies)
+    assert sorted(a.status_code for a in answers) == [200, 409], [a.text for a in answers]  # the second finds the claim waiting
     assert count(copies.stores, "pending_proposals") == 1
     assert event_types(copies.stores).count(EventType.SUBMITTED_FOR_APPROVAL) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="Bug: the copy that loses the race fails with a 500 (the queue raises ValueError) instead of reporting the waiting proposal")
-def test_two_copies_running_the_agent_at_once_both_get_a_clear_answer(copies):
-    answers, meeting = race_two_runs(copies)
-    assert meeting.met
-    assert [a.status_code for a in answers if a.status_code >= 500] == []
+def test_without_the_lock_between_copies_the_tool_itself_keeps_one_proposal_and_fails_nobody(copies):
+    for copy in (copies.first, copies.second):
+        copy.app.state.claims.claim_locks = ClaimLocks()  # this process only, as before the lock between copies
+    meeting = copies.arm_both("submit")
+    answers = race_two_runs(copies)
+    assert meeting.met, "both runs must have checked the claim before either one wrote"
+    assert [a.status_code for a in answers] == [200, 200], [a.text for a in answers]
+    assert count(copies.stores, "pending_proposals") == 1
+    assert event_types(copies.stores).count(EventType.SUBMITTED_FOR_APPROVAL) == 1
 
 
 @pytest.mark.parametrize("second_action", ["approve", "reject"])
@@ -259,7 +262,6 @@ def test_two_copies_deciding_at_once_make_one_decision_and_at_most_one_payment(c
     assert event_types(copies.stores).count(EventType.PAYMENT_ISSUED) == count(copies.stores, "payments")
 
 
-@pytest.mark.xfail(strict=True, reason="Bug: the person who loses the race gets a 500 (the queue raises KeyError) instead of the 409 'no proposal is waiting'")
 @pytest.mark.parametrize("second_action", ["approve", "reject"])
 def test_the_person_who_loses_a_race_to_decide_is_told_the_proposal_is_gone(copies, second_action):
     answers, meeting = race_two_decisions(copies, second_action)
@@ -290,7 +292,6 @@ def test_two_copies_paying_the_same_decision_at_once_pay_once(copies):
     assert event_types(copies.stores).count(EventType.PAYMENT_ISSUED) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="Bug: two copies saving one conversation at the same moment overwrite each other, so lines are lost")
 def test_two_copies_chatting_at_once_keep_every_line_of_the_conversation(copies):
     for copy, answer in ((copies.first, "Answer one."), (copies.second, "Answer two.")):
         copy.app.state.claims.model_factory = lambda answer=answer: ScriptedChatModel(replies=[AIMessage(content=answer)])

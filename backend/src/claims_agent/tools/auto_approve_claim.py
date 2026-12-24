@@ -92,8 +92,11 @@ def build_auto_approve_claim_tool(repository, queue, audit_log, identity, policy
         except ValueError as error:
             raise ToolException(str(error)) from error
         now = clock()
-        queue.submit(ApprovalRequest(claim_id, str(Decision.APPROVE_AUTO), result.payout, str(ApproverRole.NONE), AUTO_APPROVE_RULE, cited,
-                                     explanation, identity.user_id, now))
+        try:
+            queue.submit(ApprovalRequest(claim_id, str(Decision.APPROVE_AUTO), result.payout, str(ApproverRole.NONE), AUTO_APPROVE_RULE, cited,
+                                         explanation, identity.user_id, now))
+        except ValueError as error:  # another run submitted between our check and this write
+            raise ToolException(ALREADY_DECIDED_MESSAGE) from error
         queue.resolve(claim_id, ReviewDecision(claim_id, ReviewOutcome.APPROVED, SYSTEM_IDENTITY.user_id, SYSTEM_IDENTITY.role,
                                                result.payout, result.payout, f"automatic: {explanation}", now))
         if evidence is not None:
