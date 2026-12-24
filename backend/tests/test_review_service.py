@@ -149,3 +149,38 @@ def test_each_person_lists_only_the_proposals_they_may_decide():
     assert [r.claim_id for r in service.list_pending(JUNIOR_A04)] == []
     assert [r.claim_id for r in service.list_pending(SENIOR_A02)] == [UNASSIGNED_CLAIM]
     assert {r.claim_id for r in service.list_pending(MANAGER_A03)} == {MID_CLAIM, UNASSIGNED_CLAIM}
+
+
+FRAUD_CLAIM = "CL-034"  # under fraud check in the sample data, assigned to A02
+
+
+def test_a_claim_under_fraud_check_is_rejected_once_and_a_second_try_is_refused():
+    service, queue, log = make_service()
+    decision = service.reject_flagged(FRAUD_CLAIM, MANAGER_A03, " Story does not hold ")
+    assert decision.outcome == ReviewOutcome.FRAUD_REJECTED and decision.reason == "Story does not hold" and decision.approved_amount == 0
+    assert queue.decision_for(FRAUD_CLAIM) == decision and log.events[-1].event_type == EventType.HUMAN_DECISION
+    with pytest.raises(ReviewError) as second:
+        service.reject_flagged(FRAUD_CLAIM, MANAGER_A03, "Again")
+    assert second.value.code == ReviewErrorCode.NOT_UNDER_FRAUD_CHECK and len(log.events) == 1
+
+
+def test_a_rejection_of_a_claim_under_fraud_check_needs_a_reason():
+    service, queue, _ = make_service()
+    for blank in ("", "   "):
+        with pytest.raises(ReviewError) as error:
+            service.reject_flagged(FRAUD_CLAIM, MANAGER_A03, blank)
+        assert error.value.code == ReviewErrorCode.REASON_REQUIRED
+    assert queue.decision_for(FRAUD_CLAIM) is None
+
+
+def test_only_a_manager_who_may_see_the_claim_can_reject_it_under_fraud_check():
+    service, queue, _ = make_service()
+    with pytest.raises(ReviewError) as other_claim:
+        service.reject_flagged(MID_CLAIM, JUNIOR_A04, "No")  # assigned to A01
+    assert other_claim.value.code == ReviewErrorCode.NOT_PERMITTED
+    with pytest.raises(ReviewError) as too_low:
+        service.reject_flagged(FRAUD_CLAIM, SENIOR_A02, "No")  # sees it, but is not a manager
+    assert too_low.value.code == ReviewErrorCode.ROLE_TOO_LOW
+    with pytest.raises(ReviewError) as not_flagged:
+        service.reject_flagged(UNASSIGNED_CLAIM, MANAGER_A03, "No")
+    assert not_flagged.value.code == ReviewErrorCode.NOT_UNDER_FRAUD_CHECK and queue.decision_for(FRAUD_CLAIM) is None
