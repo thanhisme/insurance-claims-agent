@@ -90,9 +90,10 @@ jobs:
         run: |
           npm run schema
           git diff --exit-code -- lib/api-schema.d.ts
+      - run: npm run build
+      # After the build, which writes the page types (such as LayoutProps) that tsc needs
       - name: Types the web app expects fit what the API sends
         run: npx tsc --noEmit
-      - run: npm run build
 
   # The web app in a real browser against the API with a fake model: no keys, no model calls
   e2e:
