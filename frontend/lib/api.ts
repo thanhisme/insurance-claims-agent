@@ -87,6 +87,8 @@ export const approve = (account: string, claimId: string, amount?: number) =>
   call<Decision>(`/proposals/${claimId}/approve`, account, amount === undefined ? {} : { amount });
 export const reject = (account: string, claimId: string, reason: string) =>
   call<Decision>(`/proposals/${claimId}/reject`, account, { reason });
+export const retryPayment = (account: string, claimId: string) =>
+  call<Decision>(`/claims/${claimId}/retry-payment`, account, {});
 export const rejectFlagged = (account: string, claimId: string, reason: string) =>
   call<Decision>(`/claims/${claimId}/reject-flagged`, account, { reason });
 export const askCopilot = (
