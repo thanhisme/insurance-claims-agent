@@ -97,7 +97,7 @@ def run_claim_agent(model, repository, audit_log, approval_queue, identity, clai
 
 def ask_about_claim(model, repository, audit_log, approval_queue, identity, claim_id, question, policy, clause_index=None,
                     callbacks=(), limits=None, checkpointer=None, habit_memory=None,
-                    scanner=None, rails=None, auto_payer=None, evidence=None):
+                    scanner=None, rails=None, auto_payer=None, evidence=None, read_only=False):
     """Put a message to the agent in the conversation of one claim; every tool call passes the gate for this person.
 
     Args:
@@ -118,12 +118,13 @@ def ask_about_claim(model, repository, audit_log, approval_queue, identity, clai
         rails: guardrail middleware for messages and answers (or None).
         auto_payer: pays an approved claim (callable taking a claim id) or None. None means the agent cannot approve a claim by itself.
         evidence: collects the clauses retrieved and cited (RunEvidence or None). Pass one to keep what was noted when the run fails.
+        read_only: True gives the agent no tool that writes, so it can only look and answer (bool).
     Returns:
         ClaimRunResult: the answer, the tool calls of this message only, which cap ended the run if one did, and its trace.
     """
     evidence = RunEvidence() if evidence is None else evidence
     tools, _ = build_guarded_tools(repository, audit_log, approval_queue, identity, policy, clause_index, habit_memory,
-                                  scanner, auto_payer=auto_payer, evidence=evidence)
+                                  scanner, auto_payer=auto_payer, evidence=evidence, read_only=read_only)
     agent = build_agent(model, tools, limits=limits, checkpointer=checkpointer, rails=rails)
     thread_id = thread_id_for_claim(claim_id) if checkpointer is not None else None
     recorder = RunRecorder()

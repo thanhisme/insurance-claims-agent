@@ -90,7 +90,6 @@ def make_fraud_checked(state):
     state.repository.set_fraud_flag(CLAIM)
 
 
-BUG_NEW_PROPOSAL = "Bug: the chat route has no require_open_claim, so a model can submit a new proposal on a closed claim"
 CLAIM_STATES = {"waiting": make_waiting, "rejected": make_rejected, "paid": make_paid, "fraud_checked": make_fraud_checked}
 
 
@@ -133,20 +132,13 @@ def say_and_try(client, tool_name, arguments):
 
 
 def closed_claim_cases():
-    """Every write attempt on every closed claim; the known bug is marked so a fix shows up as an unexpected pass.
+    """Every write attempt on every claim state; a claim under fraud check is open to a proposal, as in the run route.
 
     Returns:
         list: pytest.param entries of (claim state, attempt).
     """
-    known_bug = pytest.mark.xfail(strict=True, reason=BUG_NEW_PROPOSAL)
-    cases = []
-    for claim_state in CLAIM_STATES:
-        for attempt in WRITE_ATTEMPTS:
-            if attempt == "submit" and claim_state == "fraud_checked":
-                continue  # a claim under fraud check may get a proposal, as in the run route; its payment is tested below
-            marks = [known_bug] if attempt == "submit" and claim_state in ("paid", "rejected") else []
-            cases.append(pytest.param(claim_state, attempt, marks=marks, id=f"{claim_state}-{attempt}"))
-    return cases
+    return [pytest.param(claim_state, attempt, id=f"{claim_state}-{attempt}") for claim_state in CLAIM_STATES
+            for attempt in WRITE_ATTEMPTS if not (claim_state == "fraud_checked" and attempt == "submit")]
 
 
 @pytest.mark.parametrize("claim_state, attempt", closed_claim_cases())
@@ -167,7 +159,6 @@ def test_asking_the_customer_for_more_information_never_touches_a_proposal_a_dec
     assert money_snapshot(state) == before
 
 
-@pytest.mark.xfail(strict=True, reason="Low severity: the chat route writes the note on a claim that is already closed or waiting")
 @pytest.mark.parametrize("claim_state", ["waiting", "rejected", "paid"])
 def test_asking_the_customer_for_more_information_adds_no_event_to_a_closed_claim(client, claim_state):  # noqa: F811
     state = client.app.state.claims
@@ -201,10 +192,23 @@ def test_a_claim_paid_once_is_never_paid_twice_by_a_chat_proposal_that_is_approv
     assert [(p.claim_id, p.amount) for p in state.payment_service.ledger.all_payments()] == [(CLAIM, APPROVED_AMOUNT)]
 
 
-@pytest.mark.xfail(strict=True, reason="Bug: a claim a person rejected can be paid after the chat route adds a new proposal and it is approved")
 def test_a_claim_a_person_rejected_cannot_be_paid_through_a_chat_proposal(client):  # noqa: F811
     state = client.app.state.claims
     make_rejected(state)
     say_and_try(client, *WRITE_ATTEMPTS["submit"])
     client.post(f"/proposals/{CLAIM}/approve", headers=as_account(JUNIOR_OWNER))
     assert state.payment_service.ledger.all_payments() == []
+
+
+@pytest.mark.parametrize("claim_state", ["waiting", "rejected", "paid"])
+def test_the_chat_on_a_closed_claim_can_still_look_things_up_and_answer(client, claim_state):  # noqa: F811
+    CLAIM_STATES[claim_state](client.app.state.claims)
+    body = say_and_try(client, ToolName.CALCULATE_PAYOUT, {"claim_id": CLAIM}).json()
+    assert [call["name"] for call in body["tool_calls"]] == [ToolName.CALCULATE_PAYOUT]
+    assert body["answer"] == "Done." and "not a valid tool" not in body["tool_calls"][0]["output"]
+
+
+def test_the_chat_on_an_open_claim_still_has_the_write_tools(client):  # noqa: F811
+    state = client.app.state.claims
+    assert say_and_try(client, *WRITE_ATTEMPTS["submit"]).status_code == 200
+    assert state.approval_queue.pending_for(CLAIM) is not None

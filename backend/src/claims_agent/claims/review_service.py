@@ -162,7 +162,10 @@ class ReviewService:
         """
         decision = ReviewDecision(request.claim_id, outcome, reviewer.user_id, reviewer.role, amount, request.payout,
                                   reason, self.clock())
-        self.queue.resolve(request.claim_id, decision)
+        try:
+            self.queue.resolve(request.claim_id, decision)
+        except KeyError:  # another person decided between our check and this write
+            raise ReviewError(ReviewErrorCode.NO_PENDING_PROPOSAL, "No proposal is waiting on this claim.") from None
         detail = f"{outcome} {amount}" + (f" (proposed {request.payout})" if decision.modified else "") + (f" - {reason}" if reason else "")
         self.audit_log.record(AuditEvent(request.claim_id, EventType.HUMAN_DECISION, reviewer.user_id, decision.decided_at, detail))
         return decision

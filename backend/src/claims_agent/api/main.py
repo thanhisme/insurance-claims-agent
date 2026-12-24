@@ -4,6 +4,7 @@ from pathlib import Path
 
 from claims_agent.accounts import load_accounts
 from claims_agent.agent.run_limits import load_run_limits
+from claims_agent.agent.conversation import ClaimLocks
 from claims_agent.api.app import create_app
 from claims_agent.api.sign_in_settings import SignInMode, load_sign_in_settings
 from claims_agent.api.state import AppState
@@ -55,6 +56,6 @@ def create_default_app():
                                                     usage_log=stores.usage_log),
                      accounts=load_accounts(data_dir), model_factory=lambda: build_chat_model(settings),
                      trace_callbacks=build_trace_callbacks, policy=policy, clause_index=clause_index, habit_memory=habit_memory,
-                     scanner=load_scanner(), rails=build_nemo_middleware() if nemo_rails_enabled() else None, run_limits=load_run_limits(), checkpointer=stores.checkpointer, database=stores.database, usage_log=stores.usage_log, token_verifier=token_verifier,
+                     scanner=load_scanner(), rails=build_nemo_middleware() if nemo_rails_enabled() else None, run_limits=load_run_limits(), checkpointer=stores.checkpointer, database=stores.database, claim_locks=ClaimLocks(stores.database), usage_log=stores.usage_log, token_verifier=token_verifier,
                      evidence_log=stores.evidence_log)
     return create_app(state)

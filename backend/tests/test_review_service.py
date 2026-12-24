@@ -184,3 +184,18 @@ def test_only_a_manager_who_may_see_the_claim_can_reject_it_under_fraud_check():
     with pytest.raises(ReviewError) as not_flagged:
         service.reject_flagged(UNASSIGNED_CLAIM, MANAGER_A03, "No")
     assert not_flagged.value.code == ReviewErrorCode.NOT_UNDER_FRAUD_CHECK and queue.decision_for(FRAUD_CLAIM) is None
+
+
+def test_a_decision_that_loses_the_race_to_another_person_is_a_refusal_not_a_crash():
+    service, queue, log = make_service(proposal())
+    original = queue.resolve
+
+    def resolved_by_someone_else_first(claim_id, decision):
+        """Let another person decide just before this write, as a second copy of the app could."""
+        original(claim_id, decision)
+        original(claim_id, decision)  # nothing waits any more: KeyError, as the Postgres queue answers
+
+    queue.resolve = resolved_by_someone_else_first
+    with pytest.raises(ReviewError) as lost:
+        service.approve(MID_CLAIM, JUNIOR_A01)
+    assert lost.value.code == ReviewErrorCode.NO_PENDING_PROPOSAL

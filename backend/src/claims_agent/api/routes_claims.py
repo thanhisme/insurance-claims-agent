@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from claims_agent.api.access import require_claim_access
 from claims_agent.api.auth import current_account, get_state
 from claims_agent.api.converters import cited_clauses_out, evidence_record_out, proposal_out, retrieved_clauses_out
-from claims_agent.api.run_rules import require_open_claim
+from claims_agent.api.run_rules import claim_is_open, require_open_claim
 from claims_agent.api.schemas import ClaimDetailsOut, ClaimSummaryOut, ConversationEntryOut, EventOut, EvidenceRecordOut, MessageIn, RunResultOut, TokenUseOut, ToolCallOut, TraceSummaryOut
 from claims_agent.agent.claim_session import ask_about_claim, run_claim_agent
 from claims_agent.agent.conversation import conversation_entries
@@ -64,7 +64,10 @@ def run_agent_on_claim(state, account, claim_id, extra_callbacks=()):
 
 @router.post("/claims/{claim_id}/messages", response_model=RunResultOut)
 def send_message(claim_id: str, body: MessageIn, account=Depends(current_account), state=Depends(get_state)):
-    """Say something to the agent in the conversation of this claim, for example "what is missing in this claim?"."""
+    """Say something to the agent in the conversation of this claim, for example "what is missing in this claim?".
+
+    On a claim that is closed or waits for a person the agent can only look and answer; it has no tool that writes.
+    """
     require_claim_access(state, account, claim_id)
     with state.claim_locks.lock_for(claim_id), recording_usage(state.usage_log, RunKind.CHAT, account.identity.user_id,
                                                               claim_id) as usage, recording_evidence(
@@ -73,7 +76,7 @@ def send_message(claim_id: str, body: MessageIn, account=Depends(current_account
                                  account.identity, claim_id, body.text, state.policy, state.clause_index,
                                  [*state.trace_callbacks(), usage],
                                  state.run_limits, state.checkpointer, state.habit_memory, state.scanner, state.rails,
-                                 state.payment_service.pay_approved, evidence)
+                                 state.payment_service.pay_approved, evidence, read_only=not claim_is_open(state, claim_id))
     return run_result_out(state, claim_id, result)
 
 

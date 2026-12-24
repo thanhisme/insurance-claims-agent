@@ -1,5 +1,8 @@
 """One connection pool to Postgres, scoped to this system's schema."""
+from contextlib import contextmanager
 from pathlib import Path
+
+import psycopg
 
 from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg import sql
@@ -13,6 +16,7 @@ POOL_OPEN_TIMEOUT_SECONDS = 30
 # A sleeping server (AWS Lambda) wakes with connections the database has already closed, so each one is tried first
 CHECK_CONNECTION = ConnectionPool.check_connection
 CHECKPOINT_POOL_MAX_SIZE = 3
+ADVISORY_LOCK = "SELECT pg_advisory_lock(hashtext(%s))"  # waits until the holder lets go; a hash clash only makes two keys take turns
 VECTOR_TYPE_SCHEMAS = ("extensions", "public")  # where pgvector's `vector` type may live; a missing schema in a search path is ignored
 
 
@@ -48,6 +52,25 @@ class Database:
             a context manager that yields a psycopg Connection.
         """
         return self._pool.connection()
+
+    @contextmanager
+    def hold_lock(self, key):
+        """Hold a database lock for a block, so another copy of the app that asks for the same key waits its turn.
+
+        It uses its own connection, not one of the pools, because the lock lives as long as the connection and a run can last
+        a minute; waiting callers therefore cannot starve the stores of connections. Closing the connection releases the lock,
+        also when this process dies.
+
+        Args:
+            key: names what is locked, for example "claim:CL-1002" (str).
+        Yields:
+            None: the block runs while the lock is held.
+        Raises:
+            psycopg.OperationalError: if no connection can be opened.
+        """
+        with psycopg.connect(self._url, autocommit=True) as connection:
+            connection.execute(ADVISORY_LOCK, (key,))
+            yield
 
     def vector_pool(self):
         """A pool for a library that creates `vector` columns (Mem0 does): the schema first, then where pgvector's type lives.
