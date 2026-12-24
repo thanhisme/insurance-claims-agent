@@ -37,7 +37,7 @@ Settings are in `.env.example`; copy it to `.env.local`. They are read when the 
 
 The guide page repeats the sample accounts, the approval limits and the auto-approve limit as text: change it when `data/csv/adjusters.csv` or `backend/src/claims_agent/gate/limits.py` change.
 
-Checks: `npm run lint`, `npx tsc --noEmit`, `npm run build`.
+Checks: `npm run lint`, `npx tsc --noEmit`, `npm test` (Vitest; the unit tests sit next to the code as `lib/*.test.ts`), `npm run build`.
 
 ## Browser tests
 
