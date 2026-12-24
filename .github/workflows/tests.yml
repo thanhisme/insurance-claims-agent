@@ -42,7 +42,29 @@ jobs:
         env:
           SUPABASE_DB_URL: postgresql://postgres:test@localhost:5432/postgres
           CLAIMS_TEST_REQUIRE_DATABASE: "1"
-        run: uv run --no-sync pytest -q --cov --cov-fail-under=97
+        run: >-
+          uv run --no-sync pytest -q --cov --cov-fail-under=97
+          --junitxml=report/junit.xml --cov-report=term --cov-report=html:report/coverage-html
+      # Shows on the run's summary page; runs even when the tests fail
+      - name: Summary of the test run
+        if: always()
+        working-directory: backend
+        run: |
+          {
+            echo "## Backend tests"
+            uv run --no-sync python -I -c "import xml.etree.ElementTree as xml; s = xml.parse('report/junit.xml').getroot().find('testsuite').attrib; print(f\"{int(s['tests']) - int(s['failures']) - int(s['errors']) - int(s['skipped'])} passed, {s['failures']} failed, {s['errors']} errors, {s['skipped']} skipped\")"
+            echo
+            echo "### Lines not covered"
+            uv run --no-sync coverage report --format=markdown
+          } >> "$GITHUB_STEP_SUMMARY"
+      # Download from the run page and open coverage-html/index.html for every line
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-report
+          path: backend/report
+          retention-days: 14
 
   frontend:
     runs-on: ubuntu-latest

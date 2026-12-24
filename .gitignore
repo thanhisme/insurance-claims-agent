@@ -3,6 +3,7 @@
 __pycache__/
 *.pyc
 .coverage
+backend/report/
 .ipynb_checkpoints/
 
 # Secrets: keys come from environment variables only
