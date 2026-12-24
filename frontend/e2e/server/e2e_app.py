@@ -19,6 +19,7 @@ from claims_agent.llm.scripted_model import tool_call_reply
 from claims_agent.storage.settings import StorageSettings
 from claims_agent.storage.stores import build_stores
 from claims_agent.tool_names import ToolName
+from copilot_script import is_assistant_run, next_assistant_message
 
 DATA_DIR = Path(__file__).resolve().parents[3] / "data" / "csv"
 CLAIM_ID_PATTERN = re.compile(r"CL-\d+")
@@ -30,6 +31,7 @@ class ClaimScriptedModel(BaseChatModel):
     """A model that handles any claim the same way: compute the payout, send a proposal, say so.
 
     The claim is the one named in the last message of the person, so one server can serve many claims.
+    When the instructions are the read-only assistant's, it answers its questions instead (see copilot_script).
     """
 
     @property
@@ -55,6 +57,8 @@ class ClaimScriptedModel(BaseChatModel):
         Returns:
             ChatResult: the model's next message.
         """
+        if is_assistant_run(messages):
+            return ChatResult(generations=[ChatGeneration(message=next_assistant_message(messages))])
         last_request = max(i for i, message in enumerate(messages) if isinstance(message, HumanMessage))
         claim_id = CLAIM_ID_PATTERN.search(str(messages[last_request].content)).group()
         steps_done = sum(isinstance(message, AIMessage) for message in messages[last_request + 1:])
