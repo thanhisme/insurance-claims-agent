@@ -43,6 +43,12 @@ What to know:
 - The workflow changes only the image. Settings, permissions and other resources still need `terraform apply` on your machine.
 - To go back, revert the commit, push, and run the workflow again.
 
+## Checks in GitHub
+
+`.github/workflows/checks.yml` runs on every pull request, on `main` and every Monday. It runs `terraform fmt -check` and `terraform validate` (no backend and no AWS access, so nothing is created) and scans the Python and web libraries for known vulnerabilities. It is not part of the deploy workflow, so a newly published advisory cannot block a deployment.
+
+Run the same Terraform checks here with `terraform fmt -check -recursive`, then `terraform init -backend=false` and `terraform validate`.
+
 ## Files
 
 - `versions.tf`, `variables.tf`, `locals.tf`: provider, settings, and the function's environment and secret addresses.
