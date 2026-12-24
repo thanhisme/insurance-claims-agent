@@ -6,6 +6,7 @@ const MANAGER = "A03";
 const APPROVE_CLAIM = "CL-1002"; // the fake model proposes 16,000,000 VND
 const MODIFY_CLAIM = "CL-1003"; // proposes 5,000,000 VND
 const REJECT_CLAIM = "CL-1001";
+const LOST_PAYMENT_CLAIM = "CL-1012"; // the test server loses the connection at its first payment
 const FRAUD_CLAIM = "CL-034"; // under fraud check in the sample data
 const REASON_PLACEHOLDER = "reason for rejecting";
 
@@ -89,4 +90,19 @@ test("the history of a paid claim lists the decision and the payment", async ({ 
   await rowOf(page, APPROVE_CLAIM).getByRole("button", { name: APPROVE_CLAIM }).click();
   await page.getByRole("tab", { name: "History" }).click();
   await expect(page.getByText(/payment_issued|payment issued/i).first()).toBeVisible();
+});
+
+test("a payment that fails after the approval shows a message, and the claim can be paid by retrying", async ({ page }) => {
+  await signInAs(page, JUNIOR);
+  await runAgentOn(page, LOST_PAYMENT_CLAIM);
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByText(/The request failed \(ConnectionError\)/)).toBeVisible();
+  await showStatus(page, "Awaiting payment");
+  await rowOf(page, LOST_PAYMENT_CLAIM).click();
+  await expect(page.getByText("Approved, not paid yet")).toBeVisible();
+  await page.getByRole("button", { name: "Retry payment" }).click();
+  await expect(page.getByText(/paid/).first()).toBeVisible();
+  await showStatus(page, "Paid");
+  await expect(rowOf(page, LOST_PAYMENT_CLAIM)).toBeVisible();
+  await expect(page.getByText("Approved, not paid yet")).toHaveCount(0);
 });
