@@ -21,6 +21,10 @@ class PostgresAuditLog:
         with self._database.connection() as connection:
             connection.execute(INSERT_EVENT, (event.claim_id, str(event.event_type), event.actor, event.occurred_at, event.detail))
 
+    def atomically(self):
+        """See AuditLog.atomically. Every store of this database joins the transaction."""
+        return self._database.transaction()
+
     def events_for(self, claim_id):
         """See AuditLog.events_for."""
         with self._database.connection() as connection:

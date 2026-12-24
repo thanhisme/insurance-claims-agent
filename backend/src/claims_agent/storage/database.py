@@ -1,5 +1,6 @@
 """One connection pool to Postgres, scoped to this system's schema."""
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 import psycopg
@@ -36,6 +37,7 @@ class Database:
         self._checkpoint_pool = None
         self._saver = None
         self._vector_pool = None
+        self._open_transaction = ContextVar("open_transaction", default=None)  # the connection of the block running in this thread
         self._pool = ConnectionPool(url, min_size=POOL_MIN_SIZE, max_size=POOL_MAX_SIZE, configure=self._use_schema, open=False,
                                     check=CHECK_CONNECTION)
         self._pool.open(wait=True, timeout=POOL_OPEN_TIMEOUT_SECONDS)
@@ -45,13 +47,43 @@ class Database:
         connection.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(self.schema)))
         connection.commit()
 
+    @contextmanager
     def connection(self):
         """Borrow a connection; the work is committed when the block ends and rolled back if it raises.
 
-        Returns:
-            a context manager that yields a psycopg Connection.
+        Inside `transaction()` it is that transaction's connection instead, and the work is committed with the transaction.
+
+        Yields:
+            psycopg.Connection: to run statements on.
         """
-        return self._pool.connection()
+        held = self._open_transaction.get()
+        if held is not None:
+            yield held
+            return
+        with self._pool.connection() as connection:
+            yield connection
+
+    @contextmanager
+    def transaction(self):
+        """Make every store call in the block one all-or-nothing unit, so a lost connection never leaves a half of it.
+
+        Inside the block each `connection()` borrows the same connection. The work is committed when the block ends and
+        rolled back if it raises. A block inside a block joins the outer one. Keep the block short: it holds a connection.
+
+        Yields:
+            None: the block runs with the transaction open.
+        Raises:
+            psycopg.OperationalError: if no connection can be borrowed, or the connection is lost before the commit.
+        """
+        if self._open_transaction.get() is not None:
+            yield
+            return
+        with self._pool.connection() as connection:
+            token = self._open_transaction.set(connection)
+            try:
+                yield
+            finally:
+                self._open_transaction.reset(token)
 
     @contextmanager
     def hold_lock(self, key):

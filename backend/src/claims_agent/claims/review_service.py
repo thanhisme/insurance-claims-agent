@@ -108,11 +108,12 @@ class ReviewService:
         decision = ReviewDecision(claim_id, ReviewOutcome.FRAUD_REJECTED, reviewer.user_id, reviewer.role, 0, 0,
                                   reason.strip(), self.clock())
         try:
-            self.queue.decide_without_proposal(claim_id, decision)
+            with self.audit_log.atomically():
+                self.queue.decide_without_proposal(claim_id, decision)
+                self.audit_log.record(AuditEvent(claim_id, EventType.HUMAN_DECISION, reviewer.user_id, decision.decided_at,
+                                                 f"{decision.outcome} 0 - {decision.reason}"))
         except ValueError:
             raise ReviewError(ReviewErrorCode.NOT_UNDER_FRAUD_CHECK, "This claim was already decided.") from None
-        self.audit_log.record(AuditEvent(claim_id, EventType.HUMAN_DECISION, reviewer.user_id, decision.decided_at,
-                                         f"{decision.outcome} 0 - {decision.reason}"))
         return decision
 
     def _waiting_request(self, claim_id, reviewer):
@@ -149,7 +150,7 @@ class ReviewService:
         return REVIEWER_RANK.get(reviewer.role, 0) >= REVIEWER_RANK[approver_role]
 
     def _record(self, request, reviewer, outcome, amount, reason):
-        """Store the decision, take the proposal off the queue and write the audit event.
+        """Store the decision, take the proposal off the queue and write the audit event, all or nothing.
 
         Args:
             request: the proposal being decided (ApprovalRequest).
@@ -162,10 +163,11 @@ class ReviewService:
         """
         decision = ReviewDecision(request.claim_id, outcome, reviewer.user_id, reviewer.role, amount, request.payout,
                                   reason, self.clock())
+        detail = f"{outcome} {amount}" + (f" (proposed {request.payout})" if decision.modified else "") + (f" - {reason}" if reason else "")
         try:
-            self.queue.resolve(request.claim_id, decision)
+            with self.audit_log.atomically():
+                self.queue.resolve(request.claim_id, decision)
+                self.audit_log.record(AuditEvent(request.claim_id, EventType.HUMAN_DECISION, reviewer.user_id, decision.decided_at, detail))
         except KeyError:  # another person decided between our check and this write
             raise ReviewError(ReviewErrorCode.NO_PENDING_PROPOSAL, "No proposal is waiting on this claim.") from None
-        detail = f"{outcome} {amount}" + (f" (proposed {request.payout})" if decision.modified else "") + (f" - {reason}" if reason else "")
-        self.audit_log.record(AuditEvent(request.claim_id, EventType.HUMAN_DECISION, reviewer.user_id, decision.decided_at, detail))
         return decision

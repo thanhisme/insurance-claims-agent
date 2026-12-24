@@ -60,8 +60,9 @@ def build_flag_fraud_tool(claim_writer, claim_directory, audit_log, identity, cl
             if len(found) < FRAUD_REVIEW_SIGNALS:
                 raise ToolException(TOO_FEW_SIGNALS_MESSAGE.format(found=len(found)))
             names = [str(signal) for signal in found]
-        claim_writer.set_fraud_flag(claim_id)
-        audit_log.record(AuditEvent(claim_id, EventType.FRAUD_FLAGGED, identity.user_id, clock(), f"Signals: {', '.join(names)}"))
+        with audit_log.atomically():
+            claim_writer.set_fraud_flag(claim_id)
+            audit_log.record(AuditEvent(claim_id, EventType.FRAUD_FLAGGED, identity.user_id, clock(), f"Signals: {', '.join(names)}"))
         return {"claim_id": claim_id, "status": FLAGGED_STATUS, "signals": names}
 
     return StructuredTool.from_function(flag_fraud, name=ToolName.FLAG_FRAUD, args_schema=FlagFraudArguments,

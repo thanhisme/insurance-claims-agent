@@ -93,16 +93,17 @@ def build_auto_approve_claim_tool(repository, queue, audit_log, identity, policy
             raise ToolException(str(error)) from error
         now = clock()
         try:
-            queue.submit(ApprovalRequest(claim_id, str(Decision.APPROVE_AUTO), result.payout, str(ApproverRole.NONE), AUTO_APPROVE_RULE, cited,
-                                         explanation, identity.user_id, now))
+            with audit_log.atomically():
+                queue.submit(ApprovalRequest(claim_id, str(Decision.APPROVE_AUTO), result.payout, str(ApproverRole.NONE), AUTO_APPROVE_RULE,
+                                             cited, explanation, identity.user_id, now))
+                queue.resolve(claim_id, ReviewDecision(claim_id, ReviewOutcome.APPROVED, SYSTEM_IDENTITY.user_id, SYSTEM_IDENTITY.role,
+                                                       result.payout, result.payout, f"automatic: {explanation}", now))
+                audit_log.record(AuditEvent(claim_id, EventType.AUTO_APPROVED, SYSTEM_IDENTITY.user_id, now,
+                                            f"approved {result.payout} by {AUTO_APPROVE_RULE}, requested by {identity.user_id}"))
         except ValueError as error:  # another run submitted between our check and this write
             raise ToolException(ALREADY_DECIDED_MESSAGE) from error
-        queue.resolve(claim_id, ReviewDecision(claim_id, ReviewOutcome.APPROVED, SYSTEM_IDENTITY.user_id, SYSTEM_IDENTITY.role,
-                                               result.payout, result.payout, f"automatic: {explanation}", now))
         if evidence is not None:
             evidence.add_cited(cited, by_system=cited)
-        audit_log.record(AuditEvent(claim_id, EventType.AUTO_APPROVED, SYSTEM_IDENTITY.user_id, now,
-                                    f"approved {result.payout} by {AUTO_APPROVE_RULE}, requested by {identity.user_id}"))
         payment = pay_approved(claim_id)
         return {"claim_id": claim_id, "status": AUTO_APPROVED_STATUS, "payout": result.payout, "primary_rule": AUTO_APPROVE_RULE,
                 "clause_refs": list(cited), "payment": str(payment.status)}

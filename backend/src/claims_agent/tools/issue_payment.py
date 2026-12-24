@@ -55,11 +55,12 @@ def build_issue_payment_tool(approval_queue, ledger, audit_log, identity, clock=
             return _summary(earlier.claim_id, PaymentStatus.ALREADY_PAID, earlier.amount)
         record = PaymentRecord(claim_id, amount, decision.reviewer_id, identity.user_id, clock())
         try:
-            ledger.issue(record)
+            with audit_log.atomically():
+                ledger.issue(record)
+                audit_log.record(AuditEvent(claim_id, EventType.PAYMENT_ISSUED, identity.user_id, record.issued_at,
+                                            f"paid {amount}, approved by {decision.reviewer_id}"))
         except AlreadyPaidError:  # another request paid between the check above and here
             return _summary(claim_id, PaymentStatus.ALREADY_PAID, ledger.payment_for(claim_id).amount)
-        audit_log.record(AuditEvent(claim_id, EventType.PAYMENT_ISSUED, identity.user_id, record.issued_at,
-                                    f"paid {amount}, approved by {decision.reviewer_id}"))
         return _summary(claim_id, PaymentStatus.PAID, amount)
 
     return StructuredTool.from_function(issue_payment, name=ToolName.ISSUE_PAYMENT, args_schema=IssuePaymentArguments,
