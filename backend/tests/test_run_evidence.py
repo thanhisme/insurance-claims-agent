@@ -94,8 +94,7 @@ def test_evidence_is_kept_per_claim_for_later(client):  # noqa: F811
 
 def test_a_run_that_fails_still_keeps_what_it_looked_up(client):  # noqa: F811
     prepare(client, [tool_call_reply(ToolName.SEARCH_POLICY, {"query": QUERY})])  # the model has no second reply
-    with pytest.raises(Exception):
-        run(client)
+    assert client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)).status_code == 500
     assert client.app.state.claims.evidence_log.for_claim(CLAIM)[0].retrieved
 
 

@@ -168,6 +168,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/claims/{claim_id}/retry-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Payment
+         * @description Pay a claim a person approved when the payment did not go out, for example because the connection was lost.
+         *
+         *     The amount is the one in the stored decision, and the payment still goes through the gate. Paying twice is not possible.
+         *     A claim in any other state answers 409 with the code `nothing_to_pay`.
+         */
+        post: operations["retry_payment_claims__claim_id__retry_payment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/claims/{claim_id}/run-agent": {
         parameters: {
             query?: never;
@@ -1073,6 +1096,40 @@ export interface operations {
                 "application/json": components["schemas"]["RejectIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_payment_claims__claim_id__retry_payment_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+                "X-Account-Id"?: string;
+            };
+            path: {
+                claim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

@@ -1,4 +1,5 @@
 """AuditLog that keeps events in a list, for development and tests."""
+from contextlib import nullcontext
 
 
 class InMemoryAuditLog:
@@ -10,6 +11,10 @@ class InMemoryAuditLog:
     def record(self, event):
         """See AuditLog.record."""
         self.events.append(event)
+
+    def atomically(self):
+        """See AuditLog.atomically. Memory cannot lose a connection, so the block is just run."""
+        return nullcontext()
 
     def events_for(self, claim_id):
         """Return the events of one claim.

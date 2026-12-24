@@ -13,6 +13,7 @@ import { DecisionForm } from "@/components/DecisionForm";
 import { EventLog } from "@/components/EventLog";
 import { EvidencePanel } from "@/components/EvidencePanel";
 import { FraudRejectForm } from "@/components/FraudRejectForm";
+import { RetryPaymentCard } from "@/components/RetryPaymentCard";
 import { LiveRunPanel } from "@/components/LiveRunPanel";
 import { MainTabs } from "@/components/MainTabs";
 import { RunResultPanel } from "@/components/RunResultPanel";
@@ -61,19 +62,15 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
     }
   }, []);
 
+  /** Read the claims and the proposals this account may see. */
+  const loadLists = useCallback(async (account: string) => {
+    const [loadedClaims, loadedProposals] = await Promise.all([api.listClaims(account), api.listProposals(account)]);
+    setClaims(loadedClaims);
+    setProposals(loadedProposals);
+  }, []);
+
   /** Reload the claims and the proposals this account may see. */
-  const refresh = useCallback(
-    (account: string) =>
-      guarded(async () => {
-        const [loadedClaims, loadedProposals] = await Promise.all([
-          api.listClaims(account),
-          api.listProposals(account),
-        ]);
-        setClaims(loadedClaims);
-        setProposals(loadedProposals);
-      }),
-    [guarded],
-  );
+  const refresh = useCallback((account: string) => guarded(() => loadLists(account)), [guarded, loadLists]);
 
   const showError = useCallback((caught: unknown) => setError(describeError(caught)), []);
 
@@ -157,7 +154,13 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
   const decide = (claimId: string, action: () => Promise<Decision>) =>
     guarded(async () => {
       setNotice("");
-      setNotice(describeDecision(await action()));
+      try {
+        setNotice(describeDecision(await action()));
+      } catch (caught) {
+        // The server may have stored the decision before it failed, so show what it holds now, then the error.
+        await Promise.all([loadLists(accountId), loadHistory(claimId)]).catch(() => undefined);
+        throw caught;
+      }
       await refresh(accountId);
       await loadHistory(claimId);
     });
@@ -192,6 +195,8 @@ export function Workspace({ accountId, identity, startupError = "" }: { accountI
                   onReject={(reason) => decide(id, () => api.reject(accountId, id, reason))}
                   onShowClauses={() => setTab("clauses")}
                 />
+              ) : claim.status === "approved_unpaid" ? (
+                <RetryPaymentCard onRetry={() => decide(id, () => api.retryPayment(accountId, id))} />
               ) : claim.can_reject_flagged ? (
                 <FraudRejectForm key={id} onReject={(reason) => decide(id, () => api.rejectFlagged(accountId, id, reason))} />
               ) : (

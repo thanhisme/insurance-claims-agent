@@ -23,6 +23,7 @@ from claims_agent.tool_names import ToolName
 DATA_DIR = Path(__file__).resolve().parents[3] / "data" / "csv"
 CLAIM_ID_PATTERN = re.compile(r"CL-\d+")
 FINAL_ANSWER = "The proposal was sent."
+CLAIM_WITH_LOST_PAYMENT = "CL-1012"  # its first payment fails, as when the connection to the database is lost
 
 
 class ClaimScriptedModel(BaseChatModel):
@@ -66,6 +67,29 @@ class ClaimScriptedModel(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=script[min(steps_done, len(script) - 1)])])
 
 
+class LostPaymentOncePaymentService(PaymentService):
+    """A payment service whose first payment of one claim fails with a lost connection; the next ones work."""
+
+    def __init__(self, *arguments, **keywords):
+        super().__init__(*arguments, **keywords)
+        self._lost = False
+
+    def pay_approved(self, claim_id):
+        """Pay as usual, except the first time for the claim chosen for the test.
+
+        Args:
+            claim_id: the claim to pay (str).
+        Returns:
+            PaymentResult: as PaymentService.pay_approved.
+        Raises:
+            ConnectionError: the first time for CLAIM_WITH_LOST_PAYMENT.
+        """
+        if claim_id == CLAIM_WITH_LOST_PAYMENT and not self._lost:
+            self._lost = True
+            raise ConnectionError("the connection was lost")
+        return super().pay_approved(claim_id)
+
+
 def create_e2e_app():
     """Build the API on the sample claims with in-memory stores and the scripted model.
 
@@ -75,7 +99,7 @@ def create_e2e_app():
     stores = build_stores(StorageSettings(), DATA_DIR)
     state = AppState(repository=stores.repository, audit_log=stores.audit_log, approval_queue=stores.approval_queue,
                      review_service=ReviewService(stores.approval_queue, stores.audit_log, stores.repository),
-                     payment_service=PaymentService(stores.repository, stores.approval_queue, stores.payment_ledger, stores.audit_log),
+                     payment_service=LostPaymentOncePaymentService(stores.repository, stores.approval_queue, stores.payment_ledger, stores.audit_log),
                      accounts=load_accounts(DATA_DIR), policy=PolicyClauses(DATA_DIR), model_factory=ClaimScriptedModel,
                      trace_callbacks=lambda: [], checkpointer=stores.checkpointer, usage_log=stores.usage_log,
                      evidence_log=stores.evidence_log)

@@ -1,4 +1,4 @@
-"""Routes for the reviewer: see waiting proposals, approve (or modify), reject."""
+"""Routes for the reviewer: see waiting proposals, approve (or modify), reject, and finish a payment that did not go out."""
 from fastapi import APIRouter, Body, Depends
 
 from claims_agent.api.access import require_claim_access
@@ -28,6 +28,20 @@ def approve(claim_id: str, body: ApproveIn = Body(default_factory=ApproveIn), ac
     """
     decision = state.review_service.approve(claim_id, account.identity, body.amount)
     return decision_out(decision, state.payment_service.pay_approved(claim_id))
+
+
+@router.post("/claims/{claim_id}/retry-payment", response_model=DecisionOut)
+def retry_payment(claim_id: str, account=Depends(current_account), state=Depends(get_state)):
+    """Pay a claim a person approved when the payment did not go out, for example because the connection was lost.
+
+    The amount is the one in the stored decision, and the payment still goes through the gate. Paying twice is not possible.
+    A claim in any other state answers 409 with the code `nothing_to_pay`.
+    """
+    require_claim_access(state, account, claim_id)
+    with state.claim_locks.lock_for(claim_id):
+        if claim_standing(state, claim_id)[1] != ClaimStatus.APPROVED_UNPAID:
+            raise ReviewError(ReviewErrorCode.NOTHING_TO_PAY, "No approved amount is waiting to be paid on this claim.")
+        return decision_out(state.approval_queue.decision_for(claim_id), state.payment_service.pay_approved(claim_id))
 
 
 @router.post("/proposals/{claim_id}/reject", response_model=DecisionOut)

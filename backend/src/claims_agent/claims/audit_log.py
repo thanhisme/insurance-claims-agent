@@ -47,6 +47,16 @@ class AuditLog(Protocol):
             event: the event to store (AuditEvent).
         """
 
+    def atomically(self):
+        """Group the writes made inside a `with` block, the events included, into one all-or-nothing unit.
+
+        Use it where a change and its audit event belong together, so a failure never stores one without the other.
+        Errors that the caller handles (a lost race, a refused write) must be caught outside the block.
+
+        Returns:
+            a context manager; the block's writes are kept when it ends and dropped when it raises.
+        """
+
     def events_for(self, claim_id):
         """Return the events of one claim.
 

@@ -48,10 +48,7 @@ def test_a_payment_the_gate_stops_is_counted(client):  # noqa: F811
 
 def test_a_run_that_fails_is_still_counted(client):  # noqa: F811
     scripted(client, [tool_call_reply(ToolName.CALCULATE_PAYOUT, {"claim_id": CLAIM})])  # no second reply: the model call fails
-    try:
-        client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER))
-    except IndexError:
-        pass
+    assert client.post(f"/claims/{CLAIM}/run-agent", headers=as_account(JUNIOR_OWNER)).status_code == 500
     (record,) = client.app.state.claims.usage_log.all_usage()
     assert record.model_calls == 2
 

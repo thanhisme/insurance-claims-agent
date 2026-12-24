@@ -12,6 +12,7 @@ class ReviewErrorCode(StrEnum):
     INVALID_AMOUNT = "invalid_amount"  # negative, or a changed amount on a rejection proposal
     REASON_REQUIRED = "reason_required"  # a rejection needs a reason
     NOT_UNDER_FRAUD_CHECK = "not_under_fraud_check"  # not flagged, already closed, or a proposal waits
+    NOTHING_TO_PAY = "nothing_to_pay"  # no approved amount is waiting for its payment
 
 
 class ReviewError(Exception):
