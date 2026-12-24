@@ -49,10 +49,11 @@ jobs:
           image_by_digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:latest")
           aws lambda update-function-code --function-name "$FUNCTION" --image-uri "$image_by_digest" > /dev/null
           aws lambda wait function-updated --function-name "$FUNCTION"
-      - name: Check that the new server answers
+      - name: Smoke test the new server
+        # Up, and refuses a call with no token or a made-up one; it waits for a cold start (backend/README.md)
         run: |
           address=$(aws lambda get-function-url-config --function-name "$FUNCTION" --query FunctionUrl --output text)
-          curl --fail --silent --show-error --retry 5 --retry-delay 10 --max-time 60 "${address}health"
+          python3 backend/src/claims_agent/smoke_test.py "$address"
 
   web:
     needs: backend # the page may use something only the new API has
