@@ -2,6 +2,7 @@
 .venv/
 __pycache__/
 *.pyc
+.coverage
 .ipynb_checkpoints/
 
 # Secrets: keys come from environment variables only

@@ -24,6 +24,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "pytest-cov>=7.1.0",
 ]
 
 [build-system]
@@ -37,3 +38,14 @@ packages = ["src/claims_agent"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-p no:cacheprovider"
+
+[tool.coverage.run]
+source = ["claims_agent"]
+branch = true
+# Only interfaces (Protocol classes with docstrings), no code to run
+omit = ["*/claims/repository.py", "*/claims/fraud_flags.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:"]
