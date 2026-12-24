@@ -14,6 +14,19 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Throw-away database for the Postgres tests; it is not the deployed one
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - name: Golden set is unchanged
@@ -23,9 +36,13 @@ jobs:
       - name: Install from the lock file
         working-directory: backend
         run: uv sync --locked --python 3.12
+      # A missing database fails the run instead of skipping the Postgres tests; the coverage floor stops silent drops
       - name: Test
         working-directory: backend
-        run: uv run --no-sync pytest -q
+        env:
+          SUPABASE_DB_URL: postgresql://postgres:test@localhost:5432/postgres
+          CLAIMS_TEST_REQUIRE_DATABASE: "1"
+        run: uv run --no-sync pytest -q --cov --cov-fail-under=97
 
   frontend:
     runs-on: ubuntu-latest
