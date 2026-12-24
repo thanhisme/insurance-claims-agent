@@ -39,6 +39,10 @@ The guide page repeats the sample accounts, the approval limits and the auto-app
 
 Checks: `npm run lint`, `npx tsc --noEmit`, `npm run build`.
 
+## Browser tests
+
+`npx playwright test` drives the app in Chromium (Playwright, config in `playwright.config.ts`, tests in `e2e/`). It starts both servers itself: the API from `e2e/server/e2e_app.py` (the sample claims, everything in memory, a fake model, so no key and no cost; needs `uv sync` in `../backend`) on port 8100 and the built web app in picker mode on port 3100. Each run starts from an empty state. The first time, install the browser with `npx playwright install chromium`. Tests cover running the agent, approving, changing an amount, rejecting, rejecting a claim under fraud check, what another adjuster cannot see, the history of a paid claim and the guide page. A customer's sign-in and the assistant are not covered: they need Supabase and a model that answers questions. In CI the job `e2e` of `.github/workflows/tests.yml` runs them and keeps the report and, for a failure, a screenshot and a trace as an artifact.
+
 ## Deploying to Vercel
 
 1. In the Vercel project set `NEXT_PUBLIC_API_URL` (the https address of the API, see `../infra/terraform/README.md`), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
