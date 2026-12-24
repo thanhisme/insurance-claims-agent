@@ -33,6 +33,16 @@ Then open http://localhost:8000/docs. Every call except `/health` needs a sign-i
 
 Build from the repository root with `docker build -f backend/Dockerfile -t claims-backend .`. `.dockerignore` lets in only the code, the lock file, `data/csv` and the guardrail keywords, so no `.env` file or evaluation answer ends up in the image; the only cached file taken is `data/cache/clause_vectors.json`, when it exists. The image also holds the Lambda Web Adapter, which does nothing outside AWS Lambda (`../infra/terraform/`). The server listens on port 8000, runs as an ordinary user and as one process. A request on a claim waits for the one before it: with `CLAIMS_STORAGE=postgres` through a Postgres lock that also holds between copies of the app, in memory through a lock in the process. Settings are given as environment variables when the container starts; keys too, or `CLAIMS_SECRET_PARAMETERS` lists AWS Parameter Store names that are read at start. `GET /health` is the health check.
 
+## Smoke test after a deploy
+
+`python3 backend/src/claims_agent/smoke_test.py <address of the API>` checks a running API in a few seconds and exits with 1 when something is wrong. It uses only the standard library, so the `deploy` workflow runs it right after the new image goes live. Checks:
+1. `GET /health` answers `{"status": "ok"}`; it tries again for about 40 seconds, because the first request after a quiet period waits for a cold start. If this fails, the others are not run.
+2. `GET /me` with no token is refused with 401, so the API is not open.
+3. `GET /me` with a made-up token is refused with 401, so tokens are really verified.
+4. `GET /dashboard` with a real staff access token answers 200, which also proves the database is reachable. It runs only when the environment variable `SMOKE_TEST_ACCESS_TOKEN` holds a token (set it with `read -s`, never on the command line; a token lasts about an hour). The workflow has no token, so there it is reported as skipped.
+
+The checks only read, so they change no claim. A failed smoke test only fails the workflow; it does not roll the deploy back.
+
 Endpoints:
 - Claims: `GET /claims` (every claim the caller may see, with status, amount, what was submitted and whether the agent may run), `GET /claims/{id}/last-run`, `GET /claims/{id}/events`, `GET /claims/{id}/evidence`.
 - Agent: `POST /claims/{id}/run-agent`, `POST /claims/{id}/run-agent/stream` (live events), `POST /claims/{id}/messages` (send `text`, up to 2000 characters) and `GET /claims/{id}/conversation`; the web page does not use the last two. Running the agent on a claim that is closed or waits for a person answers 409 without calling the model.
